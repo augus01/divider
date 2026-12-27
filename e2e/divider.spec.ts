@@ -138,8 +138,8 @@ test("manual bill, live claims between two people, closure and persistent histor
     await hostPizza.getByRole("button", { name: "Reclamar" }).click();
     await expect(guestPizza.getByRole("button", { name: "Sumarme a Pizza, que tiene Cata" })).toBeVisible();
     await item(guest, "Jugo").getByRole("button", { name: "Reclamar" }).click();
-    page.once("dialog", (dialog) => dialog.accept());
     await page.getByRole("button", { name: "Cerrar mesa" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: /^Sí, / }).click();
     for (const [person, paid] of [[page, /Pagaste .*8\.800/], [guest, /Pagaste .*2\.200/]] as const) {
       await expect(person.getByRole("heading", { name: "La cuenta quedó cerrada." })).toBeVisible();
       await person.getByRole("link", { name: "Ver mis salidas" }).click();
@@ -274,11 +274,11 @@ for (const ordering of ["close first", "unclaim sole owner first", "unclaim shar
       });
       const unclaimResponse = guest.waitForResponse((res) => res.url().includes("/rest/v1/claims?") && res.request().method() === "DELETE");
       const closeResponse = page.waitForResponse(closeURL);
-      page.once("dialog", (dialog) => dialog.accept());
       if (closeFirst) {
         await unclaim.click();
         await held.promise;
         await close.click();
+        await page.getByRole("dialog").getByRole("button", { name: /^Sí, / }).click();
         expect((await closeResponse).ok()).toBe(true);
         release.resolve();
         const response = await unclaimResponse;
@@ -290,6 +290,7 @@ for (const ordering of ["close first", "unclaim sole owner first", "unclaim shar
         await expect(guestPizza.getByText("Sin dueño")).not.toBeVisible();
       } else {
         await close.click();
+        await page.getByRole("dialog").getByRole("button", { name: /^Sí, / }).click();
         await held.promise;
         await unclaim.click();
         expect((await unclaimResponse).ok()).toBe(true);
@@ -308,6 +309,36 @@ for (const ordering of ["close first", "unclaim sole owner first", "unclaim shar
     }
   });
 }
+
+test("the host can close a table in a browser that blocks native dialogs", async ({ page }) => {
+  await page.addInitScript(() => { window.confirm = () => false; });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await createBill(page);
+  await page.getByRole("link", { name: "Anotar a mano" }).click();
+  await fillItem(page, "Pizza", "8000");
+  await page.getByLabel("Total impreso en la boleta").fill("8000");
+  await page.getByRole("button", { name: "Todo bien, crear la salida" }).click();
+  await page.getByRole("button", { name: "Ir a la cuenta" }).click();
+  const close = page.getByRole("button", { name: "Cerrar mesa" });
+  await expect(item(page, "Pizza")).toBeVisible();
+  await expect(close).toHaveCount(0);
+  await item(page, "Pizza").getByRole("button", { name: "Reclamar" }).click();
+  await close.click();
+
+  const sheet = page.getByRole("dialog", { name: "¿Cerrar la mesa?" });
+  await sheet.getByRole("button", { name: "Cancelar" }).click();
+  await expect(sheet).toHaveCount(0);
+  await expect(close).toBeFocused();
+
+  await page.route("**/rest/v1/rpc/close_bill", (route) => route.fulfill({ status: 400, json: { message: "claims changed" } }), { times: 1 });
+  await close.click();
+  await sheet.getByRole("button", { name: "Sí, cerrar" }).click();
+  await expect(sheet.getByRole("alert")).toHaveText("Los reclamos cambiaron. Revisa la mesa y vuelve a cerrar.");
+  await expect(sheet.getByRole("alert")).toBeInViewport();
+  await sheet.getByRole("button", { name: "Sí, cerrar" }).click();
+  await expect(page.getByText("Mesa cerrada", { exact: true }).filter({ visible: true })).toBeVisible();
+  await expect(sheet).toHaveCount(0);
+});
 
 test("cannot close an open bill with no items", async ({ page, request }) => {
   const created = page.waitForResponse("**/rest/v1/rpc/create_bill");
@@ -393,8 +424,8 @@ test("closes with the latest completed surcharge and ignores scores submitted af
     await expect(payout).toContainText("+$200");
     const before = await payout.innerText();
     await page.goto(mesa);
-    page.once("dialog", (dialog) => dialog.accept());
     await page.getByRole("button", { name: "Cerrar mesa" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: /^Sí, / }).click();
     const paid = page.getByRole("region", { name: "Cada uno pagó" });
     await expect(paid.locator(".debe-row").filter({ hasText: "Tú" })).toContainText("$8.600");
     await expect(paid.locator(".debe-row").filter({ hasText: "Pablo" })).toContainText("$2.400");
@@ -482,8 +513,8 @@ test("keeps the mobile QR invite available after the last claim until the bill c
   await expect(invite).toBeHidden();
   await expect(page.getByRole("img", { name: qrName })).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
-  page.once("dialog", (confirmation) => confirmation.accept());
   await close.click();
+  await page.getByRole("dialog").getByRole("button", { name: /^Sí, / }).click();
   await expect(page.getByText("Mesa cerrada", { exact: true }).filter({ visible: true })).toBeVisible();
   await expect(invite).toHaveCount(0);
   await page.setViewportSize({ width: 1366, height: 900 });
@@ -911,8 +942,8 @@ test("an equal split needs only the total, follows new members and can be closed
     await expect(page.getByRole("button", { name: "¿Una ronda?" })).toBeVisible();
     await expect(guest.getByRole("button", { name: "Reclamar" })).toHaveCount(0);
 
-    page.once("dialog", (dialog) => dialog.accept());
     await page.getByRole("button", { name: "Cerrar mesa" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: /^Sí, / }).click();
     await expect(page.getByRole("heading", { name: "La cuenta quedó cerrada." })).toBeVisible();
     await page.getByRole("link", { name: "Ver mis salidas" }).click();
     await expect(page.getByText("Pagaste $16.500")).toBeVisible();
@@ -959,8 +990,8 @@ test("one table adds up several receipts into a single amount per person", async
     await expect(yourPart(guest)).toContainText("$14.000");
 
     await page.getByRole("link", { name: "Ver boleta Bebidas" }).click();
-    page.once("dialog", (dialog) => dialog.accept());
     await page.getByRole("button", { name: "Quitar boleta Bebidas" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: /^Sí, / }).click();
     await expect(page.getByRole("region", { name: "Bebidas" })).toHaveCount(0);
     await expect(yourPart(guest)).toContainText("$10.000");
 
@@ -969,8 +1000,8 @@ test("one table adds up several receipts into a single amount per person", async
     await page.getByLabel("Nombre de la boleta").fill("Helados");
     await page.getByLabel("Total de la boleta").fill("4000");
     await page.getByRole("button", { name: "Agregar a la salida" }).click();
-    page.once("dialog", (dialog) => dialog.accept());
     await page.getByRole("button", { name: "Cerrar mesa" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: /^Sí, / }).click();
     await expect(guest.getByRole("heading", { name: "La cuenta quedó cerrada." })).toBeVisible();
     await guest.goto(`${baseURL}/#/salidas`);
     await expect(guest.getByText("Pagaste $13.200")).toBeVisible();
@@ -1034,8 +1065,8 @@ test("each receipt shows who paid it and the table settles between several payer
     await expect(page.getByRole("group", { name: "Transferencias" })).toContainText("Pablo te transfiere$7.700");
     await expect(guest.getByRole("group", { name: "Transferencias" })).toContainText("Le transfieres a Cata$7.700");
 
-    page.once("dialog", (dialog) => dialog.accept());
     await page.getByRole("button", { name: "Cerrar mesa" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: /^Sí, / }).click();
     await expect(guest.getByRole("heading", { name: "La cuenta quedó cerrada." })).toBeVisible();
     await expect(guest.getByRole("group", { name: "Transferencias" })).toContainText("Le transfieres a Cata$7.700");
     await expect(page.getByRole("region", { name: "Bebidas" })).toContainText("Pagó Pablo");
@@ -1059,14 +1090,15 @@ test("an unfinished extra receipt stays out of the total and blocks closing unti
   const pending = page.getByRole("region", { name: /sin terminar/ });
   await expect(pending).toBeVisible();
   await expect(yourPart(page)).toContainText("$5.000");
-  page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Cerrar mesa" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: /^Sí, / }).click();
   await expect(page.getByText("Hay una boleta sin terminar. Termínala o quítala antes de cerrar.")).toBeVisible();
-  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("dialog").getByRole("button", { name: "Cancelar" }).click();
   await pending.getByRole("button", { name: /Quitar boleta/ }).click();
+  await page.getByRole("dialog").getByRole("button", { name: /^Sí, / }).click();
   await expect(pending).toHaveCount(0);
-  page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Cerrar mesa" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: /^Sí, / }).click();
   await expect(page.getByRole("heading", { name: "La cuenta quedó cerrada." })).toBeVisible();
 });
 
