@@ -6,6 +6,7 @@ import { useTable } from "../lib/useTable";
 import { go } from "../App";
 import { Brand } from "../components/Logo";
 import { LogoLoader } from "../components/LogoLoader";
+import { ModalSheet } from "../components/ModalSheet";
 import { Qr, ShareLink, joinUrl } from "../components/Qr";
 import { loadRoundResults, prefetchRounds, useRound, useFollowHost } from "../lib/useRound";
 import { applyRoundSurcharge, computeRoundSurcharge, latestCompletedRound } from "../lib/games";
@@ -30,6 +31,7 @@ export default function Mesa({ billId, uid, receiptId }: { billId: string; uid: 
   const [actionError, setActionError] = useState<string | null>(null);
   const [closing, setClosing] = useState(false);
   const [claimPending, setClaimPending] = useState(false);
+  const [confirming, setConfirming] = useState<{ trigger: HTMLButtonElement; receipt?: Receipt } | null>(null);
   const [draft, setDraft] = useState<{ itemId: string; users: string[] } | null>(null);
   const [splitError, setSplitError] = useState<string | null>(null);
   const [expandedShares, setExpandedShares] = useState<Set<string>>(new Set());
@@ -55,7 +57,7 @@ export default function Mesa({ billId, uid, receiptId }: { billId: string; uid: 
   const ready = receipts.filter((r) => r.status === "open");
   const unfinished = ready.length ? receipts.filter((r) => r.status !== "open") : [];
   const hasItems = split.itemCount > 0;
-  const receiptName = (r: Receipt) => r.merchant?.trim() || `Boleta ${receipts.indexOf(r) + 1}`;
+  const receiptName = (r: Receipt) => r.merchant?.trim() || `Boleta ${receipts.findIndex((x) => x.id === r.id) + 1}`;
   const payerOf = (r: Receipt) => r.paid_by ?? bill.host_id;
   const payers = new Set(ready.map(payerOf));
   const detail = ready.length > 1 ? ready.find((r) => r.id === receiptId) : undefined;
@@ -67,9 +69,13 @@ export default function Mesa({ billId, uid, receiptId }: { billId: string; uid: 
   const paidOf = (u: string) => members.find((m) => m.user_id === u)?.amount_due ?? 0;
   const busy = closing || claimPending;
 
+  function askConfirmation(trigger: HTMLButtonElement, receipt?: Receipt) {
+    setActionError(null);
+    setConfirming({ trigger, receipt });
+  }
+
   async function closeBill() {
     if (!split || closed || busy) return;
-    if (!confirm("¿Cerrar la mesa? Lo que debe cada uno queda guardado y ya no se puede cambiar.")) return;
     setClosing(true); setActionError(null);
     const claimSnapshot: Record<string, Record<string, number>> = {};
     for (const { item_id, user_id, shares } of claims) {
@@ -100,6 +106,7 @@ export default function Mesa({ billId, uid, receiptId }: { billId: string; uid: 
       "sum below total": "Los montos no alcanzan al total de la boleta.",
     };
     if (error) setActionError(msg[error.message] ?? error.message);
+    else setConfirming(null);
     void reload();
   }
 
@@ -149,11 +156,13 @@ export default function Mesa({ billId, uid, receiptId }: { billId: string; uid: 
 
   async function removeReceipt(receipt: Receipt) {
     if (closed || busy) return;
-    if (!confirm(`¿Quitar "${receiptName(receipt)}"? También se borran sus ítems y reclamos.`)) return;
     setClaimPending(true); setActionError(null);
     const { error } = await supabase.rpc("delete_receipt", { p_receipt_id: receipt.id });
     if (error) setActionError(`No pudimos quitar la boleta: ${error.message}`);
-    else if (detail) go(`/b/${billId}`);
+    else {
+      setConfirming(null);
+      if (detail) go(`/b/${billId}`);
+    }
     await reload();
     setClaimPending(false);
   }
@@ -316,7 +325,7 @@ export default function Mesa({ billId, uid, receiptId }: { billId: string; uid: 
               <a href={`#/b/${billId}/revision/${r.id}`} className="btn btn-ghost btn-sm" aria-label={`Editar boleta ${receiptName(r)}`}>Editar</a>
               {ready.length > 1 && (
                 <button type="button" className="btn btn-ghost btn-sm" disabled={busy} aria-label={`Quitar boleta ${receiptName(r)}`}
-                  onClick={() => removeReceipt(r)}>Quitar</button>
+                  onClick={(e) => askConfirmation(e.currentTarget, r)}>Quitar</button>
               )}
             </div>
           )}
@@ -494,14 +503,14 @@ export default function Mesa({ billId, uid, receiptId }: { billId: string; uid: 
                   <div className="receipt-actions">
                     <a href={`#/b/${billId}/division/${r.id}`} className="btn btn-primary btn-sm">Terminar</a>
                     <button type="button" className="btn btn-ghost btn-sm" disabled={busy} aria-label={`Quitar boleta ${receiptName(r)}`}
-                      onClick={() => removeReceipt(r)}>Quitar</button>
+                      onClick={(e) => askConfirmation(e.currentTarget, r)}>Quitar</button>
                   </div>
                 </div>
               </section>
             ))}
           </div>
           <div className="cada-uno-mobile">{cadaUno}</div>
-          {actionError && <div className="error" role="alert">{actionError}</div>}
+          {actionError && !confirming && <div className="error" role="alert">{actionError}</div>}
         </div>
 
         <aside className="mesa-side">
@@ -520,7 +529,7 @@ export default function Mesa({ billId, uid, receiptId }: { billId: string; uid: 
           <>
             <button className="btn btn-primary btn-block" onClick={() => go(minigamesPath)}>{isHost ? "¿Una ronda?" : "Minijuegos"}</button>
             {isHost && (
-              <button className="btn btn-ghost btn-block" onClick={closeBill} disabled={closing || claimPending}>
+              <button className="btn btn-ghost btn-block" onClick={(e) => askConfirmation(e.currentTarget)} disabled={closing || claimPending}>
                 {closing ? "Cerrando…" : "Cerrar mesa"}
               </button>
             )}
@@ -532,6 +541,26 @@ export default function Mesa({ billId, uid, receiptId }: { billId: string; uid: 
           </>
         )}
       </div>
+
+      {confirming && !closed && (
+        <ModalSheet labelledBy="confirm-title" trigger={confirming.trigger} onDismiss={() => setConfirming(null)} dismissible={!busy}>
+          <div className="sheet">
+            <h2 id="confirm-title">{confirming.receipt ? `¿Quitar "${receiptName(confirming.receipt)}"?` : "¿Cerrar la mesa?"}</h2>
+            <p className="ink-2">
+              {confirming.receipt
+                ? "También se borran sus ítems y reclamos."
+                : "Lo que debe cada uno queda guardado y ya no se puede cambiar."}
+            </p>
+            {actionError && <div className="error" role="alert">{actionError}</div>}
+            <button data-sheet-focus type="button" className="btn btn-ghost btn-block" disabled={busy}
+              onClick={() => setConfirming(null)}>Cancelar</button>
+            <button type="button" className="btn btn-primary btn-block" disabled={busy}
+              onClick={() => void (confirming.receipt ? removeReceipt(confirming.receipt) : closeBill())}>
+              {busy && <span className="spinner" />} {confirming.receipt ? "Sí, quitar" : "Sí, cerrar"}
+            </button>
+          </div>
+        </ModalSheet>
+      )}
     </main>
   );
 }
