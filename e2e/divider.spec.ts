@@ -140,7 +140,7 @@ test("manual bill, live claims between two people, closure and persistent histor
     await item(guest, "Jugo").getByRole("button", { name: "Reclamar" }).click();
     await page.getByRole("button", { name: "Cerrar mesa" }).click();
     await page.getByRole("dialog").getByRole("button", { name: /^Sí, / }).click();
-    for (const [person, paid] of [[page, /Pagaste .*8\.800/], [guest, /Pagaste .*2\.200/]] as const) {
+    for (const [person, paid] of [[page, /Pagaste .*8\.000/], [guest, /Pagaste .*2\.000/]] as const) {
       await expect(person.getByRole("heading", { name: "La cuenta quedó cerrada." })).toBeVisible();
       await person.getByRole("link", { name: "Ver mis salidas" }).click();
       await person.reload();
@@ -427,8 +427,8 @@ test("closes with the latest completed surcharge and ignores scores submitted af
     await page.getByRole("button", { name: "Cerrar mesa" }).click();
     await page.getByRole("dialog").getByRole("button", { name: /^Sí, / }).click();
     const paid = page.getByRole("region", { name: "Cada uno pagó" });
-    await expect(paid.locator(".debe-row").filter({ hasText: "Tú" })).toContainText("$8.600");
-    await expect(paid.locator(".debe-row").filter({ hasText: "Pablo" })).toContainText("$2.400");
+    await expect(paid.locator(".debe-row").filter({ hasText: "Tú" })).toContainText("$7.800");
+    await expect(paid.locator(".debe-row").filter({ hasText: "Pablo" })).toContainText("$2.200");
 
     await guest.reload();
     await expect.poll(() => payout.innerText()).toBe(before);
@@ -439,7 +439,7 @@ test("closes with the latest completed surcharge and ignores scores submitted af
     await guest.reload();
     await expect.poll(() => payout.innerText()).toBe(before);
     await page.reload();
-    await expect(paid.locator(".debe-row").filter({ hasText: "Tú" })).toContainText("$8.600");
+    await expect(paid.locator(".debe-row").filter({ hasText: "Tú" })).toContainText("$7.800");
   } finally {
     await guestContext.close();
   }
@@ -946,7 +946,7 @@ test("an equal split needs only the total, follows new members and can be closed
     await page.getByRole("dialog").getByRole("button", { name: /^Sí, / }).click();
     await expect(page.getByRole("heading", { name: "La cuenta quedó cerrada." })).toBeVisible();
     await page.getByRole("link", { name: "Ver mis salidas" }).click();
-    await expect(page.getByText("Pagaste $16.500")).toBeVisible();
+    await expect(page.getByText("Pagaste $15.000")).toBeVisible();
   } finally {
     await guestContext.close();
   }
@@ -1004,7 +1004,7 @@ test("one table adds up several receipts into a single amount per person", async
     await page.getByRole("dialog").getByRole("button", { name: /^Sí, / }).click();
     await expect(guest.getByRole("heading", { name: "La cuenta quedó cerrada." })).toBeVisible();
     await guest.goto(`${baseURL}/#/salidas`);
-    await expect(guest.getByText("Pagaste $13.200")).toBeVisible();
+    await expect(guest.getByText("Pagaste $12.000")).toBeVisible();
     await expect(guest.getByText("Pizzería")).toBeVisible();
   } finally {
     await guestContext.close();
@@ -1061,6 +1061,12 @@ test("each receipt shows who paid it and the table settles between several payer
     await guest.getByRole("link", { name: "Todas las boletas" }).click();
     await expect(guest.getByRole("region", { name: "Bebidas" })).toBeVisible();
 
+    for (const name of ["Pizzería", "Bebidas"]) {
+      const ten = page.getByRole("group", { name: `Propina de ${name}` }).getByRole("button", { name: "10%" });
+      await ten.click();
+      await expect(ten).toHaveAttribute("aria-pressed", "true");
+      await expect(ten).toBeEnabled();
+    }
     // Pablo consumió 13.000 y pagó 6.000; con propina de 10% le debe 7.700 a Cata.
     await expect(page.getByRole("group", { name: "Transferencias" })).toContainText("Pablo te transfiere$7.700");
     await expect(guest.getByRole("group", { name: "Transferencias" })).toContainText("Le transfieres a Cata$7.700");
@@ -1071,6 +1077,78 @@ test("each receipt shows who paid it and the table settles between several payer
     await expect(guest.getByRole("group", { name: "Transferencias" })).toContainText("Le transfieres a Cata$7.700");
     await expect(page.getByRole("region", { name: "Bebidas" })).toContainText("Pagó Pablo");
     await expect(page.getByRole("combobox")).toHaveCount(0);
+  } finally {
+    await guestContext.close();
+  }
+});
+
+test("each receipt keeps its own tip, inferred or edited, and closing shows the breakdown", async ({ page, browser, baseURL }, testInfo) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await createBill(page);
+  // La lectura deduce 10% en la primera boleta.
+  await page.route("**/rest/v1/rpc/replace_receipt", async (route) => {
+    const body = route.request().postDataJSON();
+    if (body.p_receipt.status === "review") body.p_receipt.tip_pct = 10;
+    await route.continue({ postData: JSON.stringify(body) });
+  });
+  await page.getByRole("button", { name: /Probar sin boleta/ }).click();
+  await expect(page.getByText("+ propina sugerida 10%: $1.000")).toBeVisible();
+  await page.getByRole("button", { name: /^Partes iguales/ }).click();
+  const code = await page.locator(".qr-code").textContent();
+  await page.getByRole("button", { name: "Ir a la cuenta" }).click();
+  await expect(yourPart(page)).toContainText("$11.000");
+  await expect(yourPart(page)).toContainText("Consumo $10.000 + propina $1.000");
+
+  // Una boleta anotada a mano parte sin propina.
+  await page.getByRole("button", { name: "Agregar otra boleta" }).click();
+  await page.getByRole("link", { name: "Partes iguales, solo con el total" }).click();
+  await page.getByLabel("Nombre de la boleta").fill("Súper");
+  await page.getByLabel("Total de la boleta").fill("6000");
+  const reviewTip = page.getByRole("group", { name: "Propina de la boleta" });
+  await expect(reviewTip.getByRole("button", { name: "0%", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await reviewTip.getByRole("button", { name: "Otra" }).click();
+  await reviewTip.getByRole("textbox").fill("15");
+  await expect(page.getByText("Propina $900 · Total con propina $6.900")).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath("tip-review.png"), fullPage: true });
+  await page.getByRole("button", { name: "Agregar a la salida" }).click();
+  await expect(yourPart(page)).toContainText("$17.900");
+
+  const guestContext = await browser.newContext();
+  try {
+    const guest = await guestContext.newPage();
+    const joined = guest.waitForRequest("**/rest/v1/rpc/join_bill");
+    await joinAs(guest, baseURL, code, "Pablo");
+    await expect(yourPart(guest)).toContainText("$8.950");
+    await expect(guest.getByRole("group", { name: /^Propina de/ })).toHaveCount(0);
+
+    // Se corrige desde la mesa y los demás lo ven al instante. Solo el anfitrión puede.
+    const tip = page.getByRole("group", { name: "Propina de Súper" });
+    const saved = page.waitForRequest("**/rest/v1/rpc/set_receipt_tip");
+    await tip.getByRole("button", { name: "0%", exact: true }).click();
+    await expect(yourPart(guest)).toContainText("$8.500");
+    const { authorization, apikey } = await (await joined).allHeaders();
+    const denied = await guest.request.post((await saved).url(), {
+      headers: { authorization, apikey }, data: { ...(await saved).postDataJSON(), p_tip_pct: 50 },
+    });
+    expect(await denied.json()).toMatchObject({ message: "not host" });
+    await tip.getByRole("button", { name: "Otra" }).click();
+    await tip.getByRole("textbox").fill("5");
+    await tip.getByRole("button", { name: "Guardar" }).click();
+    await expect(yourPart(guest)).toContainText("$8.650");
+    await page.screenshot({ path: testInfo.outputPath("tip-table.png"), fullPage: true });
+    await tip.getByRole("button", { name: "0%", exact: true }).click();
+    await expect(yourPart(guest)).toContainText("$8.500");
+
+    await page.getByRole("button", { name: "Cerrar mesa" }).click();
+    const breakdown = page.getByRole("dialog").getByLabel("Desglose de la cuenta");
+    await expect(breakdown).toContainText("Propina 10%$1.000");
+    await expect(breakdown).toContainText("Súper$6.000Sin propina$0");
+    await expect(breakdown).toContainText("Total a pagar$17.000");
+    await page.screenshot({ path: testInfo.outputPath("tip-close.png") });
+    await page.getByRole("dialog").getByRole("button", { name: /^Sí, / }).click();
+    await expect(page.getByRole("region", { name: "Cada uno pagó" }).filter({ visible: true })).toContainText("Consumo $8.000 + propina $500");
+    await expect(page.getByRole("region", { name: "Súper" })).toContainText("sin propina");
+    await page.screenshot({ path: testInfo.outputPath("tip-closed.png"), fullPage: true });
   } finally {
     await guestContext.close();
   }

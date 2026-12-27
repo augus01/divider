@@ -10,6 +10,7 @@ Construido en el Supabase Builder Day Santiago (90 min, desde cero).
 3. El código normaliza los montos y valida que ítems − descuentos = total. Si no cuadra, se ajusta a mano.
 4. Los datos viven en Postgres con RLS: solo los miembros de la cuenta pueden leerla.
 5. Una mesa puede tener varias boletas, cada una por ítem o en partes iguales. Todas suman a un solo monto por persona. El anfitrión marca quién pagó cada una y la mesa calcula quién le transfiere a quién.
+6. Cada boleta tiene su propia propina: 10% si la boleta la sugiere aparte, 0% si no la menciona o ya viene en el total. El anfitrión puede cambiarla.
 
 ## Stack
 Vite · React · TypeScript · supabase-js · Supabase (Postgres, Auth anónimo, Storage, Edge Functions, Realtime) · Vercel

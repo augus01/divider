@@ -18,7 +18,8 @@ const SYSTEM = `Eres un transcriptor de boletas de restaurante. Tu único trabaj
 - Copia cada monto como texto, exactamente como aparece (por ejemplo "12.990" o "$ 3.500").
 - Una línea por ítem consumido. Si la boleta muestra cantidad, cópiala; si no, usa "1".
 - Los descuentos, promociones o cortesías van en "discounts", no en "items".
-- "total" es el total a pagar impreso SIN propina. La propina sugerida va en "tip_suggested".
+- "total" es el total a pagar impreso SIN propina. Si el único total impreso ya incluye la propina, copia ese total.
+- La propina, sugerida o ya cobrada, va solo en "tip_suggested", nunca en "items". Si la boleta no la menciona, déjalo vacío.
 - Si un campo no aparece, déjalo vacío.
 Usa la herramienta record_receipt.`;
 
@@ -145,6 +146,7 @@ Deno.serve(async (req) => {
         subtotal: n.subtotal,
         discount_total: n.discount_total,
         total: n.total,
+        tip_pct: n.tip_pct,
         parse_ok: n.ok,
         raw_parse: raw,
       },

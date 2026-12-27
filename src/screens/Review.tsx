@@ -2,10 +2,12 @@ import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { supabase, type Bill, type Item, type Receipt } from "../lib/supabase";
 import { cachedTable, prefetchTable, type TableData } from "../lib/useTable";
 import { money } from "../lib/format";
+import { receiptTip } from "../lib/split";
 import { canSaveReview, isMissingReviewAmount, niceName } from "../lib/review";
 import { parseAmount } from "../../supabase/functions/parse-receipt/normalize.ts";
 import { go } from "../App";
 import { LogoLoader } from "../components/LogoLoader";
+import { TipPicker } from "../components/TipPicker";
 import { ModalSheet } from "../components/ModalSheet";
 
 type Row = { key: string; id?: string; kind: "item" | "discount"; name: string; qty: number; amount: string };
@@ -35,6 +37,7 @@ export default function Review({ billId, receiptId, equal: startEqual }: { billI
   const [rows, setRows] = useState<Row[]>([]);
   const [editing, setEditing] = useState<string | null>(null);
   const [totalText, setTotalText] = useState("");
+  const [tipPct, setTipPct] = useState(0);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -53,6 +56,7 @@ export default function Review({ billId, receiptId, equal: startEqual }: { billI
       if (startEqual === undefined && current?.split_mode === "equal") setEqual(true);
       setTitle(niceName(current?.merchant ?? null));
       setTotalText(current?.total != null ? String(current.total) : "");
+      setTipPct(current?.tip_pct ?? 0);
       const list = items.filter((i) => i.receipt_id === current?.id);
       if (list.length) { setRows(list.map(toRow)); setEditing(null); }
       else { const k = newKey(); setRows([{ key: k, kind: "item", name: "", qty: 1, amount: "" }]); setEditing(k); }
@@ -114,7 +118,7 @@ export default function Review({ billId, receiptId, equal: startEqual }: { billI
           };
         }),
         p_receipt: {
-          total, status: "open", merchant: title.trim() || receipt?.merchant || null,
+          total, tip_pct: tipPct, status: "open", merchant: title.trim() || receipt?.merchant || null,
           split_mode: equal ? "equal" : "items",
           ...(equal ? { discount_total: 0, subtotal: total } : { discount_total: -discountSum, subtotal: itemsSum }),
         },
@@ -259,6 +263,15 @@ export default function Review({ billId, receiptId, equal: startEqual }: { billI
       </div>
 
       </>}
+
+      <div>
+        <TipPicker label="Propina de la boleta" value={tipPct} onChange={setTipPct} />
+        <p className="num ink-2" style={{ marginTop: 8, fontSize: 13 }}>
+          {tipPct > 0 && total != null && total > 0
+            ? `Propina ${money(receiptTip({ total, tip_pct: tipPct }), currency)} · Total con propina ${money(total + receiptTip({ total, tip_pct: tipPct }), currency)}`
+            : "Déjala en 0% si no corresponde o si ya viene incluida en el total."}
+        </p>
+      </div>
 
       {error && <div className="error">{error}</div>}
 

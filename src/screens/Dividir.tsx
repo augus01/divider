@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 import { prefetchTable, useTable } from "../lib/useTable";
 import { money } from "../lib/format";
+import { receiptTip } from "../lib/split";
 import { niceName } from "../lib/review";
 import { go } from "../App";
 import { Brand } from "../components/Logo";
@@ -59,9 +60,10 @@ export default function Dividir({ billId, receiptId }: { billId: string; receipt
       <div className="choice-total">
         <p className="eyebrow">{merchant ? `Total · ${merchant}` : "Total de la boleta"}</p>
         <p className="amount num">{hasTotal ? money(total, bill.currency) : "—"}</p>
+        {hasTotal && receipt.tip_pct > 0 && <p className="num ink-2" style={{ fontSize: 14 }}>+ propina sugerida {receipt.tip_pct}%: {money(receiptTip(receipt), bill.currency)}</p>}
         {!hasTotal && <p className="warn" role="status">No pudimos leer el total.</p>}
         {hasTotal && receipt.parse_ok === false && <p className="warn" role="status">Los ítems no suman este total. Compáralo con la boleta.</p>}
-        <a href={`#${totalPath}`} className="link-btn">{hasTotal ? "Corregir el total" : "Anotar el total"}</a>
+        <a href={`#${totalPath}`} className="link-btn">{hasTotal ? receipt.tip_pct > 0 ? "Corregir el total o la propina" : "Corregir el total" : "Anotar el total"}</a>
       </div>
 
       <h1 style={{ fontSize: 28, lineHeight: 1.1, letterSpacing: "-.03em" }}>¿Cómo la dividen?</h1>
