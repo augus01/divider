@@ -59,8 +59,10 @@ export function computeLeaderboard(
   members: Member[],
 ): RoundLeaderboard {
   const memberMap = new Map(members.map((m) => [m.user_id, m.name]));
+  // Quien llegó después de creada la ronda no participa en ella.
+  const lateIds = new Set(members.filter((m) => !wasMemberAtRound(m.joined_at, round)).map((m) => m.user_id));
   const roundScores = scores
-    .filter((s) => s.round_id === round.id && plausible(round.game, s.score_ms))
+    .filter((s) => s.round_id === round.id && plausible(round.game, s.score_ms) && !lateIds.has(s.user_id))
     .sort((a, b) => a.score_ms - b.score_ms || a.created_at.localeCompare(b.created_at));
 
   const done: LeaderboardEntry[] = [];

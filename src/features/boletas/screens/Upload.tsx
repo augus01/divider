@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { go } from "@/shared/navigation";
 import { prefetchTable } from "@/features/cuenta";
+import { prefetchRounds } from "@/features/minijuegos";
 import { loadDemoReceipt } from "../api/demo";
 import { readReceiptPhoto, uploadReceiptPhoto } from "../api/receipts";
 import { compressImage } from "../lib/compressImage";
@@ -33,7 +34,7 @@ export function Upload({ billId, uid, receiptId }: { billId: string; uid: string
   const suffix = receiptId ? `/${receiptId}` : "";
   const reviewPath = `/b/${billId}/revision${suffix}`;
 
-  useEffect(() => { void prefetchTable(billId); }, [billId]);
+  useEffect(() => { void prefetchTable(billId); void prefetchRounds(billId); }, [billId]);
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
 
   async function read(file: Blob | undefined) {

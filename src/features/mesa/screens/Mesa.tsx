@@ -12,12 +12,6 @@ import { PendingAmount } from "../components/PendingAmount";
 import { Resumen } from "../components/Resumen";
 import { useMesa, type MesaModel } from "../hooks/useMesa";
 
-/** Los invitados entran solos al juego cuando el anfitrión lo inicia. */
-function FollowHost({ billId, uid, name, joinedAt }: { billId: string; uid: string; name: string; joinedAt?: string }) {
-  useFollowHost(useRound(billId, uid, name), billId, go, { joinedAt });
-  return null;
-}
-
 export function Mesa({ billId, uid, receiptId, summary = false }: { billId: string; uid: string; receiptId?: string; summary?: boolean }) {
   const { data, error, setData, reload } = useTable(billId);
 
@@ -25,38 +19,45 @@ export function Mesa({ billId, uid, receiptId, summary = false }: { billId: stri
 
   if (error) return <LoadError what="la salida" onRetry={() => void reload()} />;
   if (!data) return <LogoLoader label="Abriendo la salida…" />;
-  return (
-    <TableShell data={data} uid={uid} tab={summary ? "resumen" : "boletas"}>
-      <MesaView {...{ data, setData, reload, uid, receiptId, summary }} />
-    </TableShell>
-  );
+  return <MesaView {...{ data, setData, reload, uid, receiptId, summary }} />;
 }
 
-function MesaView({ summary, ...input }: Parameters<typeof useMesa>[0] & { summary: boolean }) {
-  const mesa = useMesa(input);
-  const { billId, uid, me, isHost, actionError, confirming } = mesa;
+function MesaView({ summary, ...input }: Omit<Parameters<typeof useMesa>[0], "round"> & { summary: boolean }) {
+  const { data, uid } = input;
+  const billId = data.bill.id;
+  const me = data.members.find((m) => m.user_id === uid);
+  const round = useRound(billId, uid, me?.name ?? "");
+  const mesa = useMesa({ ...input, round });
+  const { closed, isHost, actionError, confirming } = mesa;
+  // Los invitados entran solos al juego cuando el anfitrión lo inicia.
+  useFollowHost(round, billId, go, { enabled: !isHost && !!me, joinedAt: me?.joined_at });
+
+  // Sin las rondas los montos saldrían sin el recargo; en una cuenta cerrada ya están guardados.
+  if (!closed && round.error) return <LoadError what="los juegos de la salida" onRetry={() => void round.reload()} />;
+  if (!closed && round.loading) return <LogoLoader label="Abriendo la salida…" />;
   const alert = actionError && !confirming && <div className="error" role="alert">{actionError}</div>;
   return (
-    <main className={`app${summary ? "" : " mesa-page"}`}>
-      {!isHost && me && <FollowHost billId={billId} uid={uid} name={me.name} joinedAt={me.joined_at} />}
-      {summary ? <><Resumen mesa={mesa} />{alert}</> : (
-        <>
-          <MesaTitle mesa={mesa} />
-          <div className="mesa-grid">
-            {!mesa.closed && <InviteCard mesa={mesa} />}
-            <div className="mesa-main stack" style={{ gap: 16 }}>
-              <Boletas mesa={mesa} />
-              {alert}
+    <TableShell data={data} uid={uid} tab={summary ? "resumen" : "boletas"}>
+      <main className={`app${summary ? "" : " mesa-page"}`}>
+        {summary ? <><Resumen mesa={mesa} />{alert}</> : (
+          <>
+            <MesaTitle mesa={mesa} />
+            <div className="mesa-grid">
+              {!mesa.closed && <InviteCard mesa={mesa} />}
+              <div className="mesa-main stack" style={{ gap: 16 }}>
+                <Boletas mesa={mesa} />
+                {alert}
+              </div>
+              <aside className="mesa-side">
+                <PendingAmount mesa={mesa} />
+                <EveryoneOwes mesa={mesa} />
+              </aside>
             </div>
-            <aside className="mesa-side">
-              <PendingAmount mesa={mesa} />
-              <EveryoneOwes mesa={mesa} />
-            </aside>
-          </div>
-        </>
-      )}
-      <ConfirmSheet mesa={mesa} />
-    </main>
+          </>
+        )}
+        <ConfirmSheet mesa={mesa} />
+      </main>
+    </TableShell>
   );
 }
 

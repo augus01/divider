@@ -1,5 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { cachedTable, prefetchTable, receiptTip, type Bill, type Item, type Receipt, type TableData } from "@/features/cuenta";
+import { prefetchRounds } from "@/features/minijuegos";
 import { money } from "@/shared/format";
 import { errorMessage, MAX_AMOUNT_MESSAGE } from "@/shared/errors";
 import { saveReceipt } from "../api/receipts";
@@ -64,6 +65,7 @@ export function Review({ billId, receiptId, equal: startEqual }: { billId: strin
     };
     const known = cachedTable(billId);
     if (known) show(known);
+    void prefetchRounds(billId);
     void prefetchTable(billId).then((error) => {
       if (!alive) return;
       if (error) { setError(error); setLoading(false); return; }
