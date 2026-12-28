@@ -35,20 +35,41 @@ async function swipe(page: Page, dx: number, { release = true } = {}) {
   if (release) await page.mouse.up();
 }
 
+/** Deslizamiento con el dedo que se suelta en movimiento. */
+async function flick(page: Page, dx: number) {
+  const stage = (await page.locator(".coverflow-stage").boundingBox())!;
+  const x = stage.x + stage.width / 2;
+  const y = stage.y + 70;
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type: string, at?: number) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: at == null ? [] : [{ x: at, y }] } as never);
+  await touch("touchStart", x);
+  for (let i = 1; i <= 4; i++) { await touch("touchMove", x + (dx * i) / 4); await page.waitForTimeout(12); }
+  await touch("touchEnd");
+  await page.waitForTimeout(450);
+}
+
 test("the game is chosen from a cover flow by swiping, tapping a cover or using the arrow keys", async ({ page }, testInfo) => {
   await openLobby(page);
   await openPicker(page);
-  const sheet = page.getByRole("dialog", { name: "Juego y recargo" });
+  const sheet = page.getByRole("dialog", { name: "Elige el juego" });
   await expect(sheet.getByRole("group", { name: "Juego", exact: true }).getByRole("radio")).toHaveCount(8);
   await expect(picked(page)).toHaveText("Reflejos");
 
   // Mientras se arrastra se ve el juego del centro, pero se elige recién al soltar.
-  await swipe(page, -128, { release: false });
+  await swipe(page, -168, { release: false });
   await expect(picked(page)).toHaveText("Latido grupal");
   await expect(sheet.getByRole("radio", { name: /^Reflejos/ })).toBeChecked();
   await page.mouse.up();
   await expect(sheet.getByRole("radio", { name: /^Latido grupal/ })).toBeChecked();
-  await expect(sheet.getByRole("radio", { name: /^Con recargo/ })).toHaveCount(0);
+
+  // Un toque rápido y corto con el dedo avanza una sola portada.
+  await flick(page, 30);
+  await expect(sheet.getByRole("radio", { name: /^Pulso/ })).toBeChecked();
+  await flick(page, -30);
+  await expect(sheet.getByRole("radio", { name: /^Latido grupal/ })).toBeChecked();
+  await flick(page, 150);
+  await expect(sheet.getByRole("radio", { name: /^Reflejos/ })).toBeChecked();
+  await swipe(page, -168);
 
   // Pasarse del borde deja el primero elegido.
   await swipe(page, 180);
@@ -72,8 +93,25 @@ test("the game is chosen from a cover flow by swiping, tapping a cover or using 
     await page.screenshot({ path: testInfo.outputPath(`coverflow-${width}.png`) });
   }
 
-  await sheet.getByRole("button", { name: "Listo", exact: true }).click();
+  // La ventana se cierra con su botón y deja el juego elegido; el recargo se elige aparte, en el lobby.
+  await expect(sheet.getByText(/recargo/i)).toHaveCount(0);
+  await sheet.getByRole("button", { name: "Cerrar", exact: true }).click();
+  await expect(sheet).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Juego elegido" })).toContainText("Puntería");
+
+  await page.getByRole("button", { name: "Recargo Sin recargo" }).click();
+  const recargo = page.getByRole("dialog", { name: "Recargo al último" });
+  await recargo.getByRole("radio", { name: /^Con recargo/ }).check({ force: true });
+  await expect(recargo).toContainText("El último paga un % extra sobre lo suyo");
+  await recargo.getByRole("button", { name: "15%", exact: true }).click();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.screenshot({ path: testInfo.outputPath("recargo.png") });
+  await recargo.getByRole("button", { name: "Cerrar", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Recargo 15% al último" })).toBeVisible();
+  await page.getByRole("button", { name: "Recargo 15% al último" }).click();
+  await recargo.getByRole("radio", { name: /^Sin recargo/ }).check({ force: true });
+  await recargo.getByRole("button", { name: "Listo", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Recargo Sin recargo" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Iniciar Puntería" })).toBeEnabled();
 });
 
