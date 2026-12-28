@@ -66,6 +66,24 @@ describe("tableView", () => {
     expect(view.gameLabel("beto")).toBeNull();
   });
 
+  it("abierta: con pesos sobrantes, propina y recargo todos ven montos que suman el total", () => {
+    const open = data("open");
+    const uneven: TableData = {
+      ...open,
+      members: [...open.members, { bill_id: "b", user_id: "caro", name: "Caro", is_host: false, amount_due: null }],
+      receipts: open.receipts.map((r) => ({ ...r, total: 187_651 })),
+    };
+    const results = { ...betoLost, scores: [...betoLost.scores, score("r1", "caro", 300)] };
+    const before = tableView(uneven, "ana", noGames).amounts;
+    const [ana, beto, caro] = ["ana", "beto", "caro"].map((uid) => tableView(uneven, uid, results));
+    expect(beto.amounts).toEqual(ana.amounts);
+    expect(caro.amounts).toEqual(ana.amounts);
+    expect(Object.values(ana.amounts).reduce((a, b) => a + b, 0)).toBe(187_651 + 18_765);
+    expect(Math.max(...Object.values(before)) - Math.min(...Object.values(before))).toBeLessThanOrEqual(1);
+    expect(ana.amounts.beto - before.beto).toBe(before.ana - ana.amounts.ana + before.caro - ana.amounts.caro);
+    expect(ana.amounts.beto).toBeGreaterThan(before.beto);
+  });
+
   it("cerrada: las rondas ya no cambian lo guardado", () => {
     expect(tableView(data("closed"), "ana", betoLost).amounts).toEqual({ ana: 5_700, beto: 5_300 });
   });
