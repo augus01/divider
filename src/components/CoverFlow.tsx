@@ -11,9 +11,14 @@ type Props<Id extends string> = {
   onChange: (id: Id) => void;
 };
 
-const DRAG_PX = 64;
-const FLING_MS = 140;
+const DRAG_PX = 84;
+const FLING_MS = 120;
+const FLING_MAX = DRAG_PX;
+const FLICK_SPEED = 0.25;
+const SPEED_WINDOW_MS = 100;
 const VISIBLE = 4;
+
+type Gesture = { x: number; from: number; moved: boolean; trail: { x: number; t: number }[] };
 
 const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
 
@@ -30,7 +35,7 @@ function placement(offset: number): CSSProperties {
 export function CoverFlow<Id extends string>({ legend, name, hint, items, value, onChange }: Props<Id>) {
   const index = Math.max(0, items.findIndex((i) => i.id === value));
   const [drag, setDrag] = useState<number | null>(null);
-  const gesture = useRef<{ x: number; from: number; at: number; lastX: number; speed: number; moved: boolean } | null>(null);
+  const gesture = useRef<Gesture | null>(null);
   const dragged = useRef(false);
   const position = drag ?? index;
   const nearest = (p: number) => clamp(Math.round(p), 0, items.length - 1);
@@ -39,7 +44,7 @@ export function CoverFlow<Id extends string>({ legend, name, hint, items, value,
   function onPointerDown(e: PointerEvent) {
     if (!e.isPrimary || e.button !== 0) return;
     dragged.current = false;
-    gesture.current = { x: e.clientX, from: index, at: e.timeStamp, lastX: e.clientX, speed: 0, moved: false };
+    gesture.current = { x: e.clientX, from: index, moved: false, trail: [{ x: e.clientX, t: e.timeStamp }] };
   }
 
   function onPointerMove(e: PointerEvent) {
@@ -52,10 +57,8 @@ export function CoverFlow<Id extends string>({ legend, name, hint, items, value,
       dragged.current = true;
       e.currentTarget.setPointerCapture(e.pointerId);
     }
-    const dt = e.timeStamp - g.at;
-    if (dt > 0) g.speed = (e.clientX - g.lastX) / dt;
-    g.at = e.timeStamp;
-    g.lastX = e.clientX;
+    g.trail.push({ x: e.clientX, t: e.timeStamp });
+    while (g.trail.length > 2 && e.timeStamp - g.trail[0].t > SPEED_WINDOW_MS) g.trail.shift();
     setDrag(clamp(g.from - dx / DRAG_PX, -0.4, items.length - 0.6));
   }
 
@@ -65,9 +68,17 @@ export function CoverFlow<Id extends string>({ legend, name, hint, items, value,
     gesture.current = null;
     if (!g.moved) return;
     setDrag(null);
-    if (e.type === "pointercancel") return;
-    const fling = e.timeStamp - g.at < 80 ? g.speed * FLING_MS : 0;
-    const next = items[nearest(g.from - (e.clientX - g.x + fling) / DRAG_PX)];
+    // Si el navegador corta el gesto, queda el juego que ya estaba al centro.
+    const cancelled = e.type !== "pointerup";
+    const first = g.trail[0];
+    const last = g.trail[g.trail.length - 1];
+    const dx = (cancelled ? last.x : e.clientX) - g.x;
+    const still = cancelled || e.timeStamp - last.t > 80 || last.t === first.t;
+    const speed = still ? 0 : (last.x - first.x) / (last.t - first.t);
+    let target = nearest(g.from - (dx + clamp(speed * FLING_MS, -FLING_MAX, FLING_MAX)) / DRAG_PX);
+    // Un toque rápido y corto avanza igual una portada.
+    if (target === g.from && Math.abs(speed) > FLICK_SPEED && speed * dx > 0) target = nearest(g.from - Math.sign(dx));
+    const next = items[target];
     if (next.id !== value) onChange(next.id);
   }
 

@@ -7,10 +7,12 @@ import { Countdown } from "../components/Countdown";
 import { GameConfig } from "../components/GameConfig";
 import { GameCover } from "../components/GameCover";
 import { LobbyPlayers } from "../components/LobbyPlayers";
+import { RecargoPicker } from "../components/RecargoPicker";
 import { go } from "@/shared/navigation";
 import { LoadError } from "@/components/LoadError";
 import { LogoLoader } from "@/components/LogoLoader";
 import { ModalSheet } from "@/components/ModalSheet";
+import { SheetClose } from "@/components/SheetClose";
 
 export function Ronda({ billId, uid }: { billId: string; uid: string }) {
   const { data, error, reload } = useTable(billId);
@@ -95,7 +97,7 @@ function Lobby({ billId, uid, me, members, hostId }: { billId: string; uid: stri
         </div>
         <p className="lobby-banner-desc">{game.d}</p>
         <div className="lobby-banner-meta">
-          <span className="pill lobby-stakes">{stakes}</span>
+          {!isHost && <span className="pill lobby-stakes">{stakes}</span>}
           <span className={lobby.allReady ? "all-ready" : undefined} aria-live="polite">
             {lobby.allReady ? "Todos listos" : `${lobby.readyCount} de ${lobby.total} listos`}
           </span>
@@ -104,6 +106,8 @@ function Lobby({ billId, uid, me, members, hostId }: { billId: string; uid: stri
           <div style={{ width: `${lobby.total ? Math.round((lobby.readyCount / lobby.total) * 100) : 0}%` }} />
         </div>
       </section>
+
+      {isHost && !launching && <RecargoPicker value={r.castigo} applies={game.ranked} onChange={r.setCastigo} />}
 
       <LobbyPlayers rows={lobby.rows} readyCount={lobby.readyCount} uid={uid} />
 
@@ -117,7 +121,7 @@ function Lobby({ billId, uid, me, members, hostId }: { billId: string; uid: stri
                 : lobby.allReady ? `Iniciar ${game.t}`
                 : `Esperando a ${lobby.waiting.join(", ")} (${lobby.readyCount}/${lobby.total})`}
             </button>
-            <button type="button" className="btn btn-ghost btn-md btn-block" onClick={(e) => setConfigTrigger(e.currentTarget)}>Cambiar juego o recargo</button>
+            <button type="button" className="btn btn-ghost btn-md btn-block" onClick={(e) => setConfigTrigger(e.currentTarget)}>Cambiar juego</button>
           </>
         ) : (
           <>
@@ -137,8 +141,11 @@ function Lobby({ billId, uid, me, members, hostId }: { billId: string; uid: stri
       {configTrigger && (
         <ModalSheet labelledBy="config-title" trigger={configTrigger} onDismiss={() => setConfigTrigger(null)}>
           <div className="sheet lobby-sheet">
-            <h2 id="config-title" style={{ fontSize: 20 }}>Juego y recargo</h2>
-            <GameConfig config={r.castigo} onChange={r.setCastigo} />
+            <div className="sheet-head">
+              <h2 id="config-title" style={{ fontSize: 20 }}>Elige el juego</h2>
+              <SheetClose onClick={() => setConfigTrigger(null)} />
+            </div>
+            <GameConfig game={r.game} onChange={(g) => r.setCastigo({ game: g })} />
             <button type="button" className="btn btn-primary btn-block" data-sheet-focus onClick={() => setConfigTrigger(null)}>Listo</button>
           </div>
         </ModalSheet>

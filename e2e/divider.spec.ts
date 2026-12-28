@@ -977,7 +977,8 @@ test("creates games, plays multiplayer rounds and persists leaderboards", async 
     await expect(page.getByRole("heading", { name: "Lobby de la mesa" })).toBeVisible();
 
     // Ronda 1: Pulso con recargo 10%. El invitado ve la elección en vivo.
-    await pickGame(page, ["Pulso", "Con recargo"]);
+    await pickGame(page, "Pulso");
+    await pickRecargo(page, 10);
     await expect(guest.getByRole("region", { name: "Juego elegido" })).toContainText("Pulso");
     await expect(guest.getByRole("region", { name: "Juego elegido" })).toContainText("Recargo 10% al último");
 
@@ -1111,16 +1112,22 @@ test("creates games, plays multiplayer rounds and persists leaderboards", async 
   }
 });
 
-async function pickGame(page: Page, choices: string[]) {
+async function pickGame(page: Page, game: string) {
   await page.getByRole("button", { name: "Cambiar", exact: true }).click();
-  const sheet = page.getByRole("dialog", { name: "Juego y recargo" });
-  for (const choice of choices) {
-    const radio = sheet.getByRole("radio", { name: new RegExp(`^${choice}`) });
-    await radio.focus();
-    await page.keyboard.press("Space");
-    await expect(radio).toBeChecked();
-  }
+  const sheet = page.getByRole("dialog", { name: "Elige el juego" });
+  const radio = sheet.getByRole("radio", { name: new RegExp(`^${game}`) });
+  await radio.focus();
+  await page.keyboard.press("Space");
+  await expect(radio).toBeChecked();
   await sheet.getByRole("button", { name: "Listo", exact: true }).click();
+}
+
+async function pickRecargo(page: Page, pct: number) {
+  await page.getByRole("button", { name: /^Recargo/ }).click();
+  const sheet = page.getByRole("dialog", { name: "Recargo al último" });
+  await sheet.getByRole("button", { name: `${pct}%`, exact: true }).click();
+  await sheet.getByRole("button", { name: "Listo", exact: true }).click();
+  await expect(page.getByRole("button", { name: `Recargo ${pct}% al último` })).toBeVisible();
 }
 
 async function joinAs(page: Page, baseURL: string | undefined, code: string | null, name: string) {
@@ -1182,7 +1189,7 @@ test("a round only takes scores from who was at the table when it started, and i
     await iris.getByRole("button", { name: "Estoy listo" }).click();
     await expect(page.getByText("Todos listos", { exact: true })).toBeVisible({ timeout: 10_000 });
 
-    await pickGame(page, ["Con recargo"]);
+    await pickRecargo(page, 10);
     await page.getByRole("button", { name: "Iniciar Reflejos" }).click();
     await expect(page.locator(".game")).toBeVisible({ timeout: 10_000 });
     await expect(pablo.locator(".game")).toBeVisible({ timeout: 10_000 });
