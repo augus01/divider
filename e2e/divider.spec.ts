@@ -539,12 +539,39 @@ test("closes with the latest completed surcharge and ignores scores submitted af
     await expect(payout).toContainText("+$200");
     const before = await payout.innerText();
     await page.goto(mesa);
-    await closeTable(page);
+    await openTab(page, "Resumen");
+    // La segunda ronda sigue abierta: Pablo entra solo al juego y vuelve al Resumen sin jugarla.
+    await guest.goto(`${mesa}/resumen`);
+    await expect(guest.getByRole("heading", { name: "Listos." })).toBeVisible();
+    await guest.goto(`${mesa}/resumen`);
+
+    // Antes de cerrar, los dos ven lo mismo que se va a guardar.
+    await expect(yourPart(page)).toContainText("$7.800");
+    await expect(yourPart(page)).toContainText("Consumo $8.000 − descuento $200");
+    await expect(yourPart(guest)).toContainText("$2.200");
+    await expect(yourPart(guest)).toContainText("Consumo $2.000 + recargo $200");
+    const owes = (p: Page, name: string) => p.getByRole("region", { name: "Cada uno debe" }).locator(".debe-row").filter({ hasText: name });
+    await expect(owes(page, "Pablo")).toContainText("$2.200");
+    await expect(owes(guest, "Cata")).toContainText("$7.800");
+
+    await page.getByRole("button", { name: "Cerrar cuenta" }).click();
+    const dialog = page.getByRole("dialog");
+    const each = dialog.getByLabel("Cada uno paga, con el juego");
+    await expect(each).toHaveText("Tú − descuento $200$7.800Pablo + recargo $200$2.200");
+
+    // Si las rondas cambian sin que el aviso haya llegado, no se guarda un monto que nadie vio.
+    await page.route("**/rest/v1/game_rounds?**", (route) => route.fulfill({ json: [] }), { times: 1 });
+    await dialog.getByRole("button", { name: "Sí, cerrar" }).click();
+    await expect(dialog.getByRole("alert")).toHaveText("Los montos cambiaron por el juego. Revísalos y vuelve a cerrar.");
+    await expect(each).toHaveText("Tú − descuento $200$7.800Pablo + recargo $200$2.200");
+    await dialog.getByRole("button", { name: "Sí, cerrar" }).click();
     const paid = page.getByRole("region", { name: "Cada uno pagó" });
     await expect(paid.locator(".debe-row").filter({ hasText: "Tú" })).toContainText("$7.800");
     await expect(paid.locator(".debe-row").filter({ hasText: "Pablo" })).toContainText("$2.200");
 
-    await guest.reload();
+    await expect(yourPart(guest)).toContainText("Pagaste");
+    await expect(yourPart(guest)).toContainText("$2.200");
+    await guest.goto(ranking);
     await expect.poll(() => payout.innerText()).toBe(before);
     await guestRpc("submit_game_score", { p_round_id: second.id, p_score_ms: 200 });
     const third = await hostRpc("create_game_round", round);

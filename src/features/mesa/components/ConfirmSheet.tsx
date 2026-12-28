@@ -6,8 +6,9 @@ import type { MesaModel } from "../hooks/useMesa";
 
 /** Confirma cerrar la mesa o quitar una boleta. */
 export function ConfirmSheet({ mesa }: { mesa: MesaModel }) {
-  const { confirming, closed, busy, ready, split, tipTotal, cur, actionError, receiptName, dismissConfirmation, removeReceipt, close } = mesa;
+  const { confirming, closed, busy, ready, split, tipTotal, cur, actionError, members, nameOf, finalOf, gameLabel, receiptName, dismissConfirmation, removeReceipt, close } = mesa;
   if (!confirming || closed) return null;
+  const played = members.some((m) => gameLabel(m.user_id));
   return (
     <ModalSheet labelledBy="confirm-title" trigger={confirming.trigger} onDismiss={dismissConfirmation} dismissible={!busy}>
       <div className="sheet">
@@ -27,6 +28,21 @@ export function ConfirmSheet({ mesa }: { mesa: MesaModel }) {
             ))}
             <dt className="total">Total a pagar</dt><dd className="total">{money(split.tableTotal + tipTotal, cur)}</dd>
           </dl>
+        )}
+        {!confirming.receipt && played && (
+          <>
+            <h3 id="confirm-each" className="eyebrow">Cada uno paga, con el juego</h3>
+            <dl className="close-breakdown close-people num" aria-labelledby="confirm-each">
+              {members.map((m) => {
+                const game = gameLabel(m.user_id);
+                return (
+                  <Fragment key={m.user_id}>
+                    <dt>{nameOf(m.user_id)}{game && <span className="tip"> {game}</span>}</dt><dd>{money(finalOf(m.user_id), cur)}</dd>
+                  </Fragment>
+                );
+              })}
+            </dl>
+          </>
         )}
         {actionError && <div className="error" role="alert">{actionError}</div>}
         <button data-sheet-focus type="button" className="btn btn-ghost btn-block" disabled={busy}
