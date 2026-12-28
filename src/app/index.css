@@ -301,8 +301,9 @@ html:has(.table-shell) { scroll-padding: 64px 0 124px; }
 .table-shell > .app { min-height: calc(100dvh - 56px); padding-top: 16px; padding-bottom: calc(124px + env(safe-area-inset-bottom)); }
 .table-top { position: sticky; top: 0; z-index: 10; padding: env(safe-area-inset-top) var(--gutter) 0; border-bottom: 1px solid var(--line); background: rgba(255, 255, 255, .94); }
 .table-top > div { max-width: 1160px; height: 55px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.table-back { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--ink); font-family: var(--font-display); font-weight: 600; font-size: 17px; letter-spacing: -.02em; white-space: nowrap; }
 @media (max-width: 359px) { .table-word { display: none; } }
-.bubbles { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; pointer-events: none; display: flex; justify-content: center; gap: clamp(4px, calc((100vw - 312px) / 4), 20px); padding: 28px 16px calc(12px + env(safe-area-inset-bottom)); background: linear-gradient(to top, var(--canvas) 45%, transparent); }
+.bubbles { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; pointer-events: none; display: flex; justify-content: center; gap: clamp(4px, calc((100vw - 258px) / 3), 20px); padding: 28px 16px calc(12px + env(safe-area-inset-bottom)); background: linear-gradient(to top, var(--canvas) 45%, transparent); }
 .bubble { pointer-events: auto; position: relative; min-width: 54px; display: flex; flex-direction: column; align-items: center; gap: 4px; border-radius: var(--r-md); transition: transform .12s ease; }
 .bubble:active { transform: scale(.94); }
 .bubble-circle { position: relative; width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; background: var(--canvas); border: 1px solid var(--line); box-shadow: 0 8px 22px rgba(10, 10, 11, .14); }

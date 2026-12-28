@@ -204,7 +204,7 @@ test("manual bill, live claims between two people, closure and persistent histor
     await closeTable(page);
     for (const [person, paid] of [[page, /Pagaste .*8\.000/], [guest, /Pagaste .*2\.000/]] as const) {
       await expect(person.getByRole("heading", { name: "Cuenta cerrada" })).toBeVisible();
-      await person.getByRole("link", { name: "Salidas" }).click();
+      await person.getByRole("link", { name: "Mis salidas" }).click();
       await person.reload();
       await expect(person.getByRole("heading", { name: "Mis salidas" })).toBeVisible();
       const entry = person.getByRole("region", { name: "Anteriores" }).getByRole("link", { name: /Cena de prueba/ });
@@ -455,7 +455,7 @@ test("the app opens on the outings, and the presentation is one tap away", async
   await expect(page.getByRole("heading", { name: "Mis salidas" })).toBeVisible();
 });
 
-test("the table keeps its round bubbles, the logo and the code in view, from the receipts down to their items", async ({ page }, testInfo) => {
+test("the table keeps its round bubbles, the back link and the code in view, from the receipts down to their items", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await createBill(page);
   await page.getByRole("link", { name: "Anotar a mano" }).click();
@@ -500,13 +500,13 @@ test("the table keeps its round bubbles, the logo and the code in view, from the
     for (const tab of ["Boletas", "Resumen", "Juegos", "QR"] as const) {
       await openTab(page, tab);
       await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-      await expect(page.getByRole("link", { name: "Divider, inicio" })).toBeInViewport({ ratio: 1 });
-      await expect(tableNav(page).getByRole("link").first()).toHaveText("Salidas");
+      await expect(page.locator(".table-top").getByRole("link", { name: "Mis salidas" })).toBeInViewport({ ratio: 1 });
+      await expect(tableNav(page).getByRole("link", { name: "Salidas" })).toHaveCount(0);
       await expect(page.locator(".table-top .pill")).toBeInViewport({ ratio: 1 });
       await expect(page.locator(".table-top .pill")).toContainText(`${code} · 1 persona`);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
       const circles = page.locator(".bubble-circle");
-      await expect(circles).toHaveCount(5);
+      await expect(circles).toHaveCount(4);
       const boxes = await circles.evaluateAll((all) => all.map((el) => el.getBoundingClientRect().toJSON()));
       boxes.forEach((box, i) => {
         expect(box.width).toBeCloseTo(box.height, 0);
@@ -519,7 +519,7 @@ test("the table keeps its round bubbles, the logo and the code in view, from the
       await page.screenshot({ path: testInfo.outputPath(`${width}-${tab}.png`) });
     }
   }
-  await page.getByRole("link", { name: "Salidas" }).click();
+  await page.getByRole("link", { name: "Mis salidas" }).click();
   await expect(page.getByRole("heading", { name: "Mis salidas" })).toBeVisible();
 });
 
@@ -1254,7 +1254,7 @@ test("an equal split needs only the total, follows new members and can be closed
 
     await closeTable(page);
     await expect(page.getByRole("heading", { name: "Cuenta cerrada" })).toBeVisible();
-    await page.getByRole("link", { name: "Salidas" }).click();
+    await page.getByRole("link", { name: "Mis salidas" }).click();
     await expect(page.getByText("Pagaste $15.000")).toBeVisible();
   } finally {
     await guestContext.close();
