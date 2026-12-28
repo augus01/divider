@@ -58,8 +58,8 @@ test("with leftover pesos, tip and a surcharge, everyone sees before closing exa
     for (const [i, ms] of [200, 400, 300].entries()) await rpcs[i]("submit_game_score", { p_round_id: round.id, p_score_ms: ms });
 
     for (const p of people) await p.goto(`${baseURL}/#/b/${id}/resumen`);
-    await expect(page.getByRole("region", { name: "Tu parte", exact: true })).toContainText("descuento");
-    await expect(guests[0].getByRole("region", { name: "Tu parte", exact: true })).toContainText("recargo");
+    await expect(page.getByRole("group", { name: "Tu parte", exact: true })).toContainText("descuento");
+    await expect(guests[0].getByRole("group", { name: "Tu parte", exact: true })).toContainText("recargo");
     const before = await shownAmounts(page, "Cada uno debe", "Cata");
     expect(Object.values(before).reduce((a, b) => a + b, 0)).toBe(187651 + 18765);
     expect(before.Gabo).toBeGreaterThan(before.Ana);
