@@ -35,7 +35,8 @@ export function useRound(billId: string, uid: string, name: string) {
   const [loading, setLoading] = useState(() => !cache.has(billId));
   const [error, setError] = useState<string | null>(null);
 
-  const [inLobby, setInLobby] = useState(false);
+  // Toda pantalla que usa las rondas lleva al juego cuando empieza, así que quien la tiene abierta cuenta como listo.
+  const [inLobby, setInLobby] = useState(true);
   const [myDraft, setMyDraft] = useState<DraftConfig>(DEFAULT_DRAFT);
   const [lobbyPlayers, setLobbyPlayers] = useState<LobbyPlayer[]>([]);
 
