@@ -1,11 +1,6 @@
 import { useState, type MouseEvent } from "react";
-import { loadDemoReceipt } from "@/features/boletas";
-import { createBill, ensureSession } from "@/features/cuenta";
-import { errorMessage } from "@/shared/errors";
-import { storedName } from "@/shared/storedName";
-import { go } from "@/shared/navigation";
+import { NewBillSheet } from "@/features/salidas";
 import { Brand, ColorMark } from "@/components/Logo";
-import { ModalSheet } from "@/components/ModalSheet";
 
 const STEPS = [
   ["01", "Suben los gastos", "Una foto de la boleta o anotados a mano, de una salida o de un viaje entero."],
@@ -34,31 +29,10 @@ const SCREENS = [
 ];
 const scrollTo = (id: string) => (e: MouseEvent) => { e.preventDefault(); document.getElementById(id)?.scrollIntoView({ behavior: "smooth" }); };
 
-export function Home({ hasSession }: { hasSession: boolean }) {
-  const [askTrigger, setAskTrigger] = useState<HTMLButtonElement | null>(null);
-  const [name, setName] = useState(storedName.get());
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [demo, setDemo] = useState(false);
-
-  async function newBill() {
-    const n = name.trim();
-    if (!n) return setError("Escribe tu nombre para que la mesa sepa quién eres.");
-    setBusy(true); setError(null);
-    storedName.set(n);
-    try {
-      await ensureSession();
-      const id = await createBill(n);
-      if (demo) await loadDemoReceipt(id);
-      go(`/b/${id}/${demo ? "division" : "boleta"}`);
-    } catch (e) {
-      setError(errorMessage(e));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  const start = (trigger: HTMLButtonElement, withDemo = false) => { setError(null); setDemo(withDemo); setAskTrigger(trigger); };
+/** Presentación de Divider, en /como-funciona. */
+export function Home() {
+  const [ask, setAsk] = useState<{ trigger: HTMLButtonElement; demo: boolean } | null>(null);
+  const start = (trigger: HTMLButtonElement, demo = false) => setAsk({ trigger, demo });
 
   return (
     <div className="home">
@@ -88,7 +62,7 @@ export function Home({ hasSession }: { hasSession: boolean }) {
               <p className="eyebrow show-m" style={{ textAlign: "center", marginTop: 4 }}>Sin instalar nada · Sin registrarte</p>
               <p className="eyebrow show-d" style={{ fontSize: 13 }}>Sin registrarte · Entras con un QR o un link</p>
             </div>
-            {hasSession && <a href="#/salidas" className="btn btn-ghost" style={{ marginTop: 12 }}>Ver mis salidas</a>}
+            <a href="#/" className="btn btn-ghost" style={{ marginTop: 12 }}>Ver mis salidas</a>
           </div>
 
           <div className="panel live" aria-label="Ejemplo de un grupo">
@@ -191,24 +165,7 @@ export function Home({ hasSession }: { hasSession: boolean }) {
         </section>
       </div>
 
-      {askTrigger && (
-        <ModalSheet labelledBy="ask-title" trigger={askTrigger} onDismiss={() => setAskTrigger(null)} dismissible={!busy}>
-          <form className="sheet" onSubmit={(e) => { e.preventDefault(); void newBill(); }}>
-            <h2 id="ask-title" style={{ fontSize: 28, letterSpacing: "-.03em" }}>¿Cómo te llamas?</h2>
-            <p className="lede" style={{ fontSize: 15 }}>{demo ? "Así te ve la mesa. Cargamos una boleta de ejemplo para que la dividas con tu grupo." : "Así te ve la mesa. Después fotografías la boleta."}</p>
-            <label className="field-label">
-              <span className="eyebrow">Tu nombre</span>
-              <input className="field" data-sheet-focus value={name} maxLength={40} placeholder="Ej: Cata" autoComplete="given-name"
-                onChange={(e) => setName(e.target.value)} />
-            </label>
-            {error && <div className="error">{error}</div>}
-            <button className="btn btn-primary btn-block" type="submit" disabled={busy}>
-              {busy && <span className="spinner" />} Abrir la mesa
-            </button>
-            <button className="btn btn-ghost btn-block" type="button" onClick={() => setAskTrigger(null)} disabled={busy}>Cancelar</button>
-          </form>
-        </ModalSheet>
-      )}
+      {ask && <NewBillSheet trigger={ask.trigger} demo={ask.demo} onDismiss={() => setAsk(null)} />}
     </div>
   );
 }

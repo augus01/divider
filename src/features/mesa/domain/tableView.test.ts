@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { TableData } from "@/features/cuenta";
-import { describeLines, tableView } from "./tableView";
+import { closingStatus, describeLines, tableView } from "./tableView";
 
 const data = (status: "open" | "closed"): TableData => ({
   bill: {
@@ -20,7 +20,7 @@ describe("tableView", () => {
     const view = tableView(data("open"), "ana");
     expect(view.finalOf("beto")).toBe(5_500);
     expect([view.nameOf("ana"), view.nameOf("beto"), view.nameOf("x")]).toEqual(["Tú", "Beto", "Alguien"]);
-    expect([view.canEditSplit, view.minigamesPath]).toEqual([true, "/b/b/ronda"]);
+    expect(view.canEditSplit).toBe(true);
     expect(tableView(data("open"), "beto").canEditSplit).toBe(false);
     expect(view.receipts.map(view.receiptName)).toEqual(["Boleta 1"]);
   });
@@ -37,4 +37,13 @@ describe("tableView", () => {
 it("describe lo que lleva cada persona", () => {
   expect(describeLines()).toBe("Toca lo que comiste para sumarlo a tu parte");
   expect(describeLines([{ name: "Pizza", fraction: .5 }, { name: "Jugo", fraction: 1 }])).toBe("la mitad del Pizza y Jugo");
+});
+
+it("dice si la mesa se puede cerrar y qué falta", () => {
+  const ok = { done: true, missingItems: 0, unfinished: [] };
+  expect(closingStatus(ok)).toEqual({ ready: true, label: "Lista para cerrar" });
+  expect(closingStatus({ ...ok, done: false, missingItems: 1 })).toEqual({ ready: false, label: "Falta 1 ítem" });
+  expect(closingStatus({ ...ok, done: false, missingItems: 3 }).label).toBe("Faltan 3 ítems");
+  expect(closingStatus({ ...ok, done: false })).toEqual({ ready: false, label: "Falta la boleta" });
+  expect(closingStatus({ ...ok, unfinished: ["r"] })).toEqual({ ready: false, label: "Falta terminar 1 boleta" });
 });

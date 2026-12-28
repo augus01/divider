@@ -1,11 +1,10 @@
 import { useState } from "react";
-import { computeSplit, useTable, type Member } from "@/features/cuenta";
+import { computeSplit, TableShell, useTable, type Member } from "@/features/cuenta";
 import { computeLeaderboard, computeRoundSurcharge, GAMES, latestCompletedRound, wasMemberAtRound, type GameRound, type RoundSurcharge } from "../domain/games";
 import { markRoundSeen, useFollowHost, useRound } from "../hooks/useRound";
 import { Standings } from "../components/Standings";
 import { money } from "@/shared/format";
 import { go } from "@/shared/navigation";
-import { Brand } from "@/components/Logo";
 import { LoadError } from "@/components/LoadError";
 import { LogoLoader } from "@/components/LogoLoader";
 
@@ -18,24 +17,25 @@ export function Ranking({ billId, uid, resultsOnly = false }: { billId: string; 
   if (!data || !me) return <LogoLoader label="Cargando…" />;
   const split = computeSplit(data.items, data.claims, data.members, data.receipts);
   return (
-    <View
-      billId={billId}
-      uid={uid}
-      isHost={data.bill.host_id === uid}
-      resultsOnly={resultsOnly}
-      name={me.name}
-      joinedAt={me.joined_at}
-      code={data.bill.code}
-      members={data.members}
-      parts={split.owed}
-      closedAt={data.bill.closed_at}
-      currency={data.bill.currency}
-    />
+    <TableShell data={data} uid={uid} tab="juegos">
+      <View
+        billId={billId}
+        uid={uid}
+        isHost={data.bill.host_id === uid}
+        resultsOnly={resultsOnly}
+        name={me.name}
+        joinedAt={me.joined_at}
+        members={data.members}
+        parts={split.owed}
+        closedAt={data.bill.closed_at}
+        currency={data.bill.currency}
+      />
+    </TableShell>
   );
 }
 
-function View({ billId, uid, isHost, resultsOnly, name, joinedAt, code, members, parts, closedAt, currency }: {
-  billId: string; uid: string; isHost: boolean; resultsOnly: boolean; name: string; joinedAt?: string; code: string;
+function View({ billId, uid, isHost, resultsOnly, name, joinedAt, members, parts, closedAt, currency }: {
+  billId: string; uid: string; isHost: boolean; resultsOnly: boolean; name: string; joinedAt?: string;
   members: Member[]; parts: Record<string, number>; closedAt?: string | null; currency: string;
 }) {
   const r = useRound(billId, uid, name);
@@ -60,7 +60,6 @@ function View({ billId, uid, isHost, resultsOnly, name, joinedAt, code, members,
   if (!r.rounds.length) {
     return (
       <main className="app">
-        <header className="topbar"><Brand /><span className="pill pill-outline">Mesa {code}</span></header>
         <div style={{ marginTop: 4 }}>
           <h1 className="h-screen">Ranking</h1>
           <p className="lede" style={{ marginTop: 10 }}>Todavía no han jugado ninguna ronda en esta mesa.</p>
@@ -119,11 +118,6 @@ function View({ billId, uid, isHost, resultsOnly, name, joinedAt, code, members,
 
   return (
     <main className="app">
-      <header className="topbar">
-        <Brand />
-        <span className="pill pill-outline">Mesa {code}</span>
-      </header>
-
       <div style={{ marginTop: 4 }}>
         <h1 className="h-screen">Ranking</h1>
         <p className="eyebrow" style={{ marginTop: 8 }}>
@@ -272,7 +266,7 @@ function View({ billId, uid, isHost, resultsOnly, name, joinedAt, code, members,
 
       <div className="stack" style={{ marginTop: "auto", gap: 12 }}>
         {(resultsOnly ? guestPayout : surchargeInfo) && <p className="eyebrow">El castigo se aplica una sola vez</p>}
-        <button className="btn btn-primary btn-block" onClick={() => go(`/b/${billId}`)}>Ver la cuenta final</button>
+        <button className="btn btn-primary btn-block" onClick={() => go(`/b/${billId}/resumen`)}>Ver la cuenta final</button>
         {canLaunch && (
           <div className="row" style={{ gap: 10 }}>
             <button className="btn btn-ghost" style={{ flex: 1 }} onClick={() => go(`/b/${billId}/ronda`)}>

@@ -271,16 +271,41 @@ h1, h2, h3 { margin: 0; font-family: var(--font-display); font-weight: 600; }
   .mesa-qr-card { display: block; flex: 0 1 300px; min-width: 260px; border: 1px solid var(--line); border-radius: var(--r-xl); padding: 24px; }
   .mesa-main { flex: 1 1 440px; min-width: 0; }
   .mesa-side { flex: 0 1 340px; min-width: 280px; display: flex; flex-direction: column; gap: 16px; }
-  .falta-mobile, .tu-parte, .cada-uno-mobile { display: none; }
-  .mesa-qr-btn { display: none !important; }
   .mesa-title { display: block !important; }
 }
+.mesa-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.app > .mesa-head { margin-bottom: 0; }
+.mesa-head h1, .mesa-head h2 { font-size: 28px; line-height: 1.1; letter-spacing: -.03em; }
+.mesa-head h1 + *, .mesa-head h2 + * { margin-top: 4px; }
+.mesa-head strong { font-weight: 600; color: var(--ink); }
+.close-card { display: flex; flex-direction: column; gap: 12px; padding: 16px; border: 1px solid var(--line-strong); border-radius: var(--r-xl); }
+.close-card h2 { font-size: 20px; letter-spacing: -.02em; }
+.close-card p { font-size: 14px; }
 .mesa-title { display: none; padding: 12px 0 8px; }
 .mesa-title h1 { font-size: 48px; line-height: 1.04; letter-spacing: -.035em; }
 .debe-row { min-height: 56px; padding: 8px 0; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--panel-line); }
 .debe-row:last-child { border-bottom: 0; }
 .avatar { width: 36px; height: 36px; border-radius: var(--r-pill); background: var(--panel-line); display: grid; place-items: center; font-size: 14px; font-weight: 500; flex: none; }
 .avatar.me { background: var(--menta); color: var(--ink); font-weight: 600; }
+
+/* Barra y burbujas de la mesa */
+html:has(.table-shell) { scroll-padding: 64px 0 124px; }
+.table-shell > .app { min-height: calc(100dvh - 56px); padding-top: 16px; padding-bottom: calc(124px + env(safe-area-inset-bottom)); }
+.table-shell .sticky-cta { bottom: calc(116px + env(safe-area-inset-bottom)); margin-top: 0; }
+.table-top { position: sticky; top: 0; z-index: 10; padding: env(safe-area-inset-top) var(--gutter) 0; border-bottom: 1px solid var(--line); background: rgba(255, 255, 255, .94); }
+.table-top > div { max-width: 1160px; height: 55px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.table-back { background: var(--surface); gap: 6px; }
+.bubbles { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; pointer-events: none; display: flex; justify-content: center; gap: 28px; padding: 28px 16px calc(12px + env(safe-area-inset-bottom)); background: linear-gradient(to top, var(--canvas) 45%, transparent); }
+.bubble { pointer-events: auto; position: relative; min-width: 56px; display: flex; flex-direction: column; align-items: center; gap: 4px; border-radius: var(--r-md); transition: transform .12s ease; }
+.bubble:active { transform: scale(.94); }
+.bubble-circle { position: relative; width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: var(--canvas); border: 1px solid var(--line); box-shadow: 0 8px 22px rgba(10, 10, 11, .14); }
+.bubble-label { font-size: 12px; font-weight: 500; line-height: 1.3; color: var(--ink-2); }
+.bubble-qr .bubble-circle { background: var(--menta-soft); color: var(--menta-ink); }
+.bubble[aria-current] .bubble-circle { background: var(--panel); border-color: var(--panel); color: var(--on-panel); }
+.bubble-qr[aria-current] .bubble-circle { background: var(--menta); border-color: var(--menta); color: var(--ink); }
+.bubble[aria-current] .bubble-label { font-weight: 600; color: var(--ink); }
+.bubble-badge { position: absolute; top: -4px; right: -4px; min-width: 22px; height: 22px; padding: 0 5px; border: 2px solid var(--canvas); border-radius: var(--r-pill); display: grid; place-items: center; background: var(--brasa-ink); color: #fff; font-size: 11px; font-weight: 600; line-height: 1; }
+@media (max-width: 340px) { .bubbles { gap: 12px; } }
 
 /* ---------- Juego ---------- */
 .game { position: fixed; inset: 0; display: flex; flex-direction: column; padding: max(24px, env(safe-area-inset-top)) var(--gutter) calc(24px + env(safe-area-inset-bottom)); cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: manipulation; transition: background .1s; }
@@ -418,7 +443,12 @@ button.cam-shutter { appearance: none; background: none; padding: 0; }
 /* ---------- Mis salidas ---------- */
 .salidas { min-height: 100dvh; display: flex; flex-direction: column; }
 .salidas > .wide { width: 100%; box-sizing: border-box; flex: 1; display: flex; flex-direction: column; padding-top: 20px; padding-bottom: 24px; }
-.salidas-head { padding: 20px 0 24px; }
+.salidas-head { padding: 20px 0 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px; }
+.salidas-ctas { display: flex; flex: 1 1 320px; gap: 8px; }
+.salidas-ctas .btn { padding: 0 16px; white-space: nowrap; }
+.salidas-ctas .btn-primary { flex: 1; }
+.salidas-help { margin-top: auto; padding-top: 32px; text-align: center; font-size: 14px; }
+.salidas-help a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 .salidas-head h1 { font-size: 34px; line-height: 1.05; letter-spacing: -.035em; }
 .salidas-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
 .salida-live { display: block; color: var(--on-panel); padding: 18px 20px; }
@@ -429,11 +459,10 @@ button.cam-shutter { appearance: none; background: none; padding: 0; }
 .salida-total { flex: 0 0 110px; text-align: right; font-size: 16px; }
 .salidas-desk { display: none; }
 .salidas-code { height: 32px; padding: 0 12px; }
-.salidas .sticky-cta { padding-top: 24px; }
 @media (min-width: 900px) {
   .salidas-desk { display: inline; }
   p.salidas-desk { display: block; margin-top: 12px; }
-  .salidas-mob { display: none; }
+  .salidas-ctas { flex: none; }
   .salidas-top { min-height: 80px; }
   .salidas-code { height: 44px; padding: 0 20px; font-size: 15px; }
   .salidas-head { padding: 28px 0 32px; }

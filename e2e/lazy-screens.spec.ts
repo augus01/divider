@@ -23,7 +23,7 @@ test("requests the ranking chunk only when opening the ranking", async ({ page }
   });
 
   try {
-    await page.goto("/");
+    await page.goto("/#/como-funciona");
     await expect(page.getByRole("heading", { name: /La cuenta es de todos/ })).toBeVisible();
     expect(requests).toBe(0);
 
