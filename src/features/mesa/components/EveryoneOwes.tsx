@@ -1,13 +1,13 @@
-import { closingAmounts, settleUp, type Member } from "@/features/cuenta";
+import { settleUp, type Member } from "@/features/cuenta";
 import { money } from "@/shared/format";
 import { describeLines } from "../domain/tableView";
 import type { MesaModel } from "../hooks/useMesa";
 
 /** Quién le transfiere a quién. */
 function Settlement({ mesa }: { mesa: MesaModel }) {
-  const { bill, members, split, ready, payers, closed, done, uid, cur, nameOf, paidOf, tipTotal } = mesa;
+  const { bill, members, ready, payers, closed, done, uid, cur, nameOf, amounts, tipTotal } = mesa;
   const transfers = payers.size > 1 && (closed || done)
-    ? settleUp(closed ? Object.fromEntries(members.map((m) => [m.user_id, paidOf(m.user_id)])) : closingAmounts(split, members), ready, bill.host_id)
+    ? settleUp(amounts, ready, bill.host_id)
     : [];
   const [onlyPayer] = payers;
   if (members.length > 1 && payers.size > 1) {
@@ -53,7 +53,7 @@ function PersonRow({ mesa, member: m }: { mesa: MesaModel; member: Member }) {
         <span style={{ display: "block", fontSize: 16, fontWeight: 500 }}>{me ? "Tú" : m.name}</span>
         {tip > 0 && <span className="num" style={{ display: "block", marginTop: 2, fontSize: 13, color: "var(--on-panel-muted)" }}>Incluye {money(tip, cur)} de propina</span>}
       </span>
-      {closed || owed > 0
+      {closed || split.owed[m.user_id] > 0
         ? <span className="num" style={{ fontSize: 18, fontWeight: 500 }}>{money(owed, cur)}</span>
         : <span style={{ fontSize: 14, color: "var(--on-panel-muted)" }}>Eligiendo</span>}
     </>

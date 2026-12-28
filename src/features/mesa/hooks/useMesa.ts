@@ -1,15 +1,17 @@
 import { useMemo, useState } from "react";
-import { closingAmounts, type Claim, type Receipt, type TableData, type useTable } from "@/features/cuenta";
-import { applyRoundSurcharge, computeRoundSurcharge, latestCompletedRound, loadRoundResults } from "@/features/minijuegos";
+import { type Claim, type Receipt, type TableData, type useTable } from "@/features/cuenta";
+import { loadRoundResults, type useRound } from "@/features/minijuegos";
 import { go } from "@/shared/navigation";
 import { claimItem, closeBill, deleteReceipt, releaseItem, setReceiptPayer, setReceiptTip, splitItem } from "../api/mesa";
 import { claimErrorMessage, closeErrorMessage } from "../domain/errors";
-import { tableView } from "../domain/tableView";
+import { amountsToPay, tableView } from "../domain/tableView";
 
-type MesaInput = Pick<ReturnType<typeof useTable>, "setData" | "reload"> & { data: TableData; uid: string; receiptId?: string };
+type MesaInput = Pick<ReturnType<typeof useTable>, "setData" | "reload"> & {
+  data: TableData; uid: string; receiptId?: string; round: ReturnType<typeof useRound>;
+};
 
 /** Lo que muestra la mesa y lo que se puede hacer en ella. */
-export function useMesa({ data, setData, reload, uid, receiptId }: MesaInput) {
+export function useMesa({ data, setData, reload, uid, receiptId, round }: MesaInput) {
   const [actionError, setActionError] = useState<string | null>(null);
   const [closing, setClosing] = useState(false);
   const [claimPending, setClaimPending] = useState(false);
@@ -18,7 +20,8 @@ export function useMesa({ data, setData, reload, uid, receiptId }: MesaInput) {
   const [splitError, setSplitError] = useState<string | null>(null);
   const [expandedShares, setExpandedShares] = useState<Set<string>>(new Set());
 
-  const view = useMemo(() => tableView(data, uid, receiptId), [data, uid, receiptId]);
+  const { rounds, scores } = round;
+  const view = useMemo(() => tableView(data, uid, { rounds, scores }, receiptId), [data, uid, rounds, scores, receiptId]);
   const { billId, members, claims, split, detail, closed, canEditSplit } = view;
   const busy = closing || claimPending;
 
@@ -42,9 +45,13 @@ export function useMesa({ data, setData, reload, uid, receiptId }: MesaInput) {
       setActionError(`No pudimos consultar las rondas: ${results.error.message}`);
       return;
     }
-    const latest = latestCompletedRound(results.rounds, results.scores, members);
-    const payout = latest && computeRoundSurcharge(latest.board, latest.round, split.owed);
-    const amounts = applyRoundSurcharge(closingAmounts(split, members), payout);
+    const amounts = amountsToPay(split, members, results);
+    if (members.some(({ user_id }) => amounts[user_id] !== view.amounts[user_id])) {
+      await round.reload();
+      setClosing(false);
+      setActionError("Los montos cambiaron por el juego. Revísalos y vuelve a cerrar.");
+      return;
+    }
     const { error } = await closeBill(billId, amounts, claimSnapshot);
     setClosing(false);
     if (error) setActionError(closeErrorMessage(error.message));

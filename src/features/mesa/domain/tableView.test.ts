@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { TableData } from "@/features/cuenta";
-import { closingStatus, describeLines, tableView } from "./tableView";
+import type { GameRound, GameScore } from "@/features/minijuegos";
+import { amountsToPay, closingStatus, describeLines, tableView, type RoundResults } from "./tableView";
 
 const data = (status: "open" | "closed"): TableData => ({
   bill: {
@@ -15,22 +16,58 @@ const data = (status: "open" | "closed"): TableData => ({
   items: [], claims: [],
 });
 
+const noGames: RoundResults = { rounds: [], scores: [] };
+const round = (id: string, minute: number, patch: Partial<GameRound> = {}): GameRound => ({
+  id, bill_id: "b", game: "reflejos", castigo_kind: "recargo", castigo_pct: 20, created_by: "ana", created_at: `2026-01-01T00:0${minute}:00Z`, ...patch,
+});
+const score = (round_id: string, user_id: string, score_ms: number): GameScore => ({
+  round_id, bill_id: "b", user_id, score_ms, created_at: "2026-01-01T00:09:00Z",
+});
+const betoLost: RoundResults = { rounds: [round("r1", 1)], scores: [score("r1", "ana", 200), score("r1", "beto", 400)] };
+
 describe("tableView", () => {
   it("abierta: suma consumo y propina, y solo el anfitrión puede dividir", () => {
-    const view = tableView(data("open"), "ana");
+    const view = tableView(data("open"), "ana", noGames);
     expect(view.finalOf("beto")).toBe(5_500);
     expect([view.nameOf("ana"), view.nameOf("beto"), view.nameOf("x")]).toEqual(["Tú", "Beto", "Alguien"]);
     expect(view.canEditSplit).toBe(true);
-    expect(tableView(data("open"), "beto").canEditSplit).toBe(false);
+    expect(tableView(data("open"), "beto", noGames).canEditSplit).toBe(false);
     expect(view.receipts.map(view.receiptName)).toEqual(["Boleta 1"]);
   });
 
   it("cerrada: muestra lo guardado y separa lo que movió el juego", () => {
-    const view = tableView(data("closed"), "ana");
+    const view = tableView(data("closed"), "ana", noGames);
     expect(view.finalOf("ana")).toBe(5_700);
     expect(view.breakdownOf("ana")).toContain("+ recargo $200");
     expect(view.breakdownOf("beto")).toContain("− descuento $200");
     expect(view.canEditSplit).toBe(false);
+  });
+
+  it("abierta: todos ven el recargo del juego antes de cerrar, igual a lo que se guarda", () => {
+    for (const uid of ["ana", "beto"]) {
+      const view = tableView(data("open"), uid, betoLost);
+      expect(view.amounts).toEqual({ ana: 4_500, beto: 6_500 });
+      expect(view.amounts).toEqual(amountsToPay(view.split, view.members, betoLost));
+      expect(view.finalOf("beto")).toBe(6_500);
+      expect(view.breakdownOf("beto")).toBe("Consumo $5.000 + propina $500 + recargo $1.000");
+      expect(view.breakdownOf("ana")).toBe("Consumo $5.000 + propina $500 − descuento $1.000");
+    }
+  });
+
+  it("abierta: una ronda sin terminar no mueve los montos y una terminada sin recargo borra el anterior", () => {
+    const unfinished = { rounds: [...betoLost.rounds, round("r2", 2)], scores: [...betoLost.scores, score("r2", "ana", 300)] };
+    expect(tableView(data("open"), "ana", unfinished).amounts).toEqual({ ana: 4_500, beto: 6_500 });
+    const superseded = {
+      rounds: [...betoLost.rounds, round("r2", 2, { castigo_kind: "none" })],
+      scores: [...betoLost.scores, score("r2", "ana", 300), score("r2", "beto", 200)],
+    };
+    const view = tableView(data("open"), "ana", superseded);
+    expect(view.amounts).toEqual({ ana: 5_500, beto: 5_500 });
+    expect(view.gameLabel("beto")).toBeNull();
+  });
+
+  it("cerrada: las rondas ya no cambian lo guardado", () => {
+    expect(tableView(data("closed"), "ana", betoLost).amounts).toEqual({ ana: 5_700, beto: 5_300 });
   });
 });
 

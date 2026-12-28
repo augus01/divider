@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { prefetchTable } from "@/features/cuenta";
+import { prefetchRounds } from "@/features/minijuegos";
 import { storedName } from "@/shared/storedName";
 import { joinBill } from "../api/mesa";
 import { joinErrorMessage } from "../domain/errors";
@@ -21,7 +22,7 @@ export function Join({ code: inviteCode }: { code?: string }) {
     setBusy(true); setError(null);
     storedName.set(n);
     const { billId, error } = await joinBill(c, n);
-    if (!error) await prefetchTable(billId);
+    if (!error) await Promise.all([prefetchTable(billId), prefetchRounds(billId)]);
     setBusy(false);
     if (error) return setError(joinErrorMessage(error.message));
     go(`/b/${billId}`);

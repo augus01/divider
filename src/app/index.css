@@ -547,4 +547,5 @@ button.cam-shutter { appearance: none; background: none; padding: 0; }
 .close-breakdown dt, .close-breakdown dd { margin: 0; }
 .close-breakdown dd { padding-left: 16px; text-align: right; }
 .close-breakdown .tip { color: var(--ink-2); font-size: 14px; }
+.close-people { max-height: 30vh; overflow-y: auto; }
 .close-breakdown .total { padding-top: 10px; border-top: 1px solid var(--line); font-weight: 600; }
