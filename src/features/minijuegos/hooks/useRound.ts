@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createRound, joinLobby, loadRoundResults, submitRoundScore, subscribeToRounds } from "../api/rounds";
 import { GAMES, wasMemberAtRound, type CastigoKind, type GameKind, type GameRound, type GameScore } from "../domain/games";
+import { lobbyKey } from "../domain/lobby";
 import { failureMessage } from "@/shared/errors";
 
 export type DraftConfig = { game: GameKind; kind: CastigoKind; pct: number; ts: number };
-export type LobbyPlayer = { uid: string; name: string; in: boolean; draft: DraftConfig };
+/** `readyFor` guarda para qué partida confirmó: vacío mientras no marca listo. */
+export type LobbyPlayer = { uid: string; name: string; readyFor: string | null; draft: DraftConfig };
 
 const DEFAULT_DRAFT: DraftConfig = { game: "reflejos", kind: "none", pct: 10, ts: 0 };
 const seenKey = (billId: string) => `divider:ronda:seen:${billId}`;
@@ -28,7 +30,7 @@ export async function prefetchRounds(billId: string) {
 
 /**
  * Estado persistente de rondas y puntajes por mesa (Postgres + Realtime),
- * más presencia ligera para el lobby de configuración antes de iniciar.
+ * más presencia ligera para la sala de espera antes de iniciar.
  */
 export function useRound(billId: string, uid: string, name: string) {
   const [rounds, setRounds] = useState<GameRound[]>(() => cache.get(billId)?.rounds ?? []);
@@ -36,14 +38,13 @@ export function useRound(billId: string, uid: string, name: string) {
   const [loading, setLoading] = useState(() => !cache.has(billId));
   const [error, setError] = useState<string | null>(null);
 
-  // Toda pantalla que usa las rondas lleva al juego cuando empieza, así que quien la tiene abierta cuenta como listo.
-  const [inLobby, setInLobby] = useState(true);
+  const [readyFor, setReadyFor] = useState<string | null>(null);
   const [myDraft, setMyDraft] = useState<DraftConfig>(DEFAULT_DRAFT);
   const [lobbyPlayers, setLobbyPlayers] = useState<LobbyPlayer[]>([]);
 
   const lobbyRef = useRef<ReturnType<typeof joinLobby<LobbyPlayer>> | null>(null);
-  const stateRef = useRef({ inLobby, myDraft });
-  stateRef.current = { inLobby, myDraft };
+  const stateRef = useRef({ readyFor, myDraft });
+  stateRef.current = { readyFor, myDraft };
 
   const load = useCallback(async () => {
     const { rounds, scores, error } = await loadRoundResults(billId);
@@ -66,28 +67,31 @@ export function useRound(billId: string, uid: string, name: string) {
 
   useEffect(() => {
     const lobby = joinLobby<LobbyPlayer>(billId, uid, {
-      me: () => ({ uid, name, in: stateRef.current.inLobby, draft: stateRef.current.myDraft }),
+      me: () => ({ uid, name, readyFor: stateRef.current.readyFor, draft: stateRef.current.myDraft }),
       onSync: setLobbyPlayers,
     });
     lobbyRef.current = lobby;
     return () => { lobbyRef.current = null; lobby.leave(); };
   }, [billId, uid, name]);
 
-  const trackLobby = useCallback((nextIn: boolean, nextDraft: DraftConfig) => {
-    stateRef.current = { inLobby: nextIn, myDraft: nextDraft };
-    lobbyRef.current?.track({ uid, name, in: nextIn, draft: nextDraft });
+  const trackLobby = useCallback((nextReadyFor: string | null, nextDraft: DraftConfig) => {
+    stateRef.current = { readyFor: nextReadyFor, myDraft: nextDraft };
+    lobbyRef.current?.track({ uid, name, readyFor: nextReadyFor, draft: nextDraft });
   }, [uid, name]);
 
-  const setIn = useCallback((v: boolean) => {
-    setInLobby(v);
-    trackLobby(v, stateRef.current.myDraft);
-  }, [trackLobby]);
-
-  const allLobby = lobbyPlayers.some((p) => p.uid === uid)
-    ? lobbyPlayers.map((p) => (p.uid === uid ? { uid, name, in: inLobby, draft: myDraft } : p))
-    : [...lobbyPlayers, { uid, name, in: inLobby, draft: myDraft }];
-
   const latestRound = rounds[0] ?? null;
+  const readyKey = lobbyKey(latestRound?.id);
+  const setReady = useCallback((v: boolean) => {
+    const next = v ? readyKey : null;
+    if (stateRef.current.readyFor === next) return;
+    setReadyFor(next);
+    trackLobby(next, stateRef.current.myDraft);
+  }, [readyKey, trackLobby]);
+
+  const mine: LobbyPlayer = { uid, name, readyFor, draft: myDraft };
+  const allLobby = lobbyPlayers.some((p) => p.uid === uid)
+    ? lobbyPlayers.map((p) => (p.uid === uid ? mine : p))
+    : [...lobbyPlayers, mine];
   const syncedDraft = allLobby.reduce<DraftConfig>(
     (acc, p) => (p.draft?.ts > acc.ts ? p.draft : acc),
     myDraft,
@@ -102,7 +106,7 @@ export function useRound(billId: string, uid: string, name: string) {
     const base = stateRef.current.myDraft.ts > 0 ? stateRef.current.myDraft : castigo;
     const next: DraftConfig = { ...base, ...patch, ts: Date.now() };
     setMyDraft(next);
-    trackLobby(stateRef.current.inLobby, next);
+    trackLobby(stateRef.current.readyFor, next);
   }, [castigo, trackLobby]);
 
   const start = useCallback(async (patch: Partial<Omit<DraftConfig, "ts">> = {}) => {
@@ -155,7 +159,9 @@ export function useRound(billId: string, uid: string, name: string) {
     castigo,
     game: castigo.game,
     setCastigo,
-    setIn,
+    readyKey,
+    ready: readyFor === readyKey,
+    setReady,
     start,
     submitScore,
     myScore,

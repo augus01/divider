@@ -488,9 +488,9 @@ test("the table keeps its round bubbles, the logo and the code in view, from the
 
   await openTab(page, "Juegos");
   // Los botones van al final, después de las opciones, y las burbujas no los tapan.
-  const start = page.getByRole("button", { name: "Iniciar juego" });
+  const start = page.getByRole("button", { name: "Iniciar Reflejos" });
   await start.click({ trial: true });
-  const option = (await page.locator(".option").last().boundingBox())!;
+  const option = (await page.locator(".lobby-players .list-row").last().boundingBox())!;
   expect((await start.boundingBox())!.y).toBeGreaterThan(option.y + option.height);
   const startBox = (await start.boundingBox())!;
   expect(startBox.y + startBox.height).toBeLessThan((await page.locator(".bubble-circle").first().boundingBox())!.y);
@@ -963,27 +963,38 @@ test("creates games, plays multiplayer rounds and persists leaderboards", async 
     await expect(page.getByText("Pablo", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Ir a la cuenta" }).click();
 
-    await openTab(guest, "Juegos");
-    await expect(guest.getByRole("heading", { name: "Ranking" })).toBeVisible();
-    await expect(guest.getByText("Todavía no han jugado ninguna ronda en esta salida.")).toBeVisible();
-    await expect(guest.getByRole("button", { name: /Iniciar juego|Ir a minijuegos/ })).toHaveCount(0);
-    await guest.getByRole("button", { name: "Volver a la cuenta" }).click();
-
     await openReceipt(page);
     await openReceipt(guest);
     await item(page, "Pizza").getByRole("button", { name: "Es mío" }).click();
     await item(guest, "Jugo").getByRole("button", { name: "Es mío" }).click();
 
+    // El invitado ve la sala, pero no elige el juego ni lo inicia.
+    await openTab(guest, "Juegos");
+    await expect(guest.getByRole("heading", { name: "Lobby de la mesa" })).toBeVisible();
+    await expect(guest.getByRole("button", { name: /Iniciar|Cambiar/ })).toHaveCount(0);
+
     await openTab(page, "Juegos");
-    await expect(page.getByRole("heading", { name: "¿Una ronda?" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Lobby de la mesa" })).toBeVisible();
 
-    // Ronda 1: Pulso con recargo 10%
-    await page.getByText("Pulso", { exact: true }).click();
-    await page.getByText("Con recargo", { exact: true }).click();
-    await page.getByRole("button", { name: "Iniciar juego" }).click();
+    // Ronda 1: Pulso con recargo 10%. El invitado ve la elección en vivo.
+    await pickGame(page, ["Pulso", "Con recargo"]);
+    await expect(guest.getByRole("region", { name: "Juego elegido" })).toContainText("Pulso");
+    await expect(guest.getByRole("region", { name: "Juego elegido" })).toContainText("Recargo 10% al último");
 
-    // Ambos jugadores entran al juego (Pablo automáticamente por Realtime).
-    await expect(page.locator(".game")).toBeVisible();
+    // Mientras falte alguien, el anfitrión no puede iniciar.
+    const waiting = page.getByRole("button", { name: /Esperando a Pablo \(1\/2\)/ });
+    await expect(waiting).toBeDisabled();
+    await guest.getByRole("button", { name: "Estoy listo" }).click();
+    await expect(page.getByText("Todos listos", { exact: true })).toBeVisible({ timeout: 10_000 });
+    await guest.getByRole("button", { name: /Toca para cancelar/ }).click();
+    await expect(waiting).toBeDisabled({ timeout: 10_000 });
+    await guest.getByRole("button", { name: "Estoy listo" }).click();
+    await page.getByRole("button", { name: "Iniciar Pulso" }).click();
+
+    // La cuenta regresiva parte en los dos teléfonos y ambos entran al juego.
+    await expect(page.locator(".countdown")).toBeVisible();
+    await expect(guest.locator(".countdown")).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator(".game")).toBeVisible({ timeout: 10_000 });
     await expect(guest.locator(".game")).toBeVisible({ timeout: 10_000 });
 
     // Cata juega Pulso (para más tarde -> menor error) y Pablo para apenas arranca (mayor error).
@@ -1014,11 +1025,15 @@ test("creates games, plays multiplayer rounds and persists leaderboards", async 
     await expect(page.getByText("Último", { exact: true })).toBeVisible();
 
     // Ronda 2: Latido grupal (cooperativo) + Tabla general acumulada.
-    await page.getByRole("button", { name: "Elegir juego" }).click();
-    await page.getByText("Latido grupal", { exact: true }).click();
-    await page.getByRole("button", { name: "Iniciar juego" }).click();
+    await page.getByRole("button", { name: "Otra ronda" }).click();
+    await pickGame(page, ["Latido grupal"]);
+    // El listo de la ronda anterior no vale para la siguiente.
+    await expect(page.getByRole("button", { name: /Esperando a Pablo/ })).toBeDisabled();
+    await guest.getByRole("button", { name: "Otra ronda" }).click();
+    await guest.getByRole("button", { name: "Estoy listo" }).click();
+    await page.getByRole("button", { name: "Iniciar Latido grupal" }).click();
 
-    await expect(page.locator(".game")).toBeVisible();
+    await expect(page.locator(".game")).toBeVisible({ timeout: 10_000 });
     await expect(guest.locator(".game")).toBeVisible({ timeout: 10_000 });
 
     await page.locator(".game").click();
@@ -1047,6 +1062,7 @@ test("creates games, plays multiplayer rounds and persists leaderboards", async 
     await guest.getByRole("button", { name: "Ver resultado del grupo" }).click();
     await guest.getByRole("button", { name: "Ver la cuenta final" }).click();
     await openTab(guest, "Juegos");
+    await guest.getByRole("button", { name: "Ranking (2)" }).click();
     const guestPayout = guest.getByRole("region", { name: "Resultado del recargo" });
     await expect(guestPayout).toContainText("Ronda 1 · Pulso");
     await expect(guestPayout).toContainText("Pablo (tú)");
@@ -1060,10 +1076,13 @@ test("creates games, plays multiplayer rounds and persists leaderboards", async 
     await guest.getByRole("button", { name: /Ronda 1 · Pulso/ }).click();
     const lastPlace = guest.getByRole("listitem").filter({ hasText: "Último" });
     await expect(lastPlace).toContainText("Tú");
-    await expect(guest.getByRole("button", { name: /Iniciar juego|Elegir juego|Otra ronda/ })).toHaveCount(0);
+    await expect(guest.getByRole("button", { name: /Iniciar|Elegir juego/ })).toHaveCount(0);
 
-    // Quien mira los resultados cuando parte otra ronda entra a jugarla.
+    // Otra ronda pasa de nuevo por la sala.
+    await guest.getByRole("button", { name: "Otra ronda" }).click();
+    await guest.getByRole("button", { name: "Estoy listo" }).click();
     await page.getByRole("button", { name: "Otra ronda" }).click();
+    await page.getByRole("button", { name: "Iniciar Latido grupal" }).click();
     await expect(guest.locator(".game")).toBeVisible({ timeout: 10_000 });
 
     const lateGuestContext = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
@@ -1076,6 +1095,7 @@ test("creates games, plays multiplayer rounds and persists leaderboards", async 
         lateGuest.getByRole("button", { name: "Entrar", exact: true }).click(),
       ]);
       await openTab(lateGuest, "Juegos");
+      await lateGuest.getByRole("button", { name: "Ranking (3)" }).click();
       const lateGuestPayout = lateGuest.getByRole("region", { name: "Resultado del recargo" });
       await expect(lateGuestPayout).toContainText("Ronda 1 · Pulso");
       await expect(lateGuestPayout).toContainText("Pablo");
@@ -1091,13 +1111,20 @@ test("creates games, plays multiplayer rounds and persists leaderboards", async 
   }
 });
 
+async function pickGame(page: Page, choices: string[]) {
+  await page.getByRole("button", { name: "Cambiar", exact: true }).click();
+  const sheet = page.getByRole("dialog", { name: "Juego y recargo" });
+  for (const choice of choices) await sheet.getByRole("radio", { name: new RegExp(`^${choice}`) }).check({ force: true });
+  await sheet.getByRole("button", { name: "Listo", exact: true }).click();
+}
+
 async function joinAs(page: Page, baseURL: string | undefined, code: string | null, name: string) {
   await page.goto(`${baseURL}/#/m/${code}`);
   await page.getByLabel("Tu nombre").fill(name);
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
 }
 
-test("a round only takes scores from who was at the table when it started, and everyone connected counts as ready", async ({ page, browser, baseURL }) => {
+test("a round only takes scores from who was at the table when it started, and it starts only once everyone is ready in the lobby", async ({ page, browser, baseURL }) => {
   await createBill(page);
   await page.getByRole("link", { name: "Anotar a mano" }).click();
   await page.getByLabel("Nombre de la salida").fill("Ronda justa");
@@ -1139,16 +1166,20 @@ test("a round only takes scores from who was at the table when it started, and e
     await item(pablo, "Jugo").getByRole("button", { name: "Es mío" }).click();
     await item(iris, "Postre").getByRole("button", { name: "Es mío" }).click();
 
-    // Pablo mira Juegos e Iris la cuenta: los dos están conectados y cuentan como listos.
+    // Pablo confirma en la sala e Iris sigue en la cuenta: estar conectada no basta para partir.
     await openTab(pablo, "Juegos");
-    await expect(pablo.getByText("Todavía no han jugado ninguna ronda en esta salida.")).toBeVisible();
+    await pablo.getByRole("button", { name: "Estoy listo" }).click();
     await openTab(page, "Juegos");
-    await expect(page.getByText("3 de 3 personas listas")).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText("2 de 3 listos")).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByRole("button", { name: /Esperando a Iris \(2\/3\)/ })).toBeDisabled();
+    await expect(page.getByRole("listitem").filter({ hasText: "Iris" })).toContainText("Conectado, falta que confirme");
+    await openTab(iris, "Juegos");
+    await iris.getByRole("button", { name: "Estoy listo" }).click();
+    await expect(page.getByText("Todos listos", { exact: true })).toBeVisible({ timeout: 10_000 });
 
-    await page.getByText("Reflejos", { exact: true }).click();
-    await page.getByText("Con recargo", { exact: true }).click();
-    await page.getByRole("button", { name: "Iniciar juego" }).click();
-    await expect(page.locator(".game")).toBeVisible();
+    await pickGame(page, ["Con recargo"]);
+    await page.getByRole("button", { name: "Iniciar Reflejos" }).click();
+    await expect(page.locator(".game")).toBeVisible({ timeout: 10_000 });
     await expect(pablo.locator(".game")).toBeVisible({ timeout: 10_000 });
     await expect(iris.locator(".game")).toBeVisible({ timeout: 10_000 });
 
@@ -1625,7 +1656,7 @@ test("moving between the screens of a table never shows a loading state", async 
   await page.getByRole("button", { name: "Guardar cambios" }).click();
   await expect(yourPart(page)).toContainText("$12.000");
   await openTab(page, "Juegos");
-  await expect(page.getByRole("button", { name: "Iniciar juego" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Iniciar Reflejos" })).toBeVisible();
   await page.evaluate(() => { location.hash = location.hash.replace("ronda", "ranking"); });
   await expect(page.getByRole("heading", { name: "Ranking" })).toBeVisible();
   await page.goBack();

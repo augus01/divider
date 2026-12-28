@@ -1,0 +1,37 @@
+import { describe, expect, it } from "vitest";
+import { lobbyKey, lobbyStatus } from "./lobby";
+
+const members = [
+  { user_id: "a", name: "Augusto" },
+  { user_id: "c", name: "Camila" },
+  { user_id: "d", name: "Diego" },
+];
+
+describe("lobbyStatus", () => {
+  it("cuenta listo solo a quien confirmó para esta partida", () => {
+    const key = lobbyKey("r1");
+    const s = lobbyStatus(members, [{ uid: "a", readyFor: key }, { uid: "c", readyFor: lobbyKey(null) }], "a", key);
+    expect(s.rows.map((r) => r.state)).toEqual(["ready", "present", "away"]);
+    expect(s.rows[0].isHost).toBe(true);
+    expect(s).toMatchObject({ readyCount: 1, total: 3, allReady: false, waiting: ["Camila", "Diego"] });
+  });
+
+  it("habilita el inicio cuando todos los integrantes están listos", () => {
+    const key = lobbyKey(null);
+    const s = lobbyStatus(members, members.map((m) => ({ uid: m.user_id, readyFor: key })), "a", key);
+    expect(s).toMatchObject({ readyCount: 3, allReady: true, waiting: [] });
+  });
+
+  it("ignora a quien está conectado sin ser integrante y no deja partir una mesa vacía", () => {
+    const key = lobbyKey(null);
+    expect(lobbyStatus([members[0]], [{ uid: "a", readyFor: key }, { uid: "x", readyFor: key }], "a", key))
+      .toMatchObject({ readyCount: 1, total: 1, allReady: true });
+    expect(lobbyStatus([], [], "a", key).allReady).toBe(false);
+  });
+
+  it("al partir una ronda los listos anteriores caducan", () => {
+    const before = lobbyKey(null);
+    const s = lobbyStatus(members, members.map((m) => ({ uid: m.user_id, readyFor: before })), "a", lobbyKey("r1"));
+    expect(s.readyCount).toBe(0);
+  });
+});

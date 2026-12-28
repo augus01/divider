@@ -22,7 +22,7 @@ export function TableShell({ data, uid, tab: current, children }: { data: TableD
   const unowned = closed ? 0 : itemCount - ownedCount;
   const table = `#/b/${bill.id}`;
   const hrefs: Record<Bubble, string> = {
-    salidas: "#/", boletas: table, resumen: `${table}/resumen`, juegos: `${table}/${bill.host_id === uid ? "ronda" : "minijuegos"}`, qr: `${table}/qr/mesa`,
+    salidas: "#/", boletas: table, resumen: `${table}/resumen`, juegos: `${table}/${bill.host_id === uid || bill.status !== "closed" ? "ronda" : "minijuegos"}`, qr: `${table}/qr/mesa`,
   };
   return (
     <div className="table-shell">

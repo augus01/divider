@@ -1,0 +1,33 @@
+export type LobbyPresence = { uid: string; readyFor?: string | null };
+export type LobbyState = "ready" | "present" | "away";
+export type LobbyRow = { uid: string; name: string; isHost: boolean; state: LobbyState };
+
+/** Para qué partida vale un «listo»: la que sigue a la última ronda jugada. Al partir una ronda, los listos anteriores caducan. */
+export const lobbyKey = (latestRoundId: string | null | undefined) => latestRoundId ?? "primera";
+
+/** Quién está listo, quién está conectado sin confirmar y quién falta, sobre todos los integrantes de la mesa. */
+export function lobbyStatus(
+  members: { user_id: string; name: string }[],
+  presences: LobbyPresence[],
+  hostId: string,
+  key: string,
+) {
+  const byUid = new Map(presences.map((p) => [p.uid, p]));
+  const rows: LobbyRow[] = members.map((m) => {
+    const p = byUid.get(m.user_id);
+    return {
+      uid: m.user_id,
+      name: m.name,
+      isHost: m.user_id === hostId,
+      state: !p ? "away" : p.readyFor === key ? "ready" : "present",
+    };
+  });
+  const readyCount = rows.filter((r) => r.state === "ready").length;
+  return {
+    rows,
+    readyCount,
+    total: rows.length,
+    allReady: rows.length > 0 && readyCount === rows.length,
+    waiting: rows.filter((r) => r.state !== "ready").map((r) => r.name),
+  };
+}

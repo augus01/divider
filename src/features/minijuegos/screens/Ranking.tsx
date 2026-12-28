@@ -21,7 +21,6 @@ export function Ranking({ billId, uid, resultsOnly = false }: { billId: string; 
       <View
         billId={billId}
         uid={uid}
-        isHost={data.bill.host_id === uid}
         resultsOnly={resultsOnly}
         name={me.name}
         joinedAt={me.joined_at}
@@ -34,19 +33,16 @@ export function Ranking({ billId, uid, resultsOnly = false }: { billId: string; 
   );
 }
 
-function View({ billId, uid, isHost, resultsOnly, name, joinedAt, members, parts, closedAt, currency }: {
-  billId: string; uid: string; isHost: boolean; resultsOnly: boolean; name: string; joinedAt?: string;
+function View({ billId, uid, resultsOnly, name, joinedAt, members, parts, closedAt, currency }: {
+  billId: string; uid: string; resultsOnly: boolean; name: string; joinedAt?: string;
   members: Member[]; parts: Record<string, number>; closedAt?: string | null; currency: string;
 }) {
   const r = useRound(billId, uid, name);
   const [tab, setTab] = useState<Tab>("round");
   const [selectedRoundId, setSelectedRoundId] = useState<string | null>(null);
-  const [restarting, setRestarting] = useState(false);
-  const [restartError, setRestartError] = useState<string | null>(null);
 
   useFollowHost(r, billId, go, { enabled: !closedAt, joinedAt });
 
-  const canLaunch = isHost && !resultsOnly;
   const label = (u: string, n: string) => (u === uid ? "Tú" : n);
   const discountSummary = ({ others, each }: RoundSurcharge) => {
     const discounts = others.every((o) => o.discount === each)
@@ -65,7 +61,7 @@ function View({ billId, uid, isHost, resultsOnly, name, joinedAt, members, parts
           <p className="lede" style={{ marginTop: 10 }}>Todavía no han jugado ninguna ronda en esta salida.</p>
         </div>
         <div className="stack" style={{ marginTop: "auto", gap: 12 }}>
-          {canLaunch && <button className="btn btn-primary btn-block" onClick={() => go(`/b/${billId}/ronda`)}>Ir a minijuegos</button>}
+          {!closedAt && <button className="btn btn-primary btn-block" onClick={() => go(`/b/${billId}/ronda`)}>Ir a la sala de juegos</button>}
           <button className="btn btn-ghost btn-block" onClick={() => go(`/b/${billId}`)}>Volver a la cuenta</button>
         </div>
       </main>
@@ -100,20 +96,6 @@ function View({ billId, uid, isHost, resultsOnly, name, joinedAt, members, parts
       guestPayout = { round, number: r.rounds.length - index, info };
       break;
     }
-  }
-
-  async function playAgain() {
-    if (restarting) return;
-    setRestarting(true);
-    setRestartError(null);
-    const { round, error } = await r.start({ game, kind: "none" });
-    setRestarting(false);
-    if (error || !round) {
-      setRestartError(error ?? "No se pudo iniciar otra ronda.");
-      return;
-    }
-    setSelectedRoundId(null);
-    go(`/b/${billId}/reflejos`);
   }
 
   return (
@@ -262,25 +244,13 @@ function View({ billId, uid, isHost, resultsOnly, name, joinedAt, members, parts
           onSelectRound={(id) => { setSelectedRoundId(id); setTab("round"); }} />
       )}
 
-      {(restartError || r.error) && <div className="error" role="alert">{restartError ?? r.error}</div>}
+      {r.error && <div className="error" role="alert">{r.error}</div>}
 
       <div className="stack" style={{ marginTop: "auto", gap: 12 }}>
         {(resultsOnly ? guestPayout : surchargeInfo) && <p className="eyebrow">El recargo se aplica una sola vez</p>}
         <button className="btn btn-primary btn-block" onClick={() => go(`/b/${billId}/resumen`)}>Ver la cuenta final</button>
-        {canLaunch && (
-          <div className="row" style={{ gap: 10 }}>
-            <button className="btn btn-ghost" style={{ flex: 1 }} onClick={() => go(`/b/${billId}/ronda`)}>
-              Elegir juego
-            </button>
-            <button
-              className="btn btn-ghost"
-              style={{ flex: 1 }}
-              disabled={restarting}
-              onClick={() => { void playAgain(); }}
-            >
-              {restarting ? "Iniciando…" : "Otra ronda"}
-            </button>
-          </div>
+        {!closedAt && (
+          <button className="btn btn-ghost btn-block" onClick={() => go(`/b/${billId}/ronda`)}>Otra ronda</button>
         )}
       </div>
     </main>
