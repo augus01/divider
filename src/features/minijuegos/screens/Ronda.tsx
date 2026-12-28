@@ -5,6 +5,7 @@ import { lobbyStatus } from "../domain/lobby";
 import { markRoundSeen, useRound } from "../hooks/useRound";
 import { Countdown } from "../components/Countdown";
 import { GameConfig } from "../components/GameConfig";
+import { GameCover } from "../components/GameCover";
 import { LobbyPlayers } from "../components/LobbyPlayers";
 import { go } from "@/shared/navigation";
 import { LoadError } from "@/components/LoadError";
@@ -85,13 +86,14 @@ function Lobby({ billId, uid, me, members, hostId }: { billId: string; uid: stri
 
       <section className="panel lobby-banner" aria-label="Juego elegido">
         <div className="lobby-banner-top">
-          <div>
+          <span className="lobby-cover"><GameCover game={r.game} /></span>
+          <div style={{ flex: 1, minWidth: 0 }}>
             <p className="eyebrow">Juego elegido{!isHost && " · lo elige el anfitrión"}</p>
             <h2>{game.t}</h2>
-            <p className="lobby-banner-desc">{game.d}</p>
           </div>
           {isHost && <button type="button" className="lobby-change" onClick={(e) => setConfigTrigger(e.currentTarget)}>Cambiar</button>}
         </div>
+        <p className="lobby-banner-desc">{game.d}</p>
         <div className="lobby-banner-meta">
           <span className="pill lobby-stakes">{stakes}</span>
           <span className={lobby.allReady ? "all-ready" : undefined} aria-live="polite">

@@ -1,16 +1,17 @@
 import { useEffect, useRef, useState } from "react";
 import { useTable, type Member } from "@/features/cuenta";
 import { computeLeaderboard, GAMES, plausible, wasMemberAtRound, type GameKind } from "../domain/games";
+import { isBoardGame } from "../domain/boards";
+import { BEATS, INSTRUCTIONS, phaseTitle, type Phase } from "../domain/gameCopy";
+import { Board } from "../components/boards/Board";
 import { markRoundSeen, useRound } from "../hooks/useRound";
 import { go } from "@/shared/navigation";
 import { Brand, Mark } from "@/components/Logo";
 import { LoadError } from "@/components/LoadError";
 import { LogoLoader } from "@/components/LogoLoader";
 
-type Phase = "ready" | "wait" | "go" | "early" | "done";
 const PULSO_MS = 5000;
 const BEAT_MS = 600;
-const BEATS = 8;
 
 export function Reflejos({ billId, uid }: { billId: string; uid: string }) {
   const { data, error, reload } = useTable(billId);
@@ -164,6 +165,8 @@ function Game({ billId, uid, name, joinedAt, members, isHost }: {
         };
         tick();
       }, 1200);
+    } else if (isBoardGame(game)) {
+      timer.current = window.setTimeout(() => setPhase("go"), 1200);
     } else {
       taps.current = [];
       setTapCount(0);
@@ -203,35 +206,15 @@ function Game({ billId, uid, name, joinedAt, members, isHost }: {
   const finished = board.done.length;
   const playerIds = new Set([...board.done, ...board.pending].map((p) => p.uid));
   const playerCount = playerIds.size;
-  const cls = phase === "go" ? "go" : phase === "done" ? "done" : "wait";
+  const boardGame = phase === "go" && isBoardGame(game) ? game : null;
+  const tappable = phase !== "done" && !boardGame;
+  const cls = boardGame ? "wait playing" : phase === "go" ? "go" : phase === "done" ? "done" : "wait";
   const unit = GAMES[game].unit;
   const pulsoClock = elapsed < 1500 ? (elapsed / 1000).toFixed(2) : "?.??";
-  const title = {
-    reflejos: { ready: "Listos.", wait: "Espera…", go: "Toca.", early: "Muy pronto", done: `${ms} ms` },
-    pulso: { ready: "Listos.", wait: "3, 2, 1…", go: pulsoClock, early: "Fuera de rango", done: `${ms} ms` },
-    latido: { ready: "Listos.", wait: "Escucha…", go: "Pum.", early: "Sin ritmo", done: `${ms} ms` },
-  }[game][phase];
-
-  const sub = {
-    reflejos: {
-      ready: "Toca para empezar. Cuando la pantalla se ponga verde, toca lo más rápido que puedas.",
-      wait: "No toques todavía.",
-      go: "Lo más rápido que puedas.",
-      early: "Tocaste antes de tiempo. Toca para intentarlo otra vez.",
-    },
-    pulso: {
-      ready: "Toca para arrancar el reloj. Se esconde al segundo y medio: toca de nuevo justo a los 5,00 s.",
-      wait: "Prepárate.",
-      go: "Toca en el segundo 5 exacto.",
-      early: "Más de 5 s de error. Toca para intentarlo otra vez.",
-    },
-    latido: {
-      ready: `Toca para empezar. Sigue el pulso de la pantalla con ${BEATS} toques.`,
-      wait: "Ya viene el ritmo.",
-      go: `Toque ${Math.min(tapCount + 1, BEATS)} de ${BEATS}.`,
-      early: "Toca al menos 4 veces al ritmo. Toca para intentarlo otra vez.",
-    },
-  }[game][phase as "ready"] ?? `${unit}${stoppedSec ? ` · Paraste en ${stoppedSec} s` : ""} · Terminaron ${finished} de ${playerCount}.`;
+  const title = phase === "done" ? `${ms} ms` : game === "pulso" && phase === "go" ? pulsoClock : phaseTitle(game, phase);
+  const sub = phase === "done"
+    ? `${unit}${stoppedSec ? ` · Paraste en ${stoppedSec} s` : ""} · Terminaron ${finished} de ${playerCount}.`
+    : game === "latido" && phase === "go" ? `Toque ${Math.min(tapCount + 1, BEATS)} de ${BEATS}.` : INSTRUCTIONS[game][phase];
 
   const pulse = game === "latido" && phase === "go"
     ? { transform: `scale(${beat % 2 ? 1 : 1.08})`, transition: "transform 80ms" }
@@ -240,11 +223,11 @@ function Game({ billId, uid, name, joinedAt, members, isHost }: {
   return (
     <div
       className={`game ${cls}`}
-      onPointerDown={phase === "done" ? undefined : tap}
-      role={phase === "done" ? undefined : "button"}
-      tabIndex={phase === "done" ? -1 : 0}
-      aria-label={phase === "done" ? undefined : "Tocar la pantalla"}
-      onKeyDown={(e) => { if (phase !== "done" && (e.key === " " || e.key === "Enter")) { e.preventDefault(); tap(); } }}
+      onPointerDown={tappable ? tap : undefined}
+      role={tappable ? "button" : undefined}
+      tabIndex={tappable ? 0 : -1}
+      aria-label={tappable ? "Tocar la pantalla" : undefined}
+      onKeyDown={(e) => { if (tappable && (e.key === " " || e.key === "Enter")) { e.preventDefault(); tap(); } }}
     >
       <div className="topbar">
         <span className="brand" style={{ color: "inherit" }}><Mark /><span>Divider</span></span>
@@ -268,12 +251,10 @@ function Game({ billId, uid, name, joinedAt, members, isHost }: {
         {round.castigo_kind === "recargo" && GAMES[game].ranked ? ` · Recargo ${round.castigo_pct}%` : ""}
       </p>
 
-      <div style={{ marginTop: "auto", marginBottom: "auto" }} aria-live="polite">
+      {boardGame ? <Board key={roundId} game={boardGame} onFinish={finish} /> : <div style={{ marginTop: "auto", marginBottom: "auto" }} aria-live="polite">
         <h1 className="big num" style={{ fontSize: phase === "go" || phase === "ready" ? 120 : 72, ...pulse }}>{title}</h1>
         <p style={{ marginTop: 20, fontSize: 22, fontWeight: 500, lineHeight: 1.3, letterSpacing: "-.01em" }}>
-          {phase === "done"
-            ? `${unit}${stoppedSec ? ` · Paraste en ${stoppedSec} s` : ""} · Terminaron ${finished} de ${playerCount}.`
-            : sub}
+          {sub}
         </p>
         {phase === "done" && saving && (
           <p className="row muted" style={{ marginTop: 12, fontSize: 14 }}>
@@ -288,7 +269,7 @@ function Game({ billId, uid, name, joinedAt, members, isHost }: {
             )}
           </div>
         )}
-      </div>
+      </div>}
 
       {phase === "done" ? (
         <div className="stack" style={{ gap: 10 }}>
@@ -305,7 +286,7 @@ function Game({ billId, uid, name, joinedAt, members, isHost }: {
             {GAMES[game].ranked ? "Ver ranking" : "Ver resultado del grupo"}
           </button>
         </div>
-      ) : (
+      ) : !boardGame && (
         <div>
           <p className="mono" style={{ marginBottom: 12, fontSize: 12, fontWeight: 500, letterSpacing: ".04em" }}>
             Jugando {playerCount} {playerCount === 1 ? "persona" : "personas"} · Terminaron {finished}

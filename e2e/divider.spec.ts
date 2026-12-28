@@ -1114,7 +1114,12 @@ test("creates games, plays multiplayer rounds and persists leaderboards", async 
 async function pickGame(page: Page, choices: string[]) {
   await page.getByRole("button", { name: "Cambiar", exact: true }).click();
   const sheet = page.getByRole("dialog", { name: "Juego y recargo" });
-  for (const choice of choices) await sheet.getByRole("radio", { name: new RegExp(`^${choice}`) }).check({ force: true });
+  for (const choice of choices) {
+    const radio = sheet.getByRole("radio", { name: new RegExp(`^${choice}`) });
+    await radio.focus();
+    await page.keyboard.press("Space");
+    await expect(radio).toBeChecked();
+  }
   await sheet.getByRole("button", { name: "Listo", exact: true }).click();
 }
 

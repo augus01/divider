@@ -1,7 +1,8 @@
 import { largestRemainder, surcharge, type Member } from "@/features/cuenta";
 
 export type CastigoKind = "none" | "recargo";
-export type GameKind = "reflejos" | "pulso" | "latido";
+export type BoardGame = "punteria" | "orden" | "colores" | "memoria" | "distinto";
+export type GameKind = "reflejos" | "pulso" | "latido" | BoardGame;
 
 export type GameRound = {
   id: string;
@@ -25,7 +26,14 @@ export const GAMES: Record<GameKind, { t: string; d: string; unit: string; max: 
   reflejos: { t: "Reflejos", d: "Toca lo más rápido posible cuando aparece la señal", unit: "ms", min: 100, max: 3000, ranked: true },
   pulso: { t: "Pulso", d: "Para el reloj en los 5 segundos exactos, a ciegas", unit: "ms de error", min: 0, max: 5000, ranked: true },
   latido: { t: "Latido grupal", d: "Todos tocan al ritmo. Nadie pierde ni hay recargo", unit: "ms de desfase", min: 0, max: 1000, ranked: false },
+  punteria: { t: "Puntería", d: "Toca los 10 blancos apenas aparecen", unit: "ms por blanco", min: 100, max: 5000, ranked: true },
+  orden: { t: "Orden", d: "Toca los números del 1 al 12 en orden, lo más rápido posible", unit: "ms por número", min: 100, max: 5000, ranked: true },
+  colores: { t: "Colores", d: "Toca el color en que está escrita la palabra, no lo que dice", unit: "ms por palabra", min: 100, max: 5000, ranked: true },
+  memoria: { t: "Memoria", d: "Da vuelta las cartas y encuentra los 6 pares", unit: "ms por carta", min: 100, max: 5000, ranked: true },
+  distinto: { t: "El distinto", d: "Encuentra el cuadro de otro tono en 6 tableros", unit: "ms por tablero", min: 100, max: 5000, ranked: true },
 };
+
+export const GAME_KINDS = Object.keys(GAMES) as GameKind[];
 
 /** Valida que el tiempo sea plausible para el juego (fuera de rango no cuenta). */
 export const plausible = (g: GameKind, ms: number | null | undefined): ms is number =>
