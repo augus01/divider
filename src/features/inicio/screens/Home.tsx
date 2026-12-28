@@ -7,7 +7,7 @@ const STEPS = [
   ["02", "Cada uno elige sus gastos", "Entran con un QR o un link. Lo compartido se divide parejo."],
   ["03", "La cuenta cuadra", "Cada uno ve cuánto debe y a quién, con propina y descuentos incluidos."],
 ];
-const GAMES = [["Reflejos", "Toca primero"], ["Pulso", "Para en el segundo exacto"], ["Latido grupal", "Todos juntos"]];
+const GAMES = [["Reflejos", "Toca primero"], ["Pulso", "Para en el segundo exacto"], ["Latido grupal", "Todos juntos"], ["Puntería", "Diez blancos"], ["Orden", "Del 1 al 12"], ["Colores", "Que no te engañe la palabra"], ["Memoria", "Seis pares"], ["El distinto", "Otro tono"]];
 const EXAMPLE = [["Ana", "$38.200"], ["Tú", "$52.400"], ["Diego", "$52.000"], ["Sofi", null]] as const;
 /** [título, texto corto (móvil), texto largo (escritorio)] */
 const OCCASIONS = [
@@ -137,7 +137,7 @@ export function Home() {
             <p className="eyebrow" style={{ marginBottom: 12 }}>Para ponerle sazón</p>
             <h2 className="sec">¿Se la juegan?</h2>
             <p style={{ marginTop: 14, fontSize: 16, lineHeight: 1.5, color: "var(--on-panel-2)" }}>
-              Antes de pagar, tu grupo puede jugar tres minijuegos rápidos.
+              Antes de pagar, tu grupo puede jugar ocho minijuegos rápidos.
             </p>
             <div style={{ marginTop: 24, display: "flex", flexDirection: "column", gap: 8 }}>
               {GAMES.map(([g, d]) => <div key={g} className="game-row"><span>{g}</span><span>{d}</span></div>)}

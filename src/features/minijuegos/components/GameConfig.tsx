@@ -1,4 +1,10 @@
-import { GAMES, type CastigoKind, type GameKind } from "../domain/games";
+import { CoverFlow, type CoverItem } from "@/components/CoverFlow";
+import { GAME_KINDS, GAMES, type CastigoKind, type GameKind } from "../domain/games";
+import { COVERS, GameCover } from "./GameCover";
+
+const COVER_ITEMS: CoverItem<GameKind>[] = GAME_KINDS.map((g) => ({
+  id: g, title: GAMES[g].t, text: GAMES[g].d, tint: COVERS[g].bg, cover: <GameCover game={g} />,
+}));
 
 const OPTIONS: { kind: CastigoKind; t: string; d: string }[] = [
   { kind: "none", t: "Sin recargo", d: "Solo el ranking" },
@@ -12,22 +18,8 @@ type Config = { game: GameKind; kind: CastigoKind; pct: number };
 export function GameConfig({ config, onChange }: { config: Config; onChange: (patch: Partial<Config>) => void }) {
   return (
     <>
-      <fieldset style={fieldset}>
-        <legend className="eyebrow" style={{ marginBottom: 12, padding: 0 }}>Juego</legend>
-        {(Object.keys(GAMES) as GameKind[]).map((g) => {
-          const on = config.game === g;
-          const { t, d } = GAMES[g];
-          return (
-            <div key={g} className={`option${on ? " on" : ""}`}>
-              <label className="head" style={{ cursor: "pointer" }}>
-                <input type="radio" name="juego" className="sr-only" checked={on} onChange={() => onChange({ game: g })} />
-                <span className="radio" aria-hidden="true" />
-                <span className="t">{t}<span className="d" style={{ display: "block", fontWeight: 400 }}>{d}</span></span>
-              </label>
-            </div>
-          );
-        })}
-      </fieldset>
+      <CoverFlow legend="Juego" name="juego" hint="Desliza para ver más juegos" items={COVER_ITEMS} value={config.game}
+        onChange={(game) => onChange({ game })} />
 
       {GAMES[config.game].ranked && (
         <fieldset style={fieldset}>

@@ -1,5 +1,5 @@
 import type { Member } from "@/features/cuenta";
-import { computeLeaderboard, computeTableLeaderboard, GAMES, type GameKind, type GameRound, type GameScore } from "../domain/games";
+import { computeLeaderboard, computeTableLeaderboard, GAMES, GAME_KINDS, type GameRound, type GameScore } from "../domain/games";
 
 type StandingsProps = {
   rounds: GameRound[]; scores: GameScore[]; members: Member[]; uid: string; onSelectRound: (roundId: string) => void;
@@ -15,7 +15,7 @@ export function Standings({ rounds, scores, members, uid, onSelectRound }: Stand
       <ol className="list" style={{ margin: 0, padding: 0, listStyle: "none" }} aria-label="Tabla general del grupo">
         {standings.map((s, idx) => {
           const first = idx === 0 && s.roundsPlayed > 0;
-          const bests = (["reflejos", "pulso", "latido"] as GameKind[])
+          const bests = GAME_KINDS
             .filter((g) => s.bestByGame[g] != null)
             .map((g) => `${GAMES[g].t}: ${s.bestByGame[g]} ms`);
           return (
