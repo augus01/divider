@@ -163,7 +163,7 @@ describe("useTable", () => {
 
   it("opens a prefetched table without loading and keeps nothing from a failed prefetch", async () => {
     defer("items")({ data: null, error: { message: "offline" } });
-    expect(await prefetchTable("a")).toBe("offline");
+    expect(await prefetchTable("a")).toBe("No pudimos cargar la salida. Intenta de nuevo.");
     expect(renderHook(useTable).initial.data).toBeNull();
     expect(await prefetchTable("b")).toBeNull();
     expect(renderHook(useTable, "b").initial.data?.bill.id).toBe("b");
@@ -247,12 +247,12 @@ describe("useTable", () => {
     await tick(50);
     oldItems({ data: null, error: { message: "items unavailable" } });
     await tick();
-    expect(view.render().error).toBe("items unavailable");
+    expect(view.render().error).toBe("No pudimos actualizar la salida. Intenta de nuevo.");
     expect(view.render().data?.items).toEqual([]);
 
     channel.emit("bills", "UPDATE", { id: "a" });
     await tick(50);
-    expect(view.render().error).toBe("items unavailable");
+    expect(view.render().error).toBe("No pudimos actualizar la salida. Intenta de nuevo.");
     expect(view.render().data?.claims).toBe(optimistic);
 
     channel.emit("items", "UPDATE", { bill_id: "a" });

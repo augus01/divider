@@ -2,9 +2,9 @@ import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { cachedTable, prefetchTable, receiptTip, type Bill, type Item, type Receipt, type TableData } from "@/features/cuenta";
 import { prefetchRounds } from "@/features/minijuegos";
 import { money } from "@/shared/format";
-import { errorMessage } from "@/shared/errors";
+import { errorMessage, MAX_AMOUNT_MESSAGE } from "@/shared/errors";
 import { saveReceipt } from "../api/receipts";
-import { canSaveReview, isMissingReviewAmount, niceName } from "../domain/review";
+import { canSaveReview, exceedsMaxAmount, isMissingReviewAmount, niceName } from "../domain/review";
 import { parseAmount } from "@functions/parse-receipt/normalize.ts";
 import { go } from "@/shared/navigation";
 import { LogoLoader } from "@/components/LogoLoader";
@@ -23,7 +23,7 @@ const PEN = (c: string) => <svg aria-hidden="true" width="16" height="16" viewBo
 const PLUS = <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>;
 const CHECK = <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12l5 5 9-10" /></svg>;
 
-const AMOUNT_WARNING = <><span className="dot" style={{ width: 8, height: 8, background: "var(--brasa)" }} />Falta el monto</>;
+const amountWarning = (tooBig: boolean) => <><span className="dot" style={{ width: 8, height: 8, background: "var(--brasa)" }} />{tooBig ? MAX_AMOUNT_MESSAGE : "Falta el monto"}</>;
 
 /**
  * Paso 2 de 3: revisar lo que leímos (o anotar a mano) y crear la salida o sumarle otra boleta.
@@ -86,7 +86,8 @@ export function Review({ billId, receiptId, equal: startEqual }: { billId: strin
   }, [rows]);
   const total = parseAmount(totalText);
   const diff = total == null ? null : total - computed;
-  const totalError = !equal && computed < 0 ? "El descuento no puede superar la suma de los ítems."
+  const totalError = exceedsMaxAmount(totalText) ? MAX_AMOUNT_MESSAGE
+    : !equal && computed < 0 ? "El descuento no puede superar la suma de los ítems."
     : total != null && total < 0 ? "El total impreso no puede ser negativo." : null;
   const matches = !totalError && diff === 0 && itemsSum > 0;
   const ok = !totalError && (equal ? total != null && total > 0 : canSaveReview(rows, diff));
@@ -106,7 +107,8 @@ export function Review({ billId, receiptId, equal: startEqual }: { billId: strin
     try {
       const clean = rows.flatMap((row) => {
         const amount = Math.abs(parseAmount(row.amount) ?? 0);
-        return amount ? [{ ...row, value: amount }] : [];
+        // En partes iguales los ítems no se ven: uno sobre el máximo se descarta en vez de frenar el guardado.
+        return amount && !exceedsMaxAmount(row.amount) ? [{ ...row, value: amount }] : [];
       });
       const { error, claimedItemIds } = await saveReceipt({
         billId,
@@ -191,7 +193,7 @@ export function Review({ billId, receiptId, equal: startEqual }: { billId: strin
       {equal ? (
         <label className="field-label">
           <span className="eyebrow">Total de la boleta</span>
-          <input className="field mono" style={{ height: 64, fontSize: 28 }} inputMode="numeric" value={totalText} placeholder="0"
+          <input className="field mono" style={{ height: 64, fontSize: 28 }} inputMode="numeric" maxLength={15} value={totalText} placeholder="0"
             onChange={(e) => setTotalText(e.target.value)} />
           {totalError && <span role="status" style={{ fontSize: 14, color: "var(--brasa-ink)" }}>{totalError}</span>}
         </label>
@@ -204,7 +206,8 @@ export function Review({ billId, receiptId, equal: startEqual }: { billId: strin
         <div className="list">
           {rows.map((r) => {
             const v = parseAmount(r.amount);
-            const missing = isMissingReviewAmount(r);
+            const tooBig = exceedsMaxAmount(r.amount);
+            const missing = tooBig || isMissingReviewAmount(r);
             const warningId = `review-amount-${r.key}`;
             if (editing === r.key) {
               return (
@@ -212,16 +215,16 @@ export function Review({ billId, receiptId, equal: startEqual }: { billId: strin
                   <div className="edit-grid">
                     {r.kind === "item"
                       ? <label><span className="eyebrow">Cant.</span><input className="field mono" inputMode="numeric" value={r.qty || ""}
-                          onChange={(e) => update(r.key, { qty: parseInt(e.target.value.replace(/\D/g, ""), 10) || 0 })} /></label>
+                          onChange={(e) => update(r.key, { qty: parseInt(e.target.value.replace(/\D/g, "").slice(0, 4), 10) || 0 })} /></label>
                       : null}
                     <label style={{ gridColumn: r.kind === "item" ? undefined : "1 / 3" }}><span className="eyebrow">{r.kind === "item" ? "Detalle" : "Descuento"}</span>
                       <input className="field" autoFocus value={r.name} placeholder={r.kind === "item" ? "Ej: Lomo vetado" : "Descuento"}
                         onChange={(e) => update(r.key, { name: e.target.value })} /></label>
-                    <label><span className="eyebrow">Monto</span><input className="field mono" inputMode="numeric" value={r.amount} placeholder="0"
+                    <label><span className="eyebrow">Monto</span><input className="field mono" inputMode="numeric" maxLength={15} value={r.amount} placeholder="0"
                       aria-invalid={missing || undefined} aria-describedby={missing ? warningId : undefined}
                       onChange={(e) => update(r.key, { amount: e.target.value })} /></label>
                   </div>
-                  {missing && <p id={warningId} className="row" style={{ gap: 6, fontSize: 13, color: "var(--brasa-ink)" }}>{AMOUNT_WARNING}</p>}
+                  {missing && <p id={warningId} className="row" style={{ gap: 6, fontSize: 13, color: "var(--brasa-ink)" }}>{amountWarning(tooBig)}</p>}
                   <div className="row" style={{ justifyContent: "space-between" }}>
                     <button className="btn btn-ghost btn-sm" onClick={() => remove(r.key)}>Quitar</button>
                     <button className="btn btn-primary btn-sm" onClick={() => setEditing(null)}>Listo</button>
@@ -240,7 +243,7 @@ export function Review({ billId, receiptId, equal: startEqual }: { billId: strin
                     {!v ? "—" : `${r.kind === "discount" ? "−" : ""}${money(v, currency)}`}{PEN(missing ? "#c2370a" : "#9a9aa2")}
                   </span>
                 </span>
-                {missing && <span id={warningId} className="row" style={{ gap: 6, fontSize: 13, color: "var(--brasa-ink)" }}>{AMOUNT_WARNING}</span>}
+                {missing && <span id={warningId} className="row" style={{ gap: 6, fontSize: 13, color: "var(--brasa-ink)" }}>{amountWarning(tooBig)}</span>}
               </button>
             );
           })}
@@ -255,7 +258,7 @@ export function Review({ billId, receiptId, equal: startEqual }: { billId: strin
         <div className="row num" style={{ gap: 6, fontSize: 13, color: "var(--ink-2)", flexWrap: "wrap" }}>
           <span>Suma de ítems {money(computed, currency)} ·</span>
           <label className="row" style={{ gap: 6 }}>Total impreso
-            <input className="total-input mono" inputMode="numeric" value={totalText} placeholder="0" aria-label="Total impreso en la boleta"
+            <input className="total-input mono" inputMode="numeric" maxLength={15} value={totalText} placeholder="0" aria-label="Total impreso en la boleta"
               onChange={(e) => setTotalText(e.target.value)} />
           </label>
         </div>

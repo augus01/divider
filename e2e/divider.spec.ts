@@ -75,6 +75,44 @@ test("Review blocks negative totals but allows a fully discounted receipt", asyn
   await expect(page.getByRole("img", { name: /Código QR para entrar/ })).toBeVisible();
 });
 
+test("amounts stop at 100.000.000 and a database error never reaches the screen", async ({ page }) => {
+  const limit = "El monto no puede superar $100.000.000.";
+  await createBill(page);
+  await page.getByRole("link", { name: "Partes iguales, solo con el total" }).click();
+  const save = page.getByRole("button", { name: "Todo bien, crear la salida" });
+  const total = page.getByLabel("Total de la boleta");
+  await total.fill("65000000000000");
+  await expect(page.getByText(limit)).toBeVisible();
+  await expect(save).toBeDisabled();
+  await total.fill("100000001");
+  await expect(save).toBeDisabled();
+  await total.fill("100000000");
+  await expect(page.getByText(limit)).toBeHidden();
+
+  await page.getByRole("button", { name: "Por ítem" }).click();
+  await page.getByLabel("Detalle").fill("Pizza");
+  await page.getByLabel("Monto", { exact: true }).fill("100000001");
+  await expect(page.getByLabel("Monto", { exact: true })).toHaveAccessibleDescription(limit);
+  await page.getByLabel("Total impreso en la boleta").fill("100000001");
+  await expect(save).toBeDisabled();
+  await page.getByRole("button", { name: "Partes iguales" }).click();
+  await total.fill("100000000");
+
+  // Si la base rechaza igual un monto, se explica el límite; cualquier otro rechazo da un texto fijo.
+  let failure = { code: "22003", message: 'value "65000000000000" is out of range for type integer' };
+  await page.route("**/rest/v1/rpc/replace_receipt", (route) => route.fulfill({ status: 400, json: failure }));
+  await save.click();
+  await expect(page.locator(".error")).toHaveText(limit);
+  failure = { code: "23502", message: 'null value in column "name" of relation "items" violates not-null constraint' };
+  await save.click();
+  await expect(page.locator(".error")).toHaveText("No pudimos guardar la boleta. Intenta de nuevo.");
+
+  await page.unroute("**/rest/v1/rpc/replace_receipt");
+  await save.click();
+  await page.getByRole("button", { name: "Ir a la cuenta" }).click();
+  await expect(yourPart(page)).toContainText("$100.000.000");
+});
+
 test("Review blocks named items without an amount but saves with a blank row", async ({ page }) => {
   await createBill(page);
   await page.getByRole("link", { name: "Anotar a mano" }).click();
@@ -151,7 +189,7 @@ test("manual bill, live claims between two people, closure and persistent histor
       await route.fulfill({ status: 400, json: { message: "No se pudo guardar" } });
     });
     await guestPizza.getByRole("button", { name: "Es mío" }).click();
-    await expect(guest.getByText("No pudimos guardar el cambio: No se pudo guardar")).toBeVisible();
+    await expect(guest.getByText("No pudimos guardar el cambio. Intenta de nuevo.")).toBeVisible();
     await expect(guestPizza.getByRole("button", { name: "Es mío" })).toBeEnabled();
     await expect(hostPizza.getByText("Sin asignar")).toBeVisible();
     await guest.unroute("**/rest/v1/claims**");
@@ -621,7 +659,7 @@ test("a failed session can be retried and the presentation stays reachable", asy
     ? route.fulfill({ status: 400, json: { message: "No se pudo iniciar sesión" } })
     : route.continue());
   await page.goto("/");
-  await expect(page.getByRole("alert")).toHaveText("No se pudo iniciar sesión");
+  await expect(page.getByRole("alert")).toHaveText("No pudimos iniciar tu sesión. Intenta de nuevo.");
   await page.getByRole("link", { name: "Cómo funciona" }).click();
   await expect(page.getByRole("heading", { name: /La cuenta es de todos/ })).toBeVisible();
   await page.goBack();
@@ -1462,6 +1500,33 @@ test("after a scan, an equal split goes straight to the QR, or to the table for 
   await page.getByRole("button", { name: /^Partes iguales/ }).click();
   await expect(yourPart(page)).toContainText("$26.000");
   await page.screenshot({ path: testInfo.outputPath("split-choice-extra.png") });
+});
+
+test("an equal split that would drop a claimed item explains it in Spanish", async ({ page }) => {
+  await createBill(page);
+  await page.getByRole("button", { name: /Probar sin boleta/ }).click();
+  await page.getByRole("button", { name: /^Por ítem/ }).click();
+  await page.getByRole("button", { name: "Todo bien, crear la salida" }).click();
+  await page.getByRole("button", { name: "Ir a la cuenta" }).click();
+  await openReceipt(page);
+  await page.getByRole("button", { name: "Es mío" }).first().click();
+  await expect(yourPart(page)).toContainText("$5.000");
+
+  // Otro dispositivo agregó el ítem reclamado y esta pantalla aún no lo ve: la base responde PT409.
+  await page.route("**/rest/v1/rpc/replace_receipt", async (route) => {
+    const body = route.request().postDataJSON();
+    body.p_items = body.p_items.slice(1);
+    await route.continue({ postData: JSON.stringify(body) });
+  });
+  await page.goto(page.url().replace(/(#\/b\/[^/]+).*/, "$1/division"));
+  await page.getByRole("button", { name: /^Partes iguales/ }).click();
+  await expect(page.locator(".error")).toHaveText("Alguien ya eligió ítems de esta boleta. Revísala y vuelve a intentar.");
+  await expect(page.getByText("receipt claims require confirmation")).toHaveCount(0);
+
+  await page.unroute("**/rest/v1/rpc/replace_receipt");
+  await page.getByRole("button", { name: /^Partes iguales/ }).click();
+  await page.getByRole("button", { name: "Ir a la cuenta" }).click();
+  await expect(yourPart(page)).toContainText("$10.000");
 });
 
 test("a scan without a readable total asks for it before splitting equally", async ({ page }) => {

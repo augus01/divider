@@ -1,3 +1,4 @@
+import { failureMessage } from "@/shared/errors";
 import { envMissing, supabase } from "@/infrastructure/supabase";
 
 /** Garantiza una sesión anónima. Devuelve el user id. */
@@ -10,7 +11,7 @@ export async function ensureSession(): Promise<string> {
     throw new Error(
       error?.message?.includes("Anonymous")
         ? "El login anónimo está desactivado en Supabase (Authentication → Sign In / Providers)."
-        : error?.message ?? "No se pudo iniciar sesión",
+        : failureMessage(error ?? { message: "" }, "No pudimos iniciar tu sesión. Intenta de nuevo."),
     );
   }
   return anon.user.id;

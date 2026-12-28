@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { DEMO_RECEIPTS, loadDemoReceipt } from "./demo";
+import { saveReceipt } from "./receipts";
 
 const { rpc } = vi.hoisted(() => ({ rpc: vi.fn() }));
 vi.mock("@/infrastructure/supabase", () => ({ supabase: { rpc } }));
@@ -34,7 +35,14 @@ it("carga cada boleta en orden, cuadrada y de hasta $20.000, y vuelve a la prime
 
 it("si falla la carga, el reintento usa la misma boleta", async () => {
   rpc.mockResolvedValueOnce({ error: { message: "sin red" } });
-  await expect(loadDemoReceipt("mesa")).rejects.toThrow("sin red");
+  await expect(loadDemoReceipt("mesa")).rejects.toThrow("No pudimos guardar la boleta");
   await loadDemoReceipt("mesa");
   expect(sent().map((a) => a.p_receipt.merchant)).toEqual(["Café La Esquina", "Café La Esquina"]);
+});
+
+it("si la base pide confirmar reclamos, devuelve los ítems y un texto en español", async () => {
+  rpc.mockResolvedValueOnce({ error: { code: "PT409", message: "receipt claims require confirmation", details: '["a","b"]' } });
+  const result = await saveReceipt({ billId: "mesa", receiptId: "r", items: [], receipt: { subtotal: 0, discount_total: 0 } });
+  expect(result.claimedItemIds).toEqual(["a", "b"]);
+  expect(result.error).toBe("Alguien ya eligió ítems de esta boleta. Revísala y vuelve a intentar.");
 });

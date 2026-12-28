@@ -1,4 +1,5 @@
 import { supabase } from "@/infrastructure/supabase";
+import { failureMessage } from "@/shared/errors";
 import type { Bill, TableData } from "../domain/types";
 
 export const TABLE_PARTS = ["bill", "members", "receipts", "items", "claims"] as const;
@@ -43,6 +44,6 @@ export function subscribeToTable(billId: string, onChange: (...parts: TablePart[
 /** Crea una mesa con `hostName` de anfitrión. Devuelve su id. */
 export async function createBill(hostName: string): Promise<string> {
   const { data, error } = await supabase.rpc("create_bill", { host_name: hostName });
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(failureMessage(error, "No pudimos crear la salida. Intenta de nuevo."));
   return (data as Bill).id;
 }

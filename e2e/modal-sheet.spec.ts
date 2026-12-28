@@ -39,7 +39,7 @@ test("Home focuses the name field and restores the exact opener without dismissi
   } finally {
     response.resolve();
   }
-  await expect(sheet.getByText("No se pudo crear la salida.")).toBeVisible();
+  await expect(sheet.getByText("No pudimos crear la salida. Intenta de nuevo.")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(sheet).toBeHidden();
   await expect(trigger).toBeFocused();

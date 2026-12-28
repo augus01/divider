@@ -21,4 +21,9 @@ describe("canSaveReview", () => {
     expect(canSaveReview([pizza, { kind: "item", name: "Jugo", amount: "2000" }], 0)).toBe(true);
     expect(canSaveReview([pizza], 0)).toBe(true);
   });
+
+  it("blocks an amount over 100.000.000 and allows the limit itself", () => {
+    expect(canSaveReview([{ kind: "item", name: "Yate", amount: "100000001" }], 0)).toBe(false);
+    expect(canSaveReview([{ kind: "item", name: "Yate", amount: "100.000.000" }], 0)).toBe(true);
+  });
 });

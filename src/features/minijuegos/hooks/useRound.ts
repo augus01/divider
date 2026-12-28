@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createRound, joinLobby, loadRoundResults, submitRoundScore, subscribeToRounds } from "../api/rounds";
 import { GAMES, wasMemberAtRound, type CastigoKind, type GameKind, type GameRound, type GameScore } from "../domain/games";
+import { failureMessage } from "@/shared/errors";
 
 export type DraftConfig = { game: GameKind; kind: CastigoKind; pct: number; ts: number };
 export type LobbyPlayer = { uid: string; name: string; in: boolean; draft: DraftConfig };
@@ -47,7 +48,7 @@ export function useRound(billId: string, uid: string, name: string) {
   const load = useCallback(async () => {
     const { rounds, scores, error } = await loadRoundResults(billId);
     if (error) {
-      setError(error.message);
+      setError(failureMessage(error, "No pudimos cargar los juegos. Intenta de nuevo."));
       setLoading(false);
       return;
     }
@@ -110,7 +111,7 @@ export function useRound(billId: string, uid: string, name: string) {
     const pct = patch.pct ?? castigo.pct;
     const { round: created, error } = await createRound(billId, { game, kind, pct });
     if (error || !created) {
-      return { round: null as GameRound | null, error: error?.message ?? "No se pudo iniciar el juego" };
+      return { round: null as GameRound | null, error: failureMessage(error ?? { message: "" }, "No pudimos iniciar el juego. Intenta de nuevo.") };
     }
     markRoundSeen(billId, created.id);
     const known = cache.get(billId);
@@ -122,7 +123,7 @@ export function useRound(billId: string, uid: string, name: string) {
   const submitScore = useCallback(async (roundId: string, ms: number) => {
     const { score: saved, error } = await submitRoundScore(roundId, ms);
     if (error || !saved) {
-      return { score: null as GameScore | null, error: error?.message ?? "No se pudo guardar el puntaje" };
+      return { score: null as GameScore | null, error: failureMessage(error ?? { message: "" }, "No pudimos guardar el puntaje. Intenta de nuevo.") };
     }
     const known = cache.get(billId);
     if (known) cache.set(billId, { ...known, scores: [...known.scores.filter((s) => s.round_id !== saved.round_id || s.user_id !== saved.user_id), saved] });

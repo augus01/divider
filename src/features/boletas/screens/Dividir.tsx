@@ -38,12 +38,14 @@ export function Dividir({ billId, receiptId }: { billId: string; receiptId?: str
     if (!hasTotal) return go(totalPath);
     setSaving(true); setError(null);
     // Los ítems leídos se conservan por si después prefieren dividir por ítem.
-    const { error } = await saveReceipt({
+    const { error, claimedItemIds } = await saveReceipt({
       billId,
       receiptId: receipt.id,
       items: items.map(({ id, kind, position, name, qty, unit_price, line_total }) => ({ id, kind, position, name, qty, unit_price, line_total })),
       receipt: { status: "open", split_mode: "equal", merchant: merchant || null, total, subtotal: total, discount_total: 0 },
     });
+    // La boleta cambió en otro dispositivo: se vuelve a cargar para que el próximo intento parta de lo que hay.
+    if (claimedItemIds) void reload();
     const failed = error ?? await prefetchTable(billId);
     if (failed) { setError(failed); setSaving(false); return; }
     go(receiptId ? `/b/${billId}` : `/b/${billId}/qr`);
