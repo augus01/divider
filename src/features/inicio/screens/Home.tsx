@@ -4,17 +4,14 @@ import { Brand, ColorMark } from "@/components/Logo";
 
 const STEPS = [
   ["01", "Suben los gastos", "Una foto de la boleta o anotados a mano, de una salida o de un viaje entero."],
-  ["02", "Cada uno marca lo suyo", "Entran con un QR o un link, ponen su nombre y marcan lo que les toca. Lo compartido se divide parejo."],
-  ["03", "La cuenta cuadra", "Cada uno ve cuánto debe y a quién, con propinas y descuentos repartidos parejo."],
+  ["02", "Cada uno elige sus gastos", "Entran con un QR o un link. Lo compartido se divide parejo."],
+  ["03", "La cuenta cuadra", "Cada uno ve cuánto debe y a quién, con propina y descuentos incluidos."],
 ];
-const GAMES = [["Reflejos", "Toca primero"], ["Pulso", "Para en el segundo exacto"], ["Latido de mesa", "Todos juntos"]];
-const BETS = [
-  ["Recargo de 5 a 20%", "El último paga ese % extra sobre lo que sumó; los demás se reparten ese descuento."],
-];
+const GAMES = [["Reflejos", "Toca primero"], ["Pulso", "Para en el segundo exacto"], ["Latido grupal", "Todos juntos"]];
 const EXAMPLE = [["Ana", "$38.200"], ["Tú", "$52.400"], ["Diego", "$52.000"], ["Sofi", null]] as const;
 /** [título, texto corto (móvil), texto largo (escritorio)] */
 const OCCASIONS = [
-  ["Comida o bar", "Cada uno marca lo que pidió.", "Foto de la boleta y cada uno marca lo que pidió."],
+  ["Comida o bar", "Cada uno elige lo que pidió.", "Foto de la boleta y cada uno elige lo que pidió."],
   ["Asado en casa", "Carne, carbón y bebidas al pozo.", "Carne, carbón y bebidas al pozo, aunque haya pagado uno solo."],
   ["Viaje o paseo", "Bencina, peajes, cabaña y súper.", "Bencina, peajes, cabaña y súper, sumados día a día."],
   ["Regalo grupal", "Uno compra, todos ponen su parte.", "Uno compra y todos ponen su parte, sin perseguir a nadie."],
@@ -53,10 +50,10 @@ export function Home() {
             <p className="eyebrow" style={{ margin: "28px 0 14px" }}>Sin momento incómodo</p>
             <h1 className="hero"><span className="dim">La cuenta</span><br />es de todos.</h1>
             <p className="lede" style={{ marginTop: 16 }}>
-              La comida, el asado, el viaje o el regalo de cumpleaños. Nadie hace de cobrador ni saca la calculadora: cada uno marca lo suyo<span className="show-d"> desde su teléfono</span> y la cuenta se arma sola, a la vista de todos.
+              Sube una boleta o anota los gastos. Cada persona elige los suyos y ve cuánto debe y a quién.
             </p>
             <div className="hero-ctas" style={{ marginTop: 28, display: "flex", flexDirection: "column", gap: 12 }}>
-              <button className="btn btn-primary" aria-haspopup="dialog" onClick={(e) => start(e.currentTarget)}>Crear una cuenta</button>
+              <button className="btn btn-primary" aria-haspopup="dialog" onClick={(e) => start(e.currentTarget)}>Nueva salida</button>
               <button className="btn btn-brasa" aria-haspopup="dialog" onClick={(e) => start(e.currentTarget, true)}>Probar sin boleta</button>
               <a href="#/unirse" className="btn btn-ghost">Tengo un código</a>
               <p className="eyebrow show-m" style={{ textAlign: "center", marginTop: 4 }}>Sin instalar nada · Sin registrarte</p>
@@ -73,7 +70,7 @@ export function Home() {
             <p style={{ marginTop: 20, fontSize: 13, fontWeight: 500, color: "var(--on-panel-muted)" }}>Total del grupo</p>
             <p className="num" style={{ marginTop: 6, fontSize: 64, fontWeight: 500, lineHeight: .95, letterSpacing: "-.045em" }}>$184.000</p>
             <div className="bar" style={{ marginTop: 20 }}><div style={{ width: "77.5%" }} /></div>
-            <p style={{ marginTop: 10, fontSize: 13, color: "var(--on-panel-muted)" }}>9 de 12 gastos con dueño · $142.600 asignados</p>
+            <p style={{ marginTop: 10, fontSize: 13, color: "var(--on-panel-muted)" }}>9 de 12 gastos asignados</p>
             <div style={{ marginTop: 20, borderTop: "1px solid var(--panel-line)" }}>
               {EXAMPLE.map(([who, amt]) => (
                 <div key={who} className="debe-row" style={{ height: 52, justifyContent: "space-between" }}>
@@ -104,7 +101,7 @@ export function Home() {
             <h2 className="sec">Dividir la cuenta no debería ser un trámite.</h2>
           </div>
           <p className="lede" style={{ marginTop: 14 }}>
-            Siempre pasa igual: uno paga todo, otro anota en el chat, alguien calcula y otro termina poniendo de más por no decir nada. Divider se encarga de esa parte. No hay líder, no hay cobrador y nadie queda como el pesado.
+            Uno paga, otro calcula y alguien termina poniendo de más. Divider hace las cuentas por el grupo.
           </p>
         </section>
 
@@ -123,7 +120,7 @@ export function Home() {
               <p className="eyebrow" style={{ marginBottom: 12 }}>Así se ve</p>
               <h2 className="sec">De la boleta al QR en un minuto.</h2>
             </div>
-            <p className="lede">Crea la salida, saca la foto, revisa lo que leímos y comparte el código. El resto lo hace cada uno desde su teléfono.</p>
+            <p className="lede">Después, cada uno elige sus gastos desde su teléfono.</p>
           </div>
           <div className="screens-grid">
             {SCREENS.map(([n, t, src, alt]) => (
@@ -140,27 +137,23 @@ export function Home() {
             <p className="eyebrow" style={{ marginBottom: 12 }}>Para ponerle sazón</p>
             <h2 className="sec">¿Se la juegan?</h2>
             <p style={{ marginTop: 14, fontSize: 16, lineHeight: 1.5, color: "var(--on-panel-2)" }}>
-              Antes de pagar, el grupo puede jugar tres minijuegos rápidos. Quien queda último cumple la apuesta que eligieron antes de empezar.
+              Antes de pagar, tu grupo puede jugar tres minijuegos rápidos.
             </p>
             <div style={{ marginTop: 24, display: "flex", flexDirection: "column", gap: 8 }}>
               {GAMES.map(([g, d]) => <div key={g} className="game-row"><span>{g}</span><span>{d}</span></div>)}
             </div>
           </div>
           <div>
-            <p className="eyebrow" style={{ margin: "28px 0 12px" }}>La apuesta</p>
+            <p className="eyebrow" style={{ margin: "28px 0 12px" }}>Recargo opcional</p>
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-              {BETS.map(([t, d]) => <div key={t} className="bet"><p>{t}</p><p>{d}</p></div>)}
+              <div className="bet"><p>De 5 a 20%</p><p>El último paga ese % extra sobre lo suyo y los demás se lo reparten como descuento. El total no cambia.</p></div>
             </div>
-            <div className="rule-brasa" style={{ marginTop: 20 }} />
-            <p style={{ marginTop: 16, fontSize: 14, lineHeight: 1.5, color: "var(--on-panel-2)" }}>
-              Siempre opcional y apagado por defecto. La apuesta se juega dentro de la cuenta: el total nunca cambia.
-            </p>
           </div>
         </section>
 
         <section className="final-cta" style={{ marginTop: 40, paddingBottom: 32, display: "flex", flexDirection: "column", gap: 12 }}>
           <h2 className="sec">La próxima cuenta, que sea de todos.</h2>
-          <div><button className="btn btn-primary btn-block" aria-haspopup="dialog" onClick={(e) => start(e.currentTarget)}>Crear una cuenta</button></div>
+          <div><button className="btn btn-primary btn-block" aria-haspopup="dialog" onClick={(e) => start(e.currentTarget)}>Nueva salida</button></div>
           <p className="eyebrow" style={{ textAlign: "center", marginTop: 4 }}>Sin instalar nada · Sin registrarte</p>
         </section>
       </div>

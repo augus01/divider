@@ -24,7 +24,7 @@ export type GameScore = {
 export const GAMES: Record<GameKind, { t: string; d: string; unit: string; max: number; min: number; ranked: boolean }> = {
   reflejos: { t: "Reflejos", d: "Toca lo más rápido posible cuando aparece la señal", unit: "ms", min: 100, max: 3000, ranked: true },
   pulso: { t: "Pulso", d: "Para el reloj en los 5 segundos exactos, a ciegas", unit: "ms de error", min: 0, max: 5000, ranked: true },
-  latido: { t: "Latido de mesa", d: "Todos tocan al ritmo. Cooperativo: sin perdedor", unit: "ms de desfase", min: 0, max: 1000, ranked: false },
+  latido: { t: "Latido grupal", d: "Todos tocan al ritmo. Nadie pierde ni hay recargo", unit: "ms de desfase", min: 0, max: 1000, ranked: false },
 };
 
 /** Valida que el tiempo sea plausible para el juego (fuera de rango no cuenta). */

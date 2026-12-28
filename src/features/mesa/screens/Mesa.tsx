@@ -23,8 +23,8 @@ export function Mesa({ billId, uid, receiptId, summary = false }: { billId: stri
 
   useEffect(() => { void prefetchRounds(billId); }, [billId]);
 
-  if (error) return <LoadError what="la mesa" onRetry={() => void reload()} />;
-  if (!data) return <LogoLoader label="Abriendo la mesa…" />;
+  if (error) return <LoadError what="la salida" onRetry={() => void reload()} />;
+  if (!data) return <LogoLoader label="Abriendo la salida…" />;
   return (
     <TableShell data={data} uid={uid} tab={summary ? "resumen" : "boletas"}>
       <MesaView {...{ data, setData, reload, uid, receiptId, summary }} />
@@ -60,15 +60,14 @@ function MesaView({ summary, ...input }: Parameters<typeof useMesa>[0] & { summa
   );
 }
 
-function MesaTitle({ mesa: { closed, done, hasItems, tipTotal } }: { mesa: MesaModel }) {
+function MesaTitle({ mesa: { closed, done, hasItems } }: { mesa: MesaModel }) {
   return (
     <div className="mesa-title">
-      <h1>{closed ? "La cuenta quedó cerrada." : done && !hasItems ? "La cuenta va pareja." : "Todos reclaman, la cuenta se arma."}</h1>
+      <h1>{closed ? "Cuenta cerrada" : done && !hasItems ? "Partes iguales" : "Elige tus gastos"}</h1>
       <p className="lede" style={{ marginTop: 12 }}>
         {closed
-          ? `Esto es lo que pagó cada uno${tipTotal > 0 ? ", con propina" : ""}. Queda guardado en Mis salidas.`
-          : done && !hasItems ? "Cada uno paga lo mismo. El anfitrión la cierra desde Resumen."
-          : "La mesa ve los mismos montos en tiempo real. Cuando no quede nada sin dueño, el anfitrión la cierra desde Resumen."}
+          ? "Quedó guardada en Mis salidas."
+          : "Tu grupo ve los montos en vivo. El anfitrión cierra la cuenta desde Resumen."}
       </p>
     </div>
   );
@@ -78,11 +77,11 @@ function InviteCard({ mesa: { bill } }: { mesa: MesaModel }) {
   const url = joinUrl(bill.code);
   return (
     <aside className="mesa-qr-card">
-      <p className="eyebrow" style={{ marginBottom: 16 }}>Entra con tu teléfono</p>
-      <Qr value={url} label={`Código QR para entrar a la mesa ${bill.code}`} />
+      <p className="eyebrow" style={{ marginBottom: 16 }}>Invita a tu grupo</p>
+      <Qr value={url} label={`Código QR para entrar a la salida ${bill.code}`} />
       <p className="code" style={{ marginTop: 16 }}>{bill.code}</p>
-      <p className="ink-2" style={{ marginTop: 8, fontSize: 14, lineHeight: 1.45 }}>Escanea el QR o escribe el código. Solo pide tu nombre.</p>
-      <div style={{ marginTop: 16 }}><ShareLink url={url} text={`Súmate a "${bill.merchant || "la mesa"}" en Divider. Código ${bill.code}`} /></div>
+      <p className="ink-2" style={{ marginTop: 8, fontSize: 14, lineHeight: 1.45 }}>Comparte el QR o el código con tu grupo.</p>
+      <div style={{ marginTop: 16 }}><ShareLink url={url} text={`Súmate a "${bill.merchant || "la salida"}" en Divider. Código ${bill.code}`} /></div>
     </aside>
   );
 }

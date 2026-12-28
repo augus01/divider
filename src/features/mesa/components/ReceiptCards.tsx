@@ -38,7 +38,7 @@ export function ReceiptRow({ mesa, receipt: r }: CardProps) {
           <span className="name">{receiptName(r)}</span>
           <span className="sub num">
             {receiptSummary(r, cur)}
-            {unowned > 0 && <> · <span style={{ color: "var(--brasa-ink)" }}>{unowned} sin dueño</span></>}
+            {unowned > 0 && <> · <span style={{ color: "var(--brasa-ink)" }}>{unowned} sin asignar</span></>}
           </span>
         </span>
         <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 5l7 7-7 7" /></svg>
@@ -82,7 +82,12 @@ export function ReceiptSection({ mesa, receipt: r }: CardProps) {
             <span className="pill pill-menta num">Tú {money(mine, cur)}</span>
           </div>
         </div>
-      ) : <ItemList mesa={mesa} receiptId={r.id} />}
+      ) : (
+        <>
+          {!closed && <h4 className="claim-title">Elige tus gastos</h4>}
+          <ItemList mesa={mesa} receiptId={r.id} />
+        </>
+      )}
     </section>
   );
 }
@@ -94,7 +99,7 @@ export function UnfinishedReceipt({ mesa: { billId, receiptName, busy, askConfir
       <div className="receipt-head" style={{ marginBottom: 0 }}>
         <div>
           <h3>{receiptName(r)}</h3>
-          <p style={{ marginTop: 2, fontSize: 13, color: "var(--brasa-ink)" }}>Falta revisarla para sumarla a la mesa</p>
+          <p style={{ marginTop: 2, fontSize: 13, color: "var(--brasa-ink)" }}>Falta revisarla para sumarla a la salida</p>
         </div>
         <div className="receipt-actions">
           <a href={`#/b/${billId}/division/${r.id}`} className="btn btn-primary btn-sm">Terminar</a>

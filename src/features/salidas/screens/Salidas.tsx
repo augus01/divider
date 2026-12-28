@@ -48,7 +48,6 @@ export function Salidas({ uid }: { uid: string }) {
         <div className="salidas-head">
           <div>
             <h1>Mis salidas</h1>
-            <p className="lede salidas-desk">Lo que está abierto y lo que ya quedó cerrado, con lo que pagaste.</p>
           </div>
           <div className="salidas-ctas">
             <button className="btn btn-primary btn-md" onClick={(e) => nueva(e.currentTarget)} disabled={busy}>{PLUS}{busy ? "Creando…" : "Nueva salida"}</button>
@@ -85,7 +84,7 @@ export function Salidas({ uid }: { uid: string }) {
                       <div className="bar"><div style={{ width: `${s.live.pct}%` }} /></div>
                       <div className="topbar" style={{ marginTop: 10, minHeight: 0 }}>
                         <span style={{ fontSize: 13, color: "var(--on-panel-2)" }}>
-                          {s.live.items ? `${s.live.owned} de ${s.live.items} ítems con dueño` : "En partes iguales"}
+                          {s.live.items ? `${s.live.owned} de ${s.live.items} asignados` : "En partes iguales"}
                           <span className="salidas-desk"> · Total {money(s.total, s.currency)}</span>
                         </span>
                         <span className="num salida-live-amt">Tu parte {money(s.live.myPart, s.currency)}</span>

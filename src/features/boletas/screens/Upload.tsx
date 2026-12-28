@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { go } from "@/shared/navigation";
-import { errorMessage } from "@/shared/errors";
 import { prefetchTable } from "@/features/cuenta";
 import { loadDemoReceipt } from "../api/demo";
 import { readReceiptPhoto, uploadReceiptPhoto } from "../api/receipts";
@@ -39,22 +38,25 @@ export function Upload({ billId, uid, receiptId }: { billId: string; uid: string
 
   async function read(file: Blob | undefined) {
     if (!file) return;
-    if (file.type && !file.type.startsWith("image/")) { setError("Ese archivo no es una imagen."); return; }
+    if (file.type && !file.type.startsWith("image/")) { setError("Ese archivo no es una imagen. Elige una foto de la boleta."); return; }
     setError(null);
     setPreview(URL.createObjectURL(file));
+    let failure = "No pudimos subir la foto. Revisa tu conexión e intenta de nuevo.";
     try {
       setPhase("uploading");
       const image = await compressImage(file);
       const path = await uploadReceiptPhoto({ billId, uid, receiptId, image });
 
       setPhase("reading");
+      failure = "No pudimos leer la boleta. Prueba con otra foto o anótala a mano.";
       await readReceiptPhoto({ billId, receiptId, path });
       await prefetchTable(billId);
       go(`/b/${billId}/division${suffix}`);
     } catch (e) {
       setPhase("pick");
       setPreview(null);
-      setError(errorMessage(e));
+      console.error(e);
+      setError(failure);
     }
   }
 
@@ -67,7 +69,8 @@ export function Upload({ billId, uid, receiptId }: { billId: string; uid: string
       go(`/b/${billId}/division${suffix}`);
     } catch (e) {
       setPhase("pick");
-      setError(errorMessage(e));
+      console.error(e);
+      setError("No pudimos cargar la boleta de ejemplo. Intenta de nuevo.");
     }
   }
 
@@ -158,12 +161,10 @@ function CameraView({ reviewPath, equalPath, closePath, step, phase, preview, er
         {(status || error) && (
           <p className="cam-status" role="status">
             <span className="dot" style={{ width: 8, height: 8, background: error ? "var(--brasa)" : "var(--menta)" }} />
-            {error ? "No pudimos leerla. Prueba otra foto o anótala a mano." : status}
+            {error ?? status}
           </p>
         )}
       </div>
-
-      {error && <p className="cam-error">{error}</p>}
 
       <div className="cam-modes">
         <span className="on">Foto</span>
@@ -250,7 +251,7 @@ function DesktopView({ reviewPath, equalPath, closePath, step, phase, preview, e
           {phase === "uploading" ? "Subiendo la foto…" : "Leyendo la boleta…"}
         </p>
       )}
-      {error && <p className="drop-error" role="alert">No pudimos leerla: {error}. Prueba otra foto o anótala a mano.</p>}
+      {error && <p className="drop-error" role="alert">{error}</p>}
 
       <a href={`#${reviewPath}`} className="btn btn-ghost btn-block">Anotar a mano</a>
       <a href={`#${equalPath}`} className="btn btn-ghost btn-block">Partes iguales, solo con el total</a>

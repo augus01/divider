@@ -20,7 +20,7 @@ export function ColorMark({ className, width = 190 }: { className?: string; widt
     <svg
       className={className}
       role="img"
-      aria-label="Un disco partido: una mitad ya tiene dueño y la otra falta por asignar"
+      aria-label="Un disco partido: una mitad asignada y la otra por asignar"
       viewBox="170 105 244 255"
       width={width}
       height={Math.round(width * 1.045)}

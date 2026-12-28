@@ -61,7 +61,7 @@ test("a failed table load says so and can be retried on every table screen", asy
     // Cada pantalla parte sin la mesa guardada en memoria.
     await page.goto("about:blank");
     await page.goto(`/#/b/${bill.id}${path}`);
-    await expect(page.getByRole("alert")).toHaveText("No pudimos cargar la mesa. Intenta de nuevo.");
+    await expect(page.getByRole("alert")).toHaveText("No pudimos cargar la salida. Intenta de nuevo.");
     failing = false;
     await page.getByRole("button", { name: "Reintentar" }).click();
     await expect(page.getByRole("alert")).toHaveCount(0);
