@@ -42,3 +42,15 @@ describe("normalize tip", () => {
     expect(normalize({ items: withTip, total: "10.000" })).toMatchObject({ tip_pct: 10, computed: 10000, ok: true });
   });
 });
+
+describe("normalize amount limit", () => {
+  it("trata como no leído un monto sobre 100.000.000", () => {
+    const n = normalize({
+      items: [{ name: "Pizza", line_total: "8000" }, { name: "Mal leído", line_total: "65000000000000" }, { name: "Vino", qty: "99999", unit_price: "9000" }],
+      total: "65000000000000",
+    });
+    expect(n.items.map((it) => it.name)).toEqual(["Pizza", "Vino"]);
+    expect(n.items[1]).toMatchObject({ qty: 1, line_total: 9000 });
+    expect(n.total).toBeNull();
+  });
+});

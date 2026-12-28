@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { SetStateAction } from "react";
 import { fetchTablePart, subscribeToTable, TABLE_PARTS, type TablePart } from "../api/bills";
 import type { TableData } from "../domain/types";
+import { failureMessage } from "@/shared/errors";
 
 const BATCH_WINDOW_MS = 50;
 
@@ -25,7 +26,7 @@ export const clearTableCache = () => cache.clear();
 export async function prefetchTable(billId: string): Promise<string | null> {
   const results = await Promise.all(TABLE_PARTS.map(async (part) => [part, await fetchTablePart(part, billId)] as const));
   const failed = results.map(([, { error }]) => error).find((error) => error !== null && error !== undefined);
-  if (failed) return failed.message;
+  if (failed) return failureMessage(failed, "No pudimos cargar la salida. Intenta de nuevo.");
   cache.set(billId, Object.fromEntries(results.map(([part, { data }]) => [part, data])) as TableData);
   return null;
 }
@@ -73,7 +74,7 @@ export function useTable(billId: string) {
         const errors = { ...current.errors };
         const patch: Partial<TableData> = {};
         for (const { part, data, error } of latest) {
-          if (error) errors[part] = error.message;
+          if (error) errors[part] = failureMessage(error, "No pudimos actualizar la salida. Intenta de nuevo.");
           else {
             delete errors[part];
             Object.assign(patch, { [part]: data });

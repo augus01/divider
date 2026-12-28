@@ -23,7 +23,7 @@ export function Join({ code: inviteCode }: { code?: string }) {
     const { billId, error } = await joinBill(c, n);
     if (!error) await prefetchTable(billId);
     setBusy(false);
-    if (error) return setError(joinErrorMessage(error.message));
+    if (error) return setError(joinErrorMessage(error));
     go(`/b/${billId}`);
   }
 

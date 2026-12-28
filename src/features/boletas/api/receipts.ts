@@ -1,5 +1,6 @@
 import { supabase } from "@/infrastructure/supabase";
 import type { Item, Receipt } from "@/features/cuenta";
+import { failureMessage } from "@/shared/errors";
 
 type ReceiptDraft = {
   billId: string;
@@ -27,7 +28,7 @@ export async function saveReceipt({ billId, receiptId, items, receipt, confirmed
   if (error?.code === "PT409" && error.message === "receipt claims require confirmation") {
     return { error: error.message, claimedItemIds: JSON.parse(error.details) as string[] };
   }
-  return { error: error?.message ?? null };
+  return { error: error ? failureMessage(error, "No pudimos guardar la boleta. Intenta de nuevo.") : null };
 }
 
 type Photo = { billId: string; uid: string; receiptId?: string; image: Blob };
@@ -36,10 +37,10 @@ type Photo = { billId: string; uid: string; receiptId?: string; image: Blob };
 export async function uploadReceiptPhoto({ billId, uid, receiptId, image }: Photo): Promise<string> {
   const path = `${uid}/${billId}-${Date.now()}.jpg`;
   const upload = await supabase.storage.from("receipts").upload(path, image, { contentType: "image/jpeg", upsert: true });
-  if (upload.error) throw upload.error;
+  if (upload.error) throw new Error(failureMessage(upload.error, "No pudimos subir la foto. Intenta de nuevo."));
   if (!receiptId) {
     const update = await supabase.from("bills").update({ receipt_path: path }).eq("id", billId);
-    if (update.error) throw new Error(update.error.message);
+    if (update.error) throw new Error(failureMessage(update.error, "No pudimos guardar la foto. Intenta de nuevo."));
   }
   return path;
 }

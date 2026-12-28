@@ -5,6 +5,7 @@ import { go } from "@/shared/navigation";
 import { claimItem, closeBill, deleteReceipt, releaseItem, setReceiptPayer, setReceiptTip, splitItem } from "../api/mesa";
 import { claimErrorMessage, closeErrorMessage } from "../domain/errors";
 import { tableView } from "../domain/tableView";
+import { failureMessage } from "@/shared/errors";
 
 type MesaInput = Pick<ReturnType<typeof useTable>, "setData" | "reload"> & { data: TableData; uid: string; receiptId?: string };
 
@@ -39,7 +40,7 @@ export function useMesa({ data, setData, reload, uid, receiptId }: MesaInput) {
     const results = await loadRoundResults(billId);
     if (results.error) {
       setClosing(false);
-      setActionError(`No pudimos consultar las rondas: ${results.error.message}`);
+      setActionError(failureMessage(results.error, "No pudimos consultar las rondas. Intenta de nuevo."));
       return;
     }
     const latest = latestCompletedRound(results.rounds, results.scores, members);
@@ -47,7 +48,7 @@ export function useMesa({ data, setData, reload, uid, receiptId }: MesaInput) {
     const amounts = applyRoundSurcharge(closingAmounts(split, members), payout);
     const { error } = await closeBill(billId, amounts, claimSnapshot);
     setClosing(false);
-    if (error) setActionError(closeErrorMessage(error.message));
+    if (error) setActionError(closeErrorMessage(error));
     else setConfirming(null);
     void reload();
   }
@@ -73,7 +74,7 @@ export function useMesa({ data, setData, reload, uid, receiptId }: MesaInput) {
         ...d,
         claims: previous ? [...otherClaims(d.claims), previous] : otherClaims(d.claims),
       });
-      setActionError(claimErrorMessage(res.error.message));
+      setActionError(claimErrorMessage(res.error));
       await reload();
     }
     setClaimPending(false);
@@ -86,7 +87,7 @@ export function useMesa({ data, setData, reload, uid, receiptId }: MesaInput) {
     setSplitError(null);
     const { error } = await splitItem(draft.itemId, draft.users);
     if (error) {
-      setSplitError(`No pudimos guardar la división: ${error.message}`);
+      setSplitError(failureMessage(error, "No pudimos guardar la división. Intenta de nuevo."));
     } else {
       await reload();
       setDraft(null);
@@ -98,7 +99,7 @@ export function useMesa({ data, setData, reload, uid, receiptId }: MesaInput) {
     if (closed || busy) return;
     setClaimPending(true); setActionError(null);
     const { error } = await deleteReceipt(receipt.id);
-    if (error) setActionError(`No pudimos quitar la boleta: ${error.message}`);
+    if (error) setActionError(failureMessage(error, "No pudimos quitar la boleta. Intenta de nuevo."));
     else {
       setConfirming(null);
       if (detail) go(`/b/${billId}`);
@@ -111,7 +112,7 @@ export function useMesa({ data, setData, reload, uid, receiptId }: MesaInput) {
     if (closed || busy) return;
     setClaimPending(true); setActionError(null);
     const { error } = await setReceiptPayer(receipt.id, userId);
-    if (error) setActionError(`No pudimos guardar quién pagó: ${error.message}`);
+    if (error) setActionError(failureMessage(error, "No pudimos guardar quién pagó. Intenta de nuevo."));
     await reload();
     setClaimPending(false);
   }
@@ -120,7 +121,7 @@ export function useMesa({ data, setData, reload, uid, receiptId }: MesaInput) {
     if (closed || busy) return;
     setClaimPending(true); setActionError(null);
     const { error } = await setReceiptTip(receipt.id, pct);
-    if (error) setActionError(`No pudimos guardar la propina: ${error.message}`);
+    if (error) setActionError(failureMessage(error, "No pudimos guardar la propina. Intenta de nuevo."));
     await reload();
     setClaimPending(false);
   }

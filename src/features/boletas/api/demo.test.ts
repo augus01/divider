@@ -34,7 +34,7 @@ it("carga cada boleta en orden, cuadrada y de hasta $20.000, y vuelve a la prime
 
 it("si falla la carga, el reintento usa la misma boleta", async () => {
   rpc.mockResolvedValueOnce({ error: { message: "sin red" } });
-  await expect(loadDemoReceipt("mesa")).rejects.toThrow("sin red");
+  await expect(loadDemoReceipt("mesa")).rejects.toThrow("No pudimos guardar la boleta");
   await loadDemoReceipt("mesa");
   expect(sent().map((a) => a.p_receipt.merchant)).toEqual(["Café La Esquina", "Café La Esquina"]);
 });
