@@ -1125,6 +1125,7 @@ async function pickGame(page: Page, game: string) {
 async function pickRecargo(page: Page, pct: number) {
   await page.getByRole("button", { name: /^Recargo/ }).click();
   const sheet = page.getByRole("dialog", { name: "Recargo al último" });
+  await sheet.getByRole("radio", { name: /^Con recargo/ }).check({ force: true });
   await sheet.getByRole("button", { name: `${pct}%`, exact: true }).click();
   await sheet.getByRole("button", { name: "Listo", exact: true }).click();
   await expect(page.getByRole("button", { name: `Recargo ${pct}% al último` })).toBeVisible();

@@ -101,12 +101,15 @@ test("the game is chosen from a cover flow by swiping, tapping a cover or using 
 
   await page.getByRole("button", { name: "Recargo Sin recargo" }).click();
   const recargo = page.getByRole("dialog", { name: "Recargo al último" });
+  await recargo.getByRole("radio", { name: /^Con recargo/ }).check({ force: true });
+  await expect(recargo).toContainText("El último paga un % extra sobre lo suyo");
   await recargo.getByRole("button", { name: "15%", exact: true }).click();
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({ path: testInfo.outputPath("recargo.png") });
   await recargo.getByRole("button", { name: "Cerrar", exact: true }).click();
   await expect(page.getByRole("button", { name: "Recargo 15% al último" })).toBeVisible();
   await page.getByRole("button", { name: "Recargo 15% al último" }).click();
-  await recargo.getByRole("button", { name: "Sin recargo", exact: true }).click();
+  await recargo.getByRole("radio", { name: /^Sin recargo/ }).check({ force: true });
   await recargo.getByRole("button", { name: "Listo", exact: true }).click();
   await expect(page.getByRole("button", { name: "Recargo Sin recargo" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Iniciar Puntería" })).toBeEnabled();

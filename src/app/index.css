@@ -599,9 +599,6 @@ button.cam-shutter { appearance: none; background: none; padding: 0; }
 .lobby-recargo .v { margin-left: auto; color: var(--indigo-ink); }
 .lobby-recargo:disabled { cursor: default; }
 .lobby-recargo:disabled .v { color: var(--muted); font-weight: 400; }
-.recargo-options { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-.recargo-options .pct { height: 44px; }
-.recargo-options .pct:first-child { grid-column: 1 / -1; }
 .countdown { position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; text-align: center; --bg: var(--tint); --fg: var(--tint-ink); background: var(--bg); color: var(--fg); }
 .countdown .eyebrow { color: inherit; }
 .countdown-num { font-family: var(--font-display); font-size: 88px; font-weight: 800; line-height: 1; }
