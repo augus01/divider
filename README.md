@@ -15,6 +15,10 @@ Construido en el Supabase Builder Day Santiago (90 min, desde cero).
 ## Stack
 Vite · React · TypeScript · supabase-js · Supabase (Postgres, Auth anónimo, Storage, Edge Functions, Realtime) · Vercel
 
+## Estructura
+
+El código se organiza por dominio en `src/features/`. Las reglas están en [`AGENTS.md`](AGENTS.md) y sus motivos, en [`docs/architecture/decisions/`](docs/architecture/decisions/README.md).
+
 ## Desarrollo
 
 Requisitos: Node.js 24 y npm. Para Supabase local y Playwright, necesitas Docker en ejecución.
@@ -28,9 +32,8 @@ npm run dev
 ## Verificaciones
 
 ```bash
-npm run lint
+npm run check                # lint, tipos, capas y pruebas; también corre antes de cada push
 npm run build                # comprueba tipos y genera dist/
-npm test
 npx playwright install chromium
 npx supabase start -x edge-runtime,studio,pgadmin-schema-diff,imgproxy,mailpit,logflare,vector,supavisor
 npm run test:e2e

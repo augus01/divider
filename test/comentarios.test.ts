@@ -8,7 +8,7 @@ it("ningún comentario justifica un atajo ni deja trabajo pendiente", () => {
   expect(files.length).toBeGreaterThan(0);
   const found = files.flatMap((file) =>
     readFileSync(file, "utf8").split("\n").flatMap((line, i) => (SHORTCUT.test(line) ? [`${file}:${i + 1} ${line.trim()}`] : [])));
-  expect(found, "Corrige la causa o abre un issue, y quita el comentario (ADR 07).").toEqual([]);
+  expect(found, "Corrige la causa o abre un issue, y quita el comentario (ADR 04).").toEqual([]);
 });
 
 it("distingue la marca TODO de la palabra «todo»", () => {
