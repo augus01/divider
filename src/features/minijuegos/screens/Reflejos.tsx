@@ -98,8 +98,8 @@ function Game({ billId, uid, name, joinedAt, members, isHost }: {
 
   if (!round) {
     return (
-      <NoGame billId={billId} title="Sin ronda activa" action={{ label: "Ir a minijuegos", view: isHost ? "ronda" : "minijuegos" }}
-        text={isHost ? "Elige un minijuego y presiona Iniciar juego para que entre todo el grupo." : "Espera a que el anfitrión inicie una ronda."} />
+      <NoGame billId={billId} title="Sin ronda activa" action={{ label: "Ir a la sala de juegos", view: "ronda" }}
+        text={isHost ? "Elige un juego en la sala y parte cuando todos estén listos." : "Entra a la sala, marca que estás listo y espera a que el anfitrión inicie."} />
     );
   }
   if (!existing && !wasMemberAtRound(joinedAt, round)) {

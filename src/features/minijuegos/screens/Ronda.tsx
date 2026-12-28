@@ -1,15 +1,15 @@
-import { useState } from "react";
-import { TableShell, useTable } from "@/features/cuenta";
-import { GAMES, wasMemberAtRound, type CastigoKind, type GameKind } from "../domain/games";
-import { markRoundSeen, useFollowHost, useRound } from "../hooks/useRound";
+import { useEffect, useRef, useState } from "react";
+import { TableShell, useTable, type Member } from "@/features/cuenta";
+import { GAMES, wasMemberAtRound, type GameRound } from "../domain/games";
+import { lobbyStatus } from "../domain/lobby";
+import { markRoundSeen, useRound } from "../hooks/useRound";
+import { Countdown } from "../components/Countdown";
+import { GameConfig } from "../components/GameConfig";
+import { LobbyPlayers } from "../components/LobbyPlayers";
 import { go } from "@/shared/navigation";
 import { LoadError } from "@/components/LoadError";
 import { LogoLoader } from "@/components/LogoLoader";
-
-const OPTIONS: { kind: CastigoKind; t: string; d: string }[] = [
-  { kind: "none", t: "Sin recargo", d: "Solo el ranking" },
-  { kind: "recargo", t: "Con recargo", d: "El último paga un % extra sobre lo suyo y los demás se lo reparten como descuento. El total no cambia" },
-];
+import { ModalSheet } from "@/components/ModalSheet";
 
 export function Ronda({ billId, uid }: { billId: string; uid: string }) {
   const { data, error, reload } = useTable(billId);
@@ -18,120 +18,130 @@ export function Ronda({ billId, uid }: { billId: string; uid: string }) {
   if (!data || !me) return <LogoLoader label="Cargando…" />;
   return (
     <TableShell data={data} uid={uid} tab="juegos">
-      <RondaView billId={billId} uid={uid} name={me.name} joinedAt={me.joined_at} memberNames={data.members.map((m) => [m.user_id, m.name] as const)} isHost={data.bill.host_id === uid} />
+      <Lobby billId={billId} uid={uid} me={me} members={data.members} hostId={data.bill.host_id} />
     </TableShell>
   );
 }
 
-function RondaView({ billId, uid, name, joinedAt, memberNames, isHost }: {
-  billId: string; uid: string; name: string; joinedAt?: string; memberNames: (readonly [string, string])[]; isHost: boolean;
-}) {
-  const r = useRound(billId, uid, name);
+function Lobby({ billId, uid, me, members, hostId }: { billId: string; uid: string; me: Member; members: Member[]; hostId: string }) {
+  const r = useRound(billId, uid, me.name);
+  const isHost = hostId === uid;
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState<string | null>(null);
+  const [configTrigger, setConfigTrigger] = useState<HTMLButtonElement | null>(null);
+  const [launching, setLaunching] = useState<GameRound | null>(null);
 
-  const ranked = GAMES[r.game].ranked;
-  useFollowHost(r, billId, go, { joinedAt });
+  // El anfitrión está listo con solo tener la sala abierta.
+  const { setReady } = r;
+  useEffect(() => { if (isHost) setReady(true); }, [isHost, setReady]);
 
-  const inPlayers = r.players.filter((p) => p.in || p.uid === uid);
-  const missing = memberNames.filter(([u]) => !r.players.some((p) => p.uid === u && p.in) && u !== uid).map(([, n]) => n);
-  const hasPendingLatest = Boolean(r.latestRound && wasMemberAtRound(joinedAt, r.latestRound) && !r.myScore(r.latestRound.id));
+  // Una ronda que parte con la sala abierta lanza la cuenta regresiva en todos los teléfonos.
+  const knownRoundId = useRef<string | null | undefined>(undefined);
+  const latest = r.latestRound;
+  useEffect(() => {
+    if (r.loading) return;
+    const id = latest?.id ?? null;
+    if (knownRoundId.current === undefined) { knownRoundId.current = id; return; }
+    if (id === knownRoundId.current) return;
+    knownRoundId.current = id;
+    if (latest && wasMemberAtRound(me.joined_at, latest)) {
+      setConfigTrigger(null);
+      setLaunching(latest);
+    }
+  }, [r.loading, latest, me.joined_at]);
+
+  if (r.loading) return <LogoLoader label="Cargando sala…" />;
+
+  const game = GAMES[r.game];
+  const stakes = game.ranked && r.castigo.kind === "recargo" ? `Recargo ${r.castigo.pct}% al último` : "Sin recargo";
+  const lobby = lobbyStatus(members, r.players, hostId, r.readyKey);
+  const hostName = members.find((m) => m.user_id === hostId)?.name ?? "el anfitrión";
+  const pending = latest && !launching && wasMemberAtRound(me.joined_at, latest) && !r.myScore(latest.id) ? latest : null;
+  const enter = (round: GameRound) => { markRoundSeen(billId, round.id); go(`/b/${billId}/reflejos`); };
 
   async function handleStart() {
-    if (starting) return;
+    if (starting || !lobby.allReady) return;
     setStarting(true);
     setStartError(null);
     const { round, error } = await r.start();
     setStarting(false);
-    if (error || !round) {
-      setStartError(error ?? "No se pudo iniciar el juego.");
-      return;
-    }
-    go(`/b/${billId}/reflejos`);
+    if (error || !round) setStartError(error ?? "No se pudo iniciar el juego.");
   }
 
   return (
     <main className="app">
       <div style={{ marginTop: 4 }}>
         <div className="topbar" style={{ minHeight: 36, marginBottom: 8 }}>
-          <p className="eyebrow row" style={{ gap: 8, color: "var(--menta-ink)" }}>
-            <span className="dot" style={{ width: 8, height: 8, background: "var(--menta)" }} />Minijuegos
-          </p>
+          <span className="pill pill-indigo">Sala de espera</span>
           {r.rounds.length > 0 && (
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => go(`/b/${billId}/ranking`)}>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => go(`/b/${billId}/${isHost ? "ranking" : "minijuegos"}`)}>
               Ranking ({r.rounds.length})
             </button>
           )}
         </div>
-        <h1 className="h-screen">¿Una ronda?</h1>
-        <p className="lede" style={{ marginTop: 10, fontSize: 15 }}>Es opcional, con ranking en vivo.</p>
+        <h1 className="h-screen">Lobby de la mesa</h1>
+        <p className="lede" style={{ marginTop: 10, fontSize: 15 }}>El juego parte cuando todos confirman que están listos.</p>
       </div>
 
-      <fieldset style={{ border: 0, padding: 0, margin: "8px 0 0", display: "flex", flexDirection: "column", gap: 8 }}>
-        <legend className="eyebrow" style={{ marginBottom: 12, padding: 0 }}>Juego{!isHost && " · lo elige el anfitrión"}</legend>
-        {(Object.keys(GAMES) as GameKind[]).map((g) => {
-          const on = r.game === g;
-          return (
-            <div key={g} className={`option${on ? " on" : ""}`}>
-              <label className="head" style={{ cursor: isHost ? "pointer" : "default" }}>
-                <input type="radio" name="juego" className="sr-only" checked={on} disabled={!isHost} onChange={() => r.setCastigo({ game: g })} />
-                <span className="radio" aria-hidden="true" />
-                <span><span className="t" style={{ display: "block" }}>{GAMES[g].t}</span><span className="d" style={{ display: "block" }}>{GAMES[g].d}</span></span>
-              </label>
-            </div>
-          );
-        })}
-      </fieldset>
+      <section className="panel lobby-banner" aria-label="Juego elegido">
+        <div className="lobby-banner-top">
+          <div>
+            <p className="eyebrow">Juego elegido{!isHost && " · lo elige el anfitrión"}</p>
+            <h2>{game.t}</h2>
+            <p className="lobby-banner-desc">{game.d}</p>
+          </div>
+          {isHost && <button type="button" className="lobby-change" onClick={(e) => setConfigTrigger(e.currentTarget)}>Cambiar</button>}
+        </div>
+        <div className="lobby-banner-meta">
+          <span className="pill lobby-stakes">{stakes}</span>
+          <span className={lobby.allReady ? "all-ready" : undefined} aria-live="polite">
+            {lobby.allReady ? "Todos listos" : `${lobby.readyCount} de ${lobby.total} listos`}
+          </span>
+        </div>
+        <div className="lobby-progress" role="progressbar" aria-label="Integrantes listos" aria-valuemin={0} aria-valuemax={lobby.total} aria-valuenow={lobby.readyCount}>
+          <div style={{ width: `${lobby.total ? Math.round((lobby.readyCount / lobby.total) * 100) : 0}%` }} />
+        </div>
+      </section>
 
-      {ranked && (
-        <fieldset style={{ border: 0, padding: 0, margin: "8px 0 0", display: "flex", flexDirection: "column", gap: 8 }}>
-          <legend className="eyebrow" style={{ marginBottom: 12, padding: 0 }}>Recargo opcional</legend>
-          {OPTIONS.map((o) => {
-            const on = r.castigo.kind === o.kind;
-            return (
-              <div key={o.kind} className={`option${on ? " on" : ""}`}>
-                <label className="head" style={{ cursor: isHost ? "pointer" : "default" }}>
-                  <input type="radio" name="castigo" className="sr-only" checked={on} disabled={!isHost}
-                    onChange={() => r.setCastigo({ kind: o.kind })} />
-                  <span className="radio" aria-hidden="true" />
-                  <span><span className="t" style={{ display: "block" }}>{o.t}</span><span className="d" style={{ display: "block" }}>{o.d}</span></span>
-                </label>
-                {on && o.kind === "recargo" && (
-                  <div className="row" style={{ gap: 8 }} role="group" aria-label="Porcentaje del recargo">
-                    {[5, 10, 15, 20].map((p) => (
-                      <button key={p} type="button" disabled={!isHost} className={`pct num${r.castigo.pct === p ? " on" : ""}`} aria-pressed={r.castigo.pct === p}
-                        onClick={() => { r.setCastigo({ kind: "recargo", pct: p }); }}>{p}%</button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </fieldset>
-      )}
+      <LobbyPlayers rows={lobby.rows} readyCount={lobby.readyCount} uid={uid} />
 
       {(startError || r.error) && <div className="error" role="alert">{startError ?? r.error}</div>}
 
-      <p className="eyebrow" style={{ marginTop: "auto" }}>
-        {inPlayers.length} de {memberNames.length} {memberNames.length === 1 ? "persona lista" : "personas listas"}
-        {missing.length > 0 && ` · Falta ${missing.join(", ")}`}
-      </p>
-      <div className="row" style={{ gap: 12 }}>
-        <button className="btn btn-ghost" style={{ width: 112 }} onClick={() => { r.setIn(false); go(`/b/${billId}`); }}>Paso</button>
+      <div className="stack" style={{ marginTop: "auto", gap: 8 }}>
         {isHost ? (
-          <button className="btn btn-primary" style={{ flex: 1 }} disabled={starting} onClick={() => { void handleStart(); }}>
-            {starting ? <><span className="spinner" style={{ width: 16, height: 16, borderWidth: 2 }} /> Iniciando…</> : "Iniciar juego"}
-          </button>
-        ) : hasPendingLatest && r.latestRound ? (
-          <button className="btn btn-primary" style={{ flex: 1 }} onClick={() => { if (r.latestRound) markRoundSeen(billId, r.latestRound.id); go(`/b/${billId}/reflejos`); }}>
-            Entrar a {GAMES[r.latestRound.game].t}
-          </button>
+          <>
+            <button className="btn btn-primary btn-block" disabled={!lobby.allReady || starting || !!launching} onClick={() => { void handleStart(); }}>
+              {starting ? <><span className="spinner" style={{ width: 16, height: 16, borderWidth: 2 }} /> Iniciando…</>
+                : lobby.allReady ? `Iniciar ${game.t}`
+                : `Esperando a ${lobby.waiting.join(", ")} (${lobby.readyCount}/${lobby.total})`}
+            </button>
+            <button type="button" className="btn btn-ghost btn-md btn-block" onClick={(e) => setConfigTrigger(e.currentTarget)}>Cambiar juego o recargo</button>
+          </>
         ) : (
-          <button className="btn btn-primary" style={{ flex: 1 }} disabled>
-            <span className="spinner" style={{ width: 16, height: 16, borderWidth: 2 }} /> Esperando al anfitrión
-          </button>
+          <>
+            <button className={`btn btn-block ${r.ready ? "btn-ink" : "btn-primary"}`} aria-pressed={r.ready} onClick={() => r.setReady(!r.ready)}>
+              {r.ready ? "Listo · Toca para cancelar" : "Estoy listo"}
+            </button>
+            <p className="muted" style={{ textAlign: "center", fontSize: 13 }}>
+              {lobby.allReady ? `Todos listos. Esperando a que ${hostName} inicie el juego.` : `Cuando todos marquen listo, ${hostName} podrá iniciar la partida.`}
+            </p>
+          </>
+        )}
+        {pending && (
+          <button className="btn btn-ghost btn-md btn-block" onClick={() => enter(pending)}>Entrar a la ronda de {GAMES[pending.game].t} en curso</button>
         )}
       </div>
+
+      {configTrigger && (
+        <ModalSheet labelledBy="config-title" trigger={configTrigger} onDismiss={() => setConfigTrigger(null)}>
+          <div className="sheet lobby-sheet">
+            <h2 id="config-title" style={{ fontSize: 20 }}>Juego y recargo</h2>
+            <GameConfig config={r.castigo} onChange={r.setCastigo} />
+            <button type="button" className="btn btn-primary btn-block" data-sheet-focus onClick={() => setConfigTrigger(null)}>Listo</button>
+          </div>
+        </ModalSheet>
+      )}
+      {launching && <Countdown title={`Todos listos · ${GAMES[launching.game].t}`} onDone={() => enter(launching)} />}
     </main>
   );
 }

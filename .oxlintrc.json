@@ -124,14 +124,6 @@
     },
     {
       "files": [
-        "src/features/minijuegos/screens/Ronda.tsx"
-      ],
-      "rules": {
-        "jsx-a11y/label-has-associated-control": "off"
-      }
-    },
-    {
-      "files": [
         "src/features/minijuegos/screens/Reflejos.tsx"
       ],
       "rules": {
