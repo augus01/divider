@@ -535,7 +535,10 @@ test("closes with the latest completed surcharge and ignores scores submitted af
     await hostRpc("submit_game_score", { p_round_id: second.id, p_score_ms: 400 });
 
     const payout = guest.getByRole("region", { name: "Resultado del recargo" });
-    await guest.reload();
+    // Pablo no jugó la segunda ronda: la app lo lleva a jugarla una vez y después lo deja mirar el ranking.
+    await guest.goto(ranking);
+    await expect(guest.locator(".game")).toBeVisible();
+    await guest.goto(ranking);
     await expect(payout).toContainText("+$200");
     const before = await payout.innerText();
     await page.goto(mesa);
@@ -997,13 +1000,9 @@ test("creates games, plays multiplayer rounds and persists leaderboards", async 
     await expect(lastPlace).toContainText("Tú");
     await expect(guest.getByRole("button", { name: /Iniciar juego|Elegir juego|Otra ronda/ })).toHaveCount(0);
 
-    // La vista de resultados se actualiza sin llevar al invitado a jugar.
+    // Quien mira los resultados cuando parte otra ronda entra a jugarla.
     await page.getByRole("button", { name: "Otra ronda" }).click();
-    await expect(guest.getByRole("tab", { name: "Tabla general (3)" })).toBeVisible();
-    await guest.getByRole("tab", { name: "Tabla general (3)" }).click();
-    await guest.getByRole("button", { name: /Ronda 3 · Latido grupal/ }).click();
-    await expect(guest.getByRole("tab", { name: "Ronda 3" })).toBeVisible();
-    await expect(guest.getByRole("button", { name: /^Jugar/ })).toHaveCount(0);
+    await expect(guest.locator(".game")).toBeVisible({ timeout: 10_000 });
 
     const lateGuestContext = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
     try {
@@ -1035,6 +1034,105 @@ async function joinAs(page: Page, baseURL: string | undefined, code: string | nu
   await page.getByLabel("Tu nombre").fill(name);
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
 }
+
+test("a round only takes scores from who was at the table when it started, and everyone connected counts as ready", async ({ page, browser, baseURL }) => {
+  await createBill(page);
+  await page.getByRole("link", { name: "Anotar a mano" }).click();
+  await page.getByLabel("Nombre de la salida").fill("Ronda justa");
+  await fillItem(page, "Pizza", "6000");
+  await page.getByRole("button", { name: "Agregar un ítem que falta" }).click();
+  await fillItem(page, "Jugo", "2000");
+  await page.getByRole("button", { name: "Agregar un ítem que falta" }).click();
+  await fillItem(page, "Postre", "2000");
+  await page.getByLabel("Total impreso en la boleta").fill("10000");
+  await page.getByRole("button", { name: "Todo bien, crear la salida" }).click();
+  const code = await page.locator(".qr-code").textContent();
+  await page.getByRole("button", { name: "Ir a la cuenta" }).click();
+  await expect(page.getByRole("heading", { name: "Elige tus gastos" })).toBeVisible();
+  const mesa = page.url();
+  const billId = mesa.split("/").at(-1);
+
+  async function apiAs(p: Page) {
+    const [req] = await Promise.all([
+      p.waitForRequest((r) => r.url().includes("/rest/v1/game_scores")),
+      p.goto(`${mesa}/minijuegos`),
+    ]);
+    const { authorization, apikey } = await req.allHeaders();
+    const headers = { authorization, apikey };
+    return {
+      rpc: (name: string, data: object) => p.request.post(new URL(`/rest/v1/rpc/${name}`, req.url()).href, { data, headers }),
+      get: async (path: string) => (await p.request.get(new URL(`/rest/v1/${path}`, req.url()).href, { headers })).json(),
+    };
+  }
+
+  const contexts = await Promise.all([1, 2, 3].map(() => browser.newContext()));
+  try {
+    const [pablo, iris, vale] = await Promise.all(contexts.map((c) => c.newPage()));
+    await joinAs(pablo, baseURL, code, "Pablo");
+    await joinAs(iris, baseURL, code, "Iris");
+    await openReceipt(page);
+    await openReceipt(pablo);
+    await openReceipt(iris);
+    await item(page, "Pizza").getByRole("button", { name: "Es mío" }).click();
+    await item(pablo, "Jugo").getByRole("button", { name: "Es mío" }).click();
+    await item(iris, "Postre").getByRole("button", { name: "Es mío" }).click();
+
+    // Pablo mira Juegos e Iris la cuenta: los dos están conectados y cuentan como listos.
+    await openTab(pablo, "Juegos");
+    await expect(pablo.getByText("Todavía no han jugado ninguna ronda en esta salida.")).toBeVisible();
+    await openTab(page, "Juegos");
+    await expect(page.getByText("3 de 3 personas listas")).toBeVisible({ timeout: 10_000 });
+
+    await page.getByText("Reflejos", { exact: true }).click();
+    await page.getByText("Con recargo", { exact: true }).click();
+    await page.getByRole("button", { name: "Iniciar juego" }).click();
+    await expect(page.locator(".game")).toBeVisible();
+    await expect(pablo.locator(".game")).toBeVisible({ timeout: 10_000 });
+    await expect(iris.locator(".game")).toBeVisible({ timeout: 10_000 });
+
+    // Quien vuelve a Juegos sin haber jugado sigue teniendo cómo entrar.
+    await pablo.goto(`${mesa}/minijuegos`);
+    await pablo.getByRole("button", { name: "Jugar Reflejos" }).click();
+    await expect(pablo.locator(".game")).toBeVisible();
+
+    const [host, pabloApi, irisApi] = await Promise.all([apiAs(page), apiAs(pablo), apiAs(iris)]);
+    const [first] = await host.get(`game_rounds?select=id&bill_id=eq.${billId}`);
+    expect((await host.rpc("submit_game_score", { p_round_id: first.id, p_score_ms: 200 })).ok()).toBe(true);
+    expect((await pabloApi.rpc("submit_game_score", { p_round_id: first.id, p_score_ms: 300 })).ok()).toBe(true);
+    expect((await irisApi.rpc("submit_game_score", { p_round_id: first.id, p_score_ms: 400 })).ok()).toBe(true);
+
+    const payout = pablo.getByRole("region", { name: "Resultado del recargo" });
+    await pablo.reload();
+    await expect(payout).toContainText("Iris");
+    const before = await payout.innerText();
+
+    // Vale llega con la ronda terminada: no la puede jugar ni por la pantalla ni pidiéndoselo al servidor.
+    await joinAs(vale, baseURL, code, "Vale");
+    await expect(vale.getByRole("heading", { name: "Elige tus gastos" })).toBeVisible();
+    await vale.goto(`${mesa}/reflejos`);
+    await expect(vale.getByRole("heading", { name: "Esta ronda ya partió" })).toBeVisible();
+    await expect(vale.locator(".game")).toHaveCount(0);
+    const valeApi = await apiAs(vale);
+    await expect(vale.getByRole("button", { name: /^Jugar/ })).toHaveCount(0);
+    const late = await valeApi.rpc("submit_game_score", { p_round_id: first.id, p_score_ms: 2900 });
+    expect(late.ok()).toBe(false);
+    expect(await late.text()).toContain("joined after round");
+    expect(await host.get(`game_scores?select=user_id&round_id=eq.${first.id}`)).toHaveLength(3);
+    await pablo.reload();
+    await expect.poll(() => payout.innerText()).toBe(before);
+
+    // La ronda siguiente sí cuenta a Vale, y la anterior ya no recibe puntajes de nadie.
+    const second = await (await host.rpc("create_game_round", { p_bill_id: billId, p_game: "reflejos", p_castigo_kind: "recargo", p_castigo_pct: 10 })).json();
+    await expect(vale.locator(".game")).toBeVisible({ timeout: 10_000 });
+    expect((await valeApi.rpc("submit_game_score", { p_round_id: second.id, p_score_ms: 250 })).ok()).toBe(true);
+    const stale = await valeApi.rpc("submit_game_score", { p_round_id: first.id, p_score_ms: 2900 });
+    expect(await stale.text()).toContain("joined after round");
+    const repeat = await (await irisApi.rpc("submit_game_score", { p_round_id: first.id, p_score_ms: 150 })).json();
+    expect(repeat.score_ms).toBe(400);
+  } finally {
+    await Promise.all(contexts.map((c) => c.close()));
+  }
+});
 
 function yourPart(page: Page) {
   return page.getByRole("region", { name: "Tu parte", exact: true, includeHidden: true });

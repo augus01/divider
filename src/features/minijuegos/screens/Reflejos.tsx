@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useTable, type Member } from "@/features/cuenta";
-import { computeLeaderboard, GAMES, plausible, type GameKind } from "../domain/games";
+import { computeLeaderboard, GAMES, plausible, wasMemberAtRound, type GameKind } from "../domain/games";
 import { markRoundSeen, useRound } from "../hooks/useRound";
 import { go } from "@/shared/navigation";
 import { Brand, Mark } from "@/components/Logo";
@@ -17,11 +17,27 @@ export function Reflejos({ billId, uid }: { billId: string; uid: string }) {
   const me = data?.members.find((m) => m.user_id === uid);
   if (!data && error) return <LoadError what="la salida" onRetry={() => void reload()} />;
   if (!data || !me) return <LogoLoader label="Cargando…" />;
-  return <Game billId={billId} uid={uid} name={me.name} members={data.members} isHost={data.bill.host_id === uid} />;
+  return <Game billId={billId} uid={uid} name={me.name} joinedAt={me.joined_at} members={data.members} isHost={data.bill.host_id === uid} />;
 }
 
-function Game({ billId, uid, name, members, isHost }: {
-  billId: string; uid: string; name: string; members: Member[]; isHost: boolean;
+function NoGame({ billId, title, text, action }: { billId: string; title: string; text: string; action: { label: string; view: string } }) {
+  return (
+    <main className="app">
+      <header className="topbar"><Brand /></header>
+      <div style={{ marginTop: 12 }}>
+        <h1 className="h-screen">{title}</h1>
+        <p className="lede" style={{ marginTop: 10 }}>{text}</p>
+      </div>
+      <div className="stack" style={{ marginTop: "auto" }}>
+        <button className="btn btn-primary btn-block" onClick={() => go(`/b/${billId}/${action.view}`)}>{action.label}</button>
+        <button className="btn btn-ghost btn-block" onClick={() => go(`/b/${billId}`)}>Volver a la cuenta</button>
+      </div>
+    </main>
+  );
+}
+
+function Game({ billId, uid, name, joinedAt, members, isHost }: {
+  billId: string; uid: string; name: string; joinedAt?: string; members: Member[]; isHost: boolean;
 }) {
   const r = useRound(billId, uid, name);
   const round = r.latestRound;
@@ -82,19 +98,14 @@ function Game({ billId, uid, name, members, isHost }: {
 
   if (!round) {
     return (
-      <main className="app">
-        <header className="topbar"><Brand /></header>
-        <div style={{ marginTop: 12 }}>
-          <h1 className="h-screen">Sin ronda activa</h1>
-          <p className="lede" style={{ marginTop: 10 }}>
-            {isHost ? "Elige un minijuego y presiona Iniciar juego para que entre todo el grupo." : "Espera a que el anfitrión inicie una ronda."}
-          </p>
-        </div>
-        <div className="stack" style={{ marginTop: "auto" }}>
-          <button className="btn btn-primary btn-block" onClick={() => go(`/b/${billId}/ronda`)}>Ir a minijuegos</button>
-          <button className="btn btn-ghost btn-block" onClick={() => go(`/b/${billId}`)}>Volver a la cuenta</button>
-        </div>
-      </main>
+      <NoGame billId={billId} title="Sin ronda activa" action={{ label: "Ir a minijuegos", view: isHost ? "ronda" : "minijuegos" }}
+        text={isHost ? "Elige un minijuego y presiona Iniciar juego para que entre todo el grupo." : "Espera a que el anfitrión inicie una ronda."} />
+    );
+  }
+  if (!existing && !wasMemberAtRound(joinedAt, round)) {
+    return (
+      <NoGame billId={billId} title="Esta ronda ya partió" action={{ label: "Ver ranking", view: isHost ? "ranking" : "minijuegos" }}
+        text="Empezó antes de que entraras a la salida. Puedes jugar la próxima." />
     );
   }
 

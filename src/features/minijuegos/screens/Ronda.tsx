@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { TableShell, useTable } from "@/features/cuenta";
 import { GAMES, wasMemberAtRound, type CastigoKind, type GameKind } from "../domain/games";
 import { markRoundSeen, useFollowHost, useRound } from "../hooks/useRound";
@@ -29,10 +29,6 @@ function RondaView({ billId, uid, name, joinedAt, memberNames, isHost }: {
   const r = useRound(billId, uid, name);
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState<string | null>(null);
-
-  useEffect(() => {
-    r.setIn(true);
-  }, [r.setIn]);
 
   const ranked = GAMES[r.game].ranked;
   useFollowHost(r, billId, go, { joinedAt });

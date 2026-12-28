@@ -44,7 +44,7 @@ function View({ billId, uid, isHost, resultsOnly, name, joinedAt, members, parts
   const [restarting, setRestarting] = useState(false);
   const [restartError, setRestartError] = useState<string | null>(null);
 
-  useFollowHost(r, billId, go, { enabled: !resultsOnly, joinedAt });
+  useFollowHost(r, billId, go, { enabled: !closedAt, joinedAt });
 
   const canLaunch = isHost && !resultsOnly;
   const label = (u: string, n: string) => (u === uid ? "Tú" : n);
@@ -171,7 +171,7 @@ function View({ billId, uid, isHost, resultsOnly, name, joinedAt, members, parts
 
       {tab === "round" ? (
         <>
-          {!resultsOnly && !myRoundScore && isLatest && wasMemberAtRound(joinedAt, activeRound) && (
+          {!closedAt && !myRoundScore && isLatest && wasMemberAtRound(joinedAt, activeRound) && (
             <button
               className="btn btn-primary btn-block"
               onClick={() => { markRoundSeen(billId, activeRound.id); go(`/b/${billId}/reflejos`); }}
