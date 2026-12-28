@@ -102,6 +102,18 @@ describe("computeLeaderboard", () => {
     expect(next.pending.map((p) => p.uid)).toContain("u3");
   });
 
+  it("ignores a score from someone who joined after the round was created", () => {
+    const lateMember = { ...members[2], joined_at: "2026-12-19T20:03:00Z" };
+    const table = [members[0], members[1], lateMember];
+    const r = round({ castigo_kind: "recargo", castigo_pct: 10 });
+    const scores = [score("r1", "u1", 210), score("r1", "u2", 300), score("r1", "u3", 2700, "2026-12-19T20:04:00Z")];
+    const board = computeLeaderboard(r, scores, table);
+    expect(board.done.map((p) => p.uid)).toEqual(["u1", "u2"]);
+    expect(board.pending).toEqual([]);
+    expect(board.tiedLast.map((p) => p.uid)).toEqual(["u2"]);
+    expect(computeRoundSurcharge(board, r, { u1: 8000, u2: 2000, u3: 5000 })?.losers.map((p) => p.uid)).toEqual(["u2"]);
+  });
+
   it("computes surcharge and discount split for ranked recargo round", () => {
     const r = round({ castigo_kind: "recargo", castigo_pct: 10 });
     const scores = [

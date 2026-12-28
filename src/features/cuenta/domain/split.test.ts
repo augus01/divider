@@ -20,7 +20,7 @@ describe("computeSplit", () => {
       { userId: "b", amount: 2667, fraction: 1 / 3 },
       { userId: "c", amount: 2666, fraction: 1 / 3 },
     ]);
-    expect(s.owed).toEqual({ a: 2667, b: 2667, c: 2666 });
+    expect(Object.values(s.owed).sort()).toEqual([2666, 2667, 2667]);
     expect(s.assigned).toBe(8000);
     expect(computeSplit(items, [...claims].reverse(), members, [receipt(8000)])).toEqual(s);
   });
@@ -35,7 +35,7 @@ describe("computeSplit", () => {
 
     expect(Object.keys(s.byItem)).toEqual(["z", "x"]);
     expect(s).toEqual({
-      owed: { b: 3, a: 2 },
+      owed: { b: 4, a: 1 },
       tips: { b: 0, a: 0 },
       lines: {
         b: [{ name: "z", fraction: 1 / 4 }, { name: "z", fraction: 1 / 2 }, { name: "x", fraction: 1 / 2 }],
@@ -58,10 +58,51 @@ describe("computeSplit", () => {
     });
   });
 
-  it("desempata el descuento en el orden de los miembros", () => {
+  it("reparte igual aunque cambie el orden de los miembros", () => {
     const items = [it_("x", 1), it_("y", 1), it_("d", -1, "discount")];
-    const s = computeSplit(items, [claim("x", "a"), claim("y", "b")], [m("b"), m("a")], [receipt(null)]);
-    expect(Object.entries(s.owed)).toEqual([["b", 0], ["a", 1]]);
+    const claims = [claim("x", "a"), claim("y", "b")];
+    const s = computeSplit(items, claims, [m("b"), m("a")], [receipt(null)]);
+    expect(Object.values(s.owed).sort()).toEqual([0, 1]);
+    expect(computeSplit(items, claims, [m("a"), m("b")], [receipt(null)]).owed).toEqual({ a: s.owed.a, b: s.owed.b });
+  });
+});
+
+describe("redondeo de los pesos sobrantes", () => {
+  const spread = (amounts: number[]) => Math.max(...amounts) - Math.min(...amounts);
+
+  it("en partes iguales con propina nadie paga más de $1 que otro", () => {
+    const members = ["a", "b", "c", "d", "e", "f", "g", "h"].map(m);
+    const s = computeSplit([], [], members, [receipt(187650, { split_mode: "equal", tip_pct: 10 })]);
+    const out = Object.values(closingAmounts(s, members));
+    expect(out.reduce((a, b) => a + b, 0)).toBe(187650 + 18765);
+    expect(out.toSorted()).toEqual([25801, 25802, 25802, 25802, 25802, 25802, 25802, 25802]);
+    expect(Object.values(s.owed).reduce((a, b) => a + b, 0)).toBe(187650);
+  });
+
+  it("por ítem, quienes consumieron lo mismo no difieren en más de $1 aunque sumen muchos ítems y boletas", () => {
+    const members = ["a", "b", "c", "d", "e", "f", "g"].map(m);
+    const items: Item[] = [];
+    const claims: ReturnType<typeof claim>[] = [];
+    const receipts = [receipt(null, { tip_pct: 10 }), receipt(null, { id: "r2", tip_pct: 15 })];
+    for (let i = 0; i < 24; i++) {
+      items.push({ ...it_(`i${i}`, 1000 + 7 * i), receipt_id: i % 2 ? "r2" : "r" });
+      for (const u of i % 3 ? ["a", "b", "c"] : ["a", "b", "c", "d", "e", "f", "g"]) claims.push(claim(`i${i}`, u));
+    }
+    items.push(it_("promo", -777, "discount"));
+    const s = computeSplit(items, claims, members, receipts);
+    const out = closingAmounts(s, members);
+    expect(spread([out.a, out.b, out.c])).toBeLessThanOrEqual(1);
+    expect(spread([out.d, out.e, out.f, out.g])).toBeLessThanOrEqual(1);
+    expect(spread([s.owed.a, s.owed.b, s.owed.c])).toBeLessThanOrEqual(1);
+    const tips = 1215 + 1951;
+    expect(Object.values(out).reduce((a, b) => a + b, 0)).toBe(s.tableTotal + tips);
+    expect(Math.min(...Object.values(s.tips), ...Object.values(s.owed))).toBeGreaterThanOrEqual(0);
+  });
+
+  it("un descuento mayor que los ítems no deja a nadie en negativo", () => {
+    const members = [m("a"), m("b")];
+    const s = computeSplit([it_("x", 1000), it_("d", -1500, "discount")], [claim("x", "a")], members, [receipt(-500, { tip_pct: 10 })]);
+    expect(closingAmounts(s, members)).toEqual({ a: 0, b: 0 });
   });
 });
 
@@ -92,7 +133,7 @@ describe("varias boletas y partes iguales", () => {
 
   it("divide el total parejo, sin ítems ni reclamos, y cuadra al peso", () => {
     const s = computeSplit([], [], members, [receipt(10000, { split_mode: "equal", merchant: "Asado" })]);
-    expect(s.owed).toEqual({ a: 3334, b: 3333, c: 3333 });
+    expect(Object.values(s.owed).sort()).toEqual([3333, 3333, 3334]);
     expect(s.lines.a).toEqual([{ name: "Asado", fraction: 1 / 3, equal: true }]);
     expect(s).toMatchObject({ tableTotal: 10000, assigned: 10000, missing: 0, itemCount: 0, done: true });
   });

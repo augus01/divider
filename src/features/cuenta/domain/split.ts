@@ -1,3 +1,4 @@
+import { add, frac, mul, roundTogether, ZERO, type Frac } from "./fairRounding";
 import type { Claim, Item, Member, Receipt } from "./types";
 
 /** Reparte `total` (entero) según `weights` con el método del mayor resto. */
@@ -22,7 +23,7 @@ export function itemShares(total: number, claims: Pick<Claim, "user_id" | "share
 export type Split = {
   /** Lo que debe cada persona (ítems − descuento proporcional), sin propina. */
   owed: Record<string, number>;
-  /** Propina de cada persona: la de cada boleta, en proporción a lo que consumió en ella. */
+  /** Propina de cada persona: la de cada boleta, en proporción a lo que consumió en ella. Con `owed` suma su monto, redondeado una sola vez. */
   tips: Record<string, number>;
   /** Lo que lleva cada persona: ítems reclamados con su fracción y su parte de las boletas parejas. */
   lines: Record<string, { name: string; fraction: number; equal?: true }[]>;
@@ -61,8 +62,10 @@ export function computeSplit(items: Item[], claims: Claim[], members: Member[], 
     if (itemClaims) itemClaims.push(claim);
     else claimsByItem.set(claim.item_id, [claim]);
   }
-  const owed: Record<string, number> = Object.fromEntries(uids.map((u) => [u, 0]));
-  const tips: Record<string, number> = Object.fromEntries(uids.map((u) => [u, 0]));
+  // Montos exactos por persona; la última posición es lo que aún no tiene dueño.
+  const index = new Map(uids.map((u, i) => [u, i]));
+  const exactOwed: Frac[] = [...uids.map(() => ZERO), ZERO];
+  const exactTips: Frac[] = [...uids.map(() => ZERO), ZERO];
   const lines: Split["lines"] = Object.fromEntries(uids.map((u) => [u, []]));
   const byItem: Split["byItem"] = {};
   let tableTotal = 0;
@@ -75,16 +78,16 @@ export function computeSplit(items: Item[], claims: Claim[], members: Member[], 
       equalCount++;
       const total = receipt.total ?? 0;
       tableTotal += total;
-      for (const { userId, amount } of equalShares(receiptTip(receipt), members)) tips[userId] += amount;
-      for (const { userId, amount, fraction } of equalShares(total, members)) {
-        owed[userId] += amount;
-        lines[userId].push({ name: receipt.merchant?.trim() || "la cuenta", fraction, equal: true });
-      }
+      const tip = Math.max(0, receiptTip(receipt));
+      uids.forEach((u, i) => {
+        exactOwed[i] = add(exactOwed[i], frac(total, uids.length));
+        exactTips[i] = add(exactTips[i], frac(tip, uids.length));
+        lines[u].push({ name: receipt.merchant?.trim() || "la cuenta", fraction: 1 / uids.length, equal: true });
+      });
       continue;
     }
 
-    const sub: Record<string, number> = Object.fromEntries(uids.map((u) => [u, 0]));
-    let unassigned = 0;
+    const sub: Frac[] = [...uids.map(() => ZERO), ZERO];
     let discount = 0;
     let itemsSum = 0;
     for (const it of items) {
@@ -93,25 +96,33 @@ export function computeSplit(items: Item[], claims: Claim[], members: Member[], 
       itemCount++;
       itemsSum += it.line_total;
       const cs = claimsByItem.get(it.id);
-      if (!cs) { unassigned += it.line_total; continue; }
+      if (!cs) { sub[uids.length] = add(sub[uids.length], frac(it.line_total)); continue; }
       ownedCount++;
       const parts = itemShares(it.line_total, cs);
       byItem[it.id] = parts;
-      for (const { userId, amount, fraction } of parts) {
-        sub[userId] += amount;
-        lines[userId].push({ name: it.name, fraction });
+      for (const { userId, fraction } of parts) lines[userId].push({ name: it.name, fraction });
+      const shares = cs.reduce((total, c) => total + c.shares, 0);
+      for (const c of cs) {
+        const i = index.get(c.user_id) ?? uids.length;
+        sub[i] = add(sub[i], frac(it.line_total * c.shares, shares));
       }
     }
     const total = receipt.total ?? itemsSum - discount;
     tableTotal += total;
 
-    // El descuento de una boleta se reparte en proporción a lo consumido en ella (lo sin dueño también carga su parte).
-    const discParts = largestRemainder(discount, [...uids.map((u) => sub[u]), unassigned]);
-    const net = [...uids.map((u) => sub[u]), unassigned].map((amount, i) => amount - discParts[i]);
-    const tipParts = largestRemainder(receiptTip({ ...receipt, total }), net);
-    uids.forEach((u, i) => { owed[u] += net[i]; tips[u] += tipParts[i]; });
+    // El descuento y la propina de una boleta se reparten en proporción a lo consumido en ella (lo sin dueño también carga su parte).
+    if (itemsSum <= 0) continue;
+    const net = Math.max(0, itemsSum - discount);
+    const tip = net > 0 ? Math.max(0, receiptTip({ ...receipt, total })) : 0;
+    sub.forEach((consumed, i) => {
+      exactOwed[i] = add(exactOwed[i], mul(consumed, frac(net, itemsSum)));
+      exactTips[i] = add(exactTips[i], mul(consumed, frac(tip, itemsSum)));
+    });
   }
 
+  const rounded = roundTogether([...uids, ""], exactOwed, exactTips);
+  const owed: Record<string, number> = Object.fromEntries(uids.map((u, i) => [u, rounded[i].owed]));
+  const tips: Record<string, number> = Object.fromEntries(uids.map((u, i) => [u, rounded[i].tip]));
   const assigned = uids.reduce((a, u) => a + owed[u], 0);
   return {
     owed, tips, lines, byItem, tableTotal, assigned, missing: Math.max(0, tableTotal - assigned), itemCount, ownedCount,

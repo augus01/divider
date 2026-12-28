@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { computeSplit, prefetchTable, type Bill } from "@/features/cuenta";
+import { prefetchRounds } from "@/features/minijuegos";
 import { fetchOpenTables, fetchOutings } from "../api/salidas";
 
 export type Salida = {
@@ -67,7 +68,7 @@ export function useSalidas(uid: string) {
       setSalidas(list);
       setStatus("loaded");
       // Las mesas en curso se abren sin espera.
-      for (const s of open.slice(0, 3)) void prefetchTable(s.billId);
+      for (const s of open.slice(0, 3)) { void prefetchTable(s.billId); void prefetchRounds(s.billId); }
     })();
     return () => { alive = false; };
   }, [uid, attempt]);
