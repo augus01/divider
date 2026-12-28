@@ -71,16 +71,14 @@ export function Dividir({ billId, receiptId }: { billId: string; receiptId?: str
         <button type="button" className="choice choice-equal" disabled={saving} onClick={splitEqually}>
           <span>
             <strong>Partes iguales</strong>
-            <span className="tag">Directo a jugar</span>
-            <span className="desc">Se divide parejo entre todos los que entren. Nadie marca nada.</span>
+            <span className="desc">El total se divide parejo entre todo el grupo.</span>
           </span>
           {saving ? <span className="spinner" /> : NEXT}
         </button>
         <button type="button" className="choice" disabled={saving} onClick={() => go(`/b/${billId}/items${suffix}`)}>
           <span>
             <strong>Por ítem</strong>
-            <span className="tag">Cada uno marca lo suyo</span>
-            <span className="desc">{itemCount > 0 ? `Revisas ${itemCount === 1 ? "el ítem que leímos" : `los ${itemCount} ítems que leímos`} y cada uno reclama lo que pidió.` : "Anotas los ítems y cada uno reclama lo que pidió."}</span>
+            <span className="desc">{itemCount > 0 ? `Revisas ${itemCount === 1 ? "el ítem que leímos" : `los ${itemCount} ítems que leímos`} y cada uno elige sus gastos.` : "Anotas los ítems y cada uno elige sus gastos."}</span>
           </span>
           {NEXT}
         </button>

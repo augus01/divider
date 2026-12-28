@@ -12,16 +12,16 @@ test("Home focuses the name field and restores the exact opener without dismissi
   const response = Promise.withResolvers<void>();
   await page.route("**/rest/v1/rpc/create_bill", async (route) => {
     await response.promise;
-    await route.fulfill({ status: 400, json: { message: "No se pudo abrir la mesa." } });
+    await route.fulfill({ status: 400, json: { message: "No se pudo crear la salida." } });
   });
   await page.goto("/#/como-funciona");
-  const trigger = page.getByRole("button", { name: "Crear una cuenta" }).last();
+  const trigger = page.getByRole("button", { name: "Nueva salida" }).last();
   await trigger.click();
 
   const sheet = page.getByRole("dialog", { name: "¿Cómo te llamas?" });
   const name = sheet.getByRole("textbox", { name: "Tu nombre" });
   const cancel = sheet.getByRole("button", { name: "Cancelar" });
-  const submit = sheet.getByRole("button", { name: "Abrir la mesa" });
+  const submit = sheet.getByRole("button", { name: "Continuar" });
   await expect(name).toBeFocused();
   await page.keyboard.press("Shift+Tab");
   await expect(cancel).toBeFocused();
@@ -39,7 +39,7 @@ test("Home focuses the name field and restores the exact opener without dismissi
   } finally {
     response.resolve();
   }
-  await expect(sheet.getByText("No se pudo abrir la mesa.")).toBeVisible();
+  await expect(sheet.getByText("No se pudo crear la salida.")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(sheet).toBeHidden();
   await expect(trigger).toBeFocused();

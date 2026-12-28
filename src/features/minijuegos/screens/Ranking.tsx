@@ -13,7 +13,7 @@ type Tab = "round" | "table";
 export function Ranking({ billId, uid, resultsOnly = false }: { billId: string; uid: string; resultsOnly?: boolean }) {
   const { data, error, reload } = useTable(billId);
   const me = data?.members.find((m) => m.user_id === uid);
-  if (!data && error) return <LoadError what="la mesa" onRetry={() => void reload()} />;
+  if (!data && error) return <LoadError what="la salida" onRetry={() => void reload()} />;
   if (!data || !me) return <LogoLoader label="Cargando…" />;
   const split = computeSplit(data.items, data.claims, data.members, data.receipts);
   return (
@@ -52,7 +52,7 @@ function View({ billId, uid, isHost, resultsOnly, name, joinedAt, members, parts
     const discounts = others.every((o) => o.discount === each)
       ? `${others.map((o) => label(o.uid, o.name)).join(", ")} ${others.length > 1 ? "ahorran" : "ahorra"} ${money(each, currency)} cada uno.`
       : `Descuentos: ${others.map((o) => `${label(o.uid, o.name)} ${money(o.discount, currency)}`).join(", ")}.`;
-    return `${discounts} El total de la mesa no cambia.`;
+    return discounts;
   };
 
   if (r.loading) return <LogoLoader label="Cargando ranking…" />;
@@ -62,7 +62,7 @@ function View({ billId, uid, isHost, resultsOnly, name, joinedAt, members, parts
       <main className="app">
         <div style={{ marginTop: 4 }}>
           <h1 className="h-screen">Ranking</h1>
-          <p className="lede" style={{ marginTop: 10 }}>Todavía no han jugado ninguna ronda en esta mesa.</p>
+          <p className="lede" style={{ marginTop: 10 }}>Todavía no han jugado ninguna ronda en esta salida.</p>
         </div>
         <div className="stack" style={{ marginTop: "auto", gap: 12 }}>
           {canLaunch && <button className="btn btn-primary btn-block" onClick={() => go(`/b/${billId}/ronda`)}>Ir a minijuegos</button>}
@@ -151,7 +151,7 @@ function View({ billId, uid, isHost, resultsOnly, name, joinedAt, members, parts
       {guestPayout && (
         <section className="panel" aria-label="Resultado del recargo">
           <p className="eyebrow" style={{ fontWeight: 500 }}>
-            Castigo · Recargo {guestPayout.round.castigo_pct}% · Ronda {guestPayout.number} · {GAMES[guestPayout.round.game].t}
+            Recargo {guestPayout.round.castigo_pct}% · Ronda {guestPayout.number} · {GAMES[guestPayout.round.game].t}
           </p>
           <p style={{ marginTop: 10, fontWeight: 600 }}>Quién paga el recargo</p>
           <dl style={{ margin: "6px 0 0" }}>
@@ -219,19 +219,19 @@ function View({ billId, uid, isHost, resultsOnly, name, joinedAt, members, parts
 
           {!ranked && board.done.length > 0 && (
             <section className="panel">
-              <p className="eyebrow" style={{ fontWeight: 500 }}>Latido de mesa{!board.allDone && " · parcial"}</p>
+              <p className="eyebrow" style={{ fontWeight: 500 }}>Latido grupal{!board.allDone && " · parcial"}</p>
               <p className="num" style={{ marginTop: 10, fontSize: 48, fontWeight: 500, lineHeight: 1, letterSpacing: "-.04em", color: "var(--menta-on-panel)" }}>
                 {board.syncPct}%
               </p>
               <p style={{ marginTop: 10, fontSize: 14, lineHeight: 1.45, color: "#b3b3ba" }}>
-                Sincronía de la mesa · desfase promedio {board.avgMs} ms. Es cooperativo: nadie pierde.
+                Sincronía del grupo · desfase promedio {board.avgMs} ms
               </p>
             </section>
           )}
 
           {!resultsOnly && surchargeInfo && (
             <section className="panel">
-              <p className="eyebrow" style={{ fontWeight: 500 }}>Castigo · Recargo {activeRound.castigo_pct}% sobre su parte</p>
+              <p className="eyebrow" style={{ fontWeight: 500 }}>Recargo {activeRound.castigo_pct}% sobre su parte</p>
               <p className="num" style={{ marginTop: 10, fontSize: 48, fontWeight: 500, lineHeight: 1, letterSpacing: "-.04em", color: "var(--brasa-on-panel)" }}>
                 +{money(surchargeInfo.extra, currency)}
               </p>
@@ -248,12 +248,12 @@ function View({ billId, uid, isHost, resultsOnly, name, joinedAt, members, parts
 
           {board.pending.length > 0 && (
             <p className="lede" style={{ fontSize: 15 }}>
-              Esperando a que termine toda la mesa… ({board.done.length} de {playerCount})
+              Esperando a que termine todo el grupo… ({board.done.length} de {playerCount})
             </p>
           )}
           {board.allDone && playerCount === 1 && (
             <p className="lede" style={{ fontSize: 15 }}>
-              Jugaste solo. Invita a la mesa con el QR para competir en el ranking.
+              Jugaste solo. Invita a tu grupo con el QR para competir.
             </p>
           )}
         </>
@@ -265,7 +265,7 @@ function View({ billId, uid, isHost, resultsOnly, name, joinedAt, members, parts
       {(restartError || r.error) && <div className="error" role="alert">{restartError ?? r.error}</div>}
 
       <div className="stack" style={{ marginTop: "auto", gap: 12 }}>
-        {(resultsOnly ? guestPayout : surchargeInfo) && <p className="eyebrow">El castigo se aplica una sola vez</p>}
+        {(resultsOnly ? guestPayout : surchargeInfo) && <p className="eyebrow">El recargo se aplica una sola vez</p>}
         <button className="btn btn-primary btn-block" onClick={() => go(`/b/${billId}/resumen`)}>Ver la cuenta final</button>
         {canLaunch && (
           <div className="row" style={{ gap: 10 }}>

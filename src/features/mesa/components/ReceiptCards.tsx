@@ -38,7 +38,7 @@ export function ReceiptRow({ mesa, receipt: r }: CardProps) {
           <span className="name">{receiptName(r)}</span>
           <span className="sub num">
             {receiptSummary(r, cur)}
-            {unowned > 0 && <> · <span style={{ color: "var(--brasa-ink)" }}>{unowned} sin dueño</span></>}
+            {unowned > 0 && <> · <span style={{ color: "var(--brasa-ink)" }}>{unowned} sin asignar</span></>}
           </span>
         </span>
         <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 5l7 7-7 7" /></svg>
@@ -74,15 +74,10 @@ export function ReceiptDetail({ mesa, receipt: r }: CardProps) {
         <PayerLine mesa={mesa} receipt={r} />
         <TipLine mesa={mesa} receipt={r} />
         <section className="num" aria-label="Tu parte">
-          <p><span>{closed ? "Pagaste en la mesa" : "Tu parte de la mesa"}</span> <strong>{money(finalOf(uid), cur)}</strong></p>
+          <p><span>{closed ? "Pagaste en total" : "Tu parte de la cuenta"}</span> <strong>{money(finalOf(uid), cur)}</strong></p>
           {breakdown && <p className="muted">{breakdown}</p>}
         </section>
       </div>
-      {!closed && r.split_mode === "items" && members.length > 1 && (
-        <p className="muted" style={{ fontSize: 13, marginBottom: 12 }}>
-          {isHost ? "Reclama lo tuyo o usa Dividir para elegir con quién lo compartes." : "Reclama lo tuyo. Solo el anfitrión puede usar Dividir."}
-        </p>
-      )}
       {r.split_mode === "equal" ? (
         <div className="list">
           <div className="list-row">
@@ -93,7 +88,12 @@ export function ReceiptDetail({ mesa, receipt: r }: CardProps) {
             <span className="pill pill-menta num">Tú {money(mine, cur)}</span>
           </div>
         </div>
-      ) : <ItemList mesa={mesa} receiptId={r.id} />}
+      ) : (
+        <>
+          {!closed && <h3 className="claim-title">Elige tus gastos</h3>}
+          <ItemList mesa={mesa} receiptId={r.id} />
+        </>
+      )}
     </section>
   );
 }
@@ -105,7 +105,7 @@ export function UnfinishedReceipt({ mesa: { billId, receiptName, busy, askConfir
       <div className="receipt-head" style={{ marginBottom: 0 }}>
         <div>
           <h3>{receiptName(r)}</h3>
-          <p style={{ marginTop: 2, fontSize: 13, color: "var(--brasa-ink)" }}>Falta revisarla para sumarla a la mesa</p>
+          <p style={{ marginTop: 2, fontSize: 13, color: "var(--brasa-ink)" }}>Falta revisarla para sumarla a la salida</p>
         </div>
         <div className="receipt-actions">
           <a href={`#/b/${billId}/division/${r.id}`} className="btn btn-primary btn-sm">Terminar</a>

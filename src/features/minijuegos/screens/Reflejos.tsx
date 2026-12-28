@@ -15,7 +15,7 @@ const BEATS = 8;
 export function Reflejos({ billId, uid }: { billId: string; uid: string }) {
   const { data, error, reload } = useTable(billId);
   const me = data?.members.find((m) => m.user_id === uid);
-  if (!data && error) return <LoadError what="la mesa" onRetry={() => void reload()} />;
+  if (!data && error) return <LoadError what="la salida" onRetry={() => void reload()} />;
   if (!data || !me) return <LogoLoader label="Cargando…" />;
   return <Game billId={billId} uid={uid} name={me.name} members={data.members} isHost={data.bill.host_id === uid} />;
 }
@@ -87,7 +87,7 @@ function Game({ billId, uid, name, members, isHost }: {
         <div style={{ marginTop: 12 }}>
           <h1 className="h-screen">Sin ronda activa</h1>
           <p className="lede" style={{ marginTop: 10 }}>
-            {isHost ? "Elige un minijuego y presiona Iniciar juego para que entre toda la mesa." : "Espera a que el anfitrión inicie una ronda."}
+            {isHost ? "Elige un minijuego y presiona Iniciar juego para que entre todo el grupo." : "Espera a que el anfitrión inicie una ronda."}
           </p>
         </div>
         <div className="stack" style={{ marginTop: "auto" }}>
@@ -196,9 +196,9 @@ function Game({ billId, uid, name, members, isHost }: {
   const unit = GAMES[game].unit;
   const pulsoClock = elapsed < 1500 ? (elapsed / 1000).toFixed(2) : "?.??";
   const title = {
-    reflejos: { ready: "Listos.", wait: "Espera…", go: "Toca.", early: "¡Muy pronto!", done: `${ms} ms` },
+    reflejos: { ready: "Listos.", wait: "Espera…", go: "Toca.", early: "Muy pronto", done: `${ms} ms` },
     pulso: { ready: "Listos.", wait: "3, 2, 1…", go: pulsoClock, early: "Fuera de rango", done: `${ms} ms` },
-    latido: { ready: "Listos.", wait: "Escucha…", go: beat % 2 ? "Pum." : "Pum!", early: "Sin ritmo", done: `${ms} ms` },
+    latido: { ready: "Listos.", wait: "Escucha…", go: "Pum.", early: "Sin ritmo", done: `${ms} ms` },
   }[game][phase];
 
   const sub = {
@@ -291,7 +291,7 @@ function Game({ billId, uid, name, members, isHost }: {
             </div>
           )}
           <button className="btn btn-primary btn-block" onClick={() => go(`/b/${billId}/ranking`)}>
-            {GAMES[game].ranked ? "Ver ranking" : "Ver resultado de la mesa"}
+            {GAMES[game].ranked ? "Ver ranking" : "Ver resultado del grupo"}
           </button>
         </div>
       ) : (

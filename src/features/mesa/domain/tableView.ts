@@ -8,7 +8,6 @@ export function joinNames(list: string[]) {
 
 /** Lo que lleva una persona, en una frase. */
 export function describeLines(lines: Split["lines"][string] = []) {
-  if (!lines.length) return "Toca lo que comiste para sumarlo a tu parte";
   return joinNames(lines.map((l) => (l.equal ? `partes iguales de ${l.name}` : l.fraction === 1 ? l.name : l.fraction === .5 ? `la mitad del ${l.name}` : `parte del ${l.name}`)));
 }
 
@@ -55,7 +54,7 @@ export function tableView(data: TableData, uid: string, receiptId?: string) {
 
 /** Si la mesa se puede cerrar y, si no, qué falta. */
 export function closingStatus({ done, missingItems, unfinished }: { done: boolean; missingItems: number; unfinished: readonly unknown[] }) {
-  if (missingItems > 0) return { ready: false, label: missingItems === 1 ? "Falta 1 ítem" : `Faltan ${missingItems} ítems` };
+  if (missingItems > 0) return { ready: false, label: `${missingItems} sin asignar` };
   if (!done) return { ready: false, label: "Falta la boleta" };
   if (unfinished.length) return { ready: false, label: unfinished.length === 1 ? "Falta terminar 1 boleta" : `Falta terminar ${unfinished.length} boletas` };
   return { ready: true, label: "Lista para cerrar" };

@@ -16,8 +16,8 @@ export function Join({ code: inviteCode }: { code?: string }) {
   async function join() {
     const c = (inviteCode ?? manualCode).trim().toUpperCase();
     const n = name.trim();
-    if (!c) return setError("Escribe el código de la mesa.");
-    if (!n) return setError("Escribe tu nombre para que la mesa sepa quién eres.");
+    if (!c) return setError("Escribe el código de la salida.");
+    if (!n) return setError("Escribe tu nombre.");
     setBusy(true); setError(null);
     storedName.set(n);
     const { billId, error } = await joinBill(c, n);
@@ -32,9 +32,9 @@ export function Join({ code: inviteCode }: { code?: string }) {
       <header className="topbar"><Brand /></header>
       <form className="stack" style={{ gap: 20, marginTop: 24 }} onSubmit={(e) => { e.preventDefault(); void join(); }}>
         <div>
-          <p className="eyebrow" style={{ marginBottom: 8 }}>{inviteCode ? `Mesa ${inviteCode.toUpperCase()}` : "Tengo un código"}</p>
-          <h1 className="h-screen">Súmate a la mesa</h1>
-          <p className="lede" style={{ marginTop: 10, fontSize: 15 }}>Solo pide tu nombre. Sin instalar nada, sin registrarte.</p>
+          <p className="eyebrow" style={{ marginBottom: 8 }}>{inviteCode ? `Código ${inviteCode.toUpperCase()}` : "Tengo un código"}</p>
+          <h1 className="h-screen">Súmate a la salida</h1>
+          <p className="lede" style={{ marginTop: 10, fontSize: 15 }}>Solo necesitas tu nombre, sin registrarte.</p>
         </div>
         {!inviteCode && (
           <label className="field-label">

@@ -7,14 +7,14 @@ import { LoadError } from "@/components/LoadError";
 import { LogoLoader } from "@/components/LogoLoader";
 
 const OPTIONS: { kind: CastigoKind; t: string; d: string }[] = [
-  { kind: "none", t: "Sin castigo", d: "Solo el ranking, para reírse" },
-  { kind: "recargo", t: "Recargo", d: "El último paga un % extra sobre lo suyo; los demás se reparten ese descuento" },
+  { kind: "none", t: "Sin recargo", d: "Solo el ranking" },
+  { kind: "recargo", t: "Con recargo", d: "El último paga un % extra sobre lo suyo y los demás se lo reparten como descuento. El total no cambia" },
 ];
 
 export function Ronda({ billId, uid }: { billId: string; uid: string }) {
   const { data, error, reload } = useTable(billId);
   const me = data?.members.find((m) => m.user_id === uid);
-  if (!data && error) return <LoadError what="la mesa" onRetry={() => void reload()} />;
+  if (!data && error) return <LoadError what="la salida" onRetry={() => void reload()} />;
   if (!data || !me) return <LogoLoader label="Cargando…" />;
   return (
     <TableShell data={data} uid={uid} tab="juegos">
@@ -59,7 +59,7 @@ function RondaView({ billId, uid, name, joinedAt, memberNames, isHost }: {
       <div style={{ marginTop: 4 }}>
         <div className="topbar" style={{ minHeight: 36, marginBottom: 8 }}>
           <p className="eyebrow row" style={{ gap: 8, color: "var(--menta-ink)" }}>
-            <span className="dot" style={{ width: 8, height: 8, background: "var(--menta)" }} />Minijuegos de la mesa
+            <span className="dot" style={{ width: 8, height: 8, background: "var(--menta)" }} />Minijuegos
           </p>
           {r.rounds.length > 0 && (
             <button type="button" className="btn btn-ghost btn-sm" onClick={() => go(`/b/${billId}/ranking`)}>
@@ -68,7 +68,7 @@ function RondaView({ billId, uid, name, joinedAt, memberNames, isHost }: {
           )}
         </div>
         <h1 className="h-screen">¿Una ronda?</h1>
-        <p className="lede" style={{ marginTop: 10, fontSize: 15 }}>Es opcional: un minijuego con ranking en vivo y, si la mesa quiere, un recargo para el último.</p>
+        <p className="lede" style={{ marginTop: 10, fontSize: 15 }}>Es opcional, con ranking en vivo.</p>
       </div>
 
       <fieldset style={{ border: 0, padding: 0, margin: "8px 0 0", display: "flex", flexDirection: "column", gap: 8 }}>
@@ -87,9 +87,9 @@ function RondaView({ billId, uid, name, joinedAt, memberNames, isHost }: {
         })}
       </fieldset>
 
-      {ranked ? (
+      {ranked && (
         <fieldset style={{ border: 0, padding: 0, margin: "8px 0 0", display: "flex", flexDirection: "column", gap: 8 }}>
-          <legend className="eyebrow" style={{ marginBottom: 12, padding: 0 }}>Castigo para el último</legend>
+          <legend className="eyebrow" style={{ marginBottom: 12, padding: 0 }}>Recargo opcional</legend>
           {OPTIONS.map((o) => {
             const on = r.castigo.kind === o.kind;
             return (
@@ -112,21 +112,13 @@ function RondaView({ billId, uid, name, joinedAt, memberNames, isHost }: {
             );
           })}
         </fieldset>
-      ) : (
-        <p className="lede" style={{ fontSize: 15 }}>Latido es cooperativo: no hay último ni castigo, solo qué tan sincronizada está la mesa.</p>
-      )}
-
-      {ranked && r.castigo.kind === "recargo" && (
-        <p className="lede" style={{ fontSize: 15 }}>
-          El último paga <b>{r.castigo.pct}% extra sobre lo que suma su parte</b>. Ese monto se reparte parejo como descuento entre los demás: el total de la mesa no cambia.
-        </p>
       )}
 
       {(startError || r.error) && <div className="error" role="alert">{startError ?? r.error}</div>}
 
       <p className="eyebrow" style={{ marginTop: "auto" }}>
-        En lobby {inPlayers.length} de {memberNames.length}
-        {missing.length > 0 && ` · Falta ${missing.join(", ")}`} · El total de la mesa no cambia
+        {inPlayers.length} de {memberNames.length} {memberNames.length === 1 ? "persona lista" : "personas listas"}
+        {missing.length > 0 && ` · Falta ${missing.join(", ")}`}
       </p>
       <div className="row" style={{ gap: 12 }}>
         <button className="btn btn-ghost" style={{ width: 112 }} onClick={() => { r.setIn(false); go(`/b/${billId}`); }}>Paso</button>

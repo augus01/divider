@@ -11,11 +11,11 @@ export function ConfirmSheet({ mesa }: { mesa: MesaModel }) {
   return (
     <ModalSheet labelledBy="confirm-title" trigger={confirming.trigger} onDismiss={dismissConfirmation} dismissible={!busy}>
       <div className="sheet">
-        <h2 id="confirm-title">{confirming.receipt ? `¿Quitar "${receiptName(confirming.receipt)}"?` : "¿Cerrar la mesa?"}</h2>
+        <h2 id="confirm-title">{confirming.receipt ? `¿Quitar "${receiptName(confirming.receipt)}"?` : "¿Cerrar la cuenta?"}</h2>
         <p className="ink-2">
           {confirming.receipt
-            ? "También se borran sus ítems y reclamos."
-            : "Lo que debe cada uno queda guardado y ya no se puede cambiar."}
+            ? "También se borran sus gastos y quién los eligió."
+            : "Los montos quedan guardados y no se pueden cambiar."}
         </p>
         {!confirming.receipt && (
           <dl className="close-breakdown num" aria-label="Desglose de la cuenta">

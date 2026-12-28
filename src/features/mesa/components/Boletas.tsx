@@ -24,10 +24,10 @@ export function Boletas({ mesa }: { mesa: MesaModel }) {
           </button>
         )}
       </div>
-      {!closed && ready.length > 0 && <p className="muted" style={{ fontSize: 13, marginBottom: 12 }}>{ready.length > 1 ? "Toca una boleta" : "Toca la boleta"} para {hasItems ? "reclamar lo tuyo" : "ver el detalle"}.</p>}
+      {!closed && ready.length > 0 && <p className="muted" style={{ fontSize: 13, marginBottom: 12 }}>Abre {ready.length > 1 ? "una" : "la"} boleta para {hasItems ? "elegir tus gastos" : "ver el detalle"}.</p>}
       {ready.length
         ? ready.map((r) => <ReceiptRow key={r.id} mesa={mesa} receipt={r} />)
-        : <p className="lede">Todavía no hay ítems. El anfitrión está revisando la boleta.</p>}
+        : <p className="lede">El anfitrión está revisando la boleta.</p>}
       {isHost && !closed && unfinished.map((r) => <UnfinishedReceipt key={r.id} mesa={mesa} receipt={r} />)}
     </div>
   );

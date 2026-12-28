@@ -148,7 +148,7 @@ export function Review({ billId, receiptId, equal: startEqual }: { billId: strin
   const fromMesa = receiptId !== undefined && receipt?.status === "open";
   const chosen = read && !fromMesa;
   const suffix = receiptId ? `/${receiptId}` : "";
-  const [backPath, backLabel] = fromMesa ? [`/b/${billId}`, "Volver a la mesa"]
+  const [backPath, backLabel] = fromMesa ? [`/b/${billId}`, "Volver a la salida"]
     : chosen ? [`/b/${billId}/division${suffix}`, "Volver a elegir cómo dividir"]
     : [`/b/${billId}/boleta${suffix}`, "Volver a la foto"];
   return (
@@ -165,7 +165,7 @@ export function Review({ billId, receiptId, equal: startEqual }: { billId: strin
           <div className="mini-receipt" aria-hidden="true"><span /><span style={{ width: "70%" }} /><span /><span style={{ width: "80%" }} /><span /></div>
           <p className="ink-2" style={{ fontSize: 14, lineHeight: 1.4 }}>
             {equal
-              ? "Anota el total y se divide parejo entre todos los que entren a la mesa. Nadie tiene que marcar ítems."
+              ? "Anota el total y se divide parejo entre todo el grupo."
               : read
               ? `Leímos ${itemCount} ${itemCount === 1 ? "ítem" : "ítems"}. Toca uno para corregir el nombre, la cantidad o el precio.`
               : "Agrega cada gasto con su monto y el total que pagaron."}
@@ -286,9 +286,9 @@ export function Review({ billId, receiptId, equal: startEqual }: { billId: strin
       {warning && (
         <ModalSheet labelledBy="receipt-warning-title" trigger={warning.trigger} onDismiss={() => setWarning(null)} dismissible={!saving}>
           <div className="sheet">
-            <h2 id="receipt-warning-title">¿Quitar ítems con reclamos?</h2>
+            <h2 id="receipt-warning-title">¿Quitar ítems ya elegidos?</h2>
             <p className="ink-2">
-              Al guardar, se quitarán los reclamos de los ítems eliminados. Los reclamos de los ítems que quedan se conservarán.
+              Alguien de tu grupo ya eligió estos ítems. Los demás no cambian.
             </p>
             <button data-sheet-focus type="button" className="btn btn-ghost btn-block" disabled={saving}
               onClick={() => setWarning(null)}>Cancelar</button>

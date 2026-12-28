@@ -29,15 +29,15 @@ export function TableShell({ data, uid, tab: current, children }: { data: TableD
       <header className="table-top">
         <div>
           <Brand />
-          <span className="pill pill-outline"><span className="table-word">Mesa&nbsp;</span>{bill.code} · {members.length} {members.length === 1 ? "persona" : "personas"}</span>
+          <span className="pill pill-outline"><span className="table-word">Código&nbsp;</span>{bill.code} · {members.length} {members.length === 1 ? "persona" : "personas"}</span>
         </div>
       </header>
       {children}
-      <nav className="bubbles" aria-label="Navegación de la mesa">
+      <nav className="bubbles" aria-label="Navegación de la salida">
         {/* A una mesa cerrada ya no entra nadie. */}
         {BUBBLES.filter(({ tab }) => !closed || tab !== "qr").map(({ tab, label, icon }) => (
           <a key={tab} href={hrefs[tab]} className={`bubble bubble-${tab}`} aria-current={tab === current ? "page" : undefined}
-            aria-label={tab === "boletas" && unowned > 0 ? `Boletas, ${unowned} sin dueño` : undefined}>
+            aria-label={tab === "boletas" && unowned > 0 ? `Boletas, ${unowned} sin asignar` : undefined}>
             <span className="bubble-circle">
               <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{icon}</svg>
               {tab === "boletas" && unowned > 0 && <span className="bubble-badge num" aria-hidden="true">{unowned}</span>}

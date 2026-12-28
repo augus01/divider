@@ -3,7 +3,7 @@ import { money } from "@/shared/format";
 import { joinNames } from "../domain/tableView";
 import type { MesaModel } from "../hooks/useMesa";
 
-/** Ítems de una boleta: reclamar, soltar y dividir. */
+/** Ítems de una boleta: elegir, quitar y dividir. */
 export function ItemList({ mesa, receiptId }: { mesa: MesaModel; receiptId: string }) {
   const {
     items, members, split, uid, cur, nameOf, closed, busy, canEditSplit, draft, splitError, expandedShares,
@@ -29,14 +29,14 @@ export function ItemList({ mesa, receiptId }: { mesa: MesaModel; receiptId: stri
                 <p className="name">{it.name}{it.qty > 1 ? ` ×${it.qty}` : ""}</p>
                 <p className="sub num">
                   {money(it.line_total, cur)}
-                  {!owners.length && <> · <span style={{ color: "var(--brasa-ink)" }}>Sin dueño</span></>}
+                  {!owners.length && <> · <span style={{ color: "var(--brasa-ink)" }}>Sin asignar</span></>}
                 </p>
               </div>
               {!closed && (
                 <div className="split-actions">
                   <button className="btn btn-ghost btn-sm" onClick={() => void toggle(it.id)} disabled={busy || editing}
-                    aria-label={mine ? `Soltar ${it.name}` : owners.length ? `Sumarme a ${it.name}, que tiene ${label}` : undefined}>
-                    {mine ? "Soltar" : owners.length ? "Sumarme" : "Reclamar"}
+                    aria-label={mine ? `Quitar mi parte de ${it.name}` : owners.length ? `Sumarme a ${it.name}, que tiene ${label}` : `Es mío: ${it.name}`}>
+                    {mine ? "Quitar" : owners.length ? "Sumarme" : "Es mío"}
                   </button>
                   {canEditSplit && (
                     <button className="btn btn-ghost btn-sm" disabled={busy} aria-expanded={editing}

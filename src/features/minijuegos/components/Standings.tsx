@@ -12,7 +12,7 @@ export function Standings({ rounds, scores, members, uid, onSelectRound }: Stand
 
   return (
     <div className="stack" style={{ gap: 16 }}>
-      <ol className="list" style={{ margin: 0, padding: 0, listStyle: "none" }} aria-label="Tabla general de la mesa">
+      <ol className="list" style={{ margin: 0, padding: 0, listStyle: "none" }} aria-label="Tabla general del grupo">
         {standings.map((s, idx) => {
           const first = idx === 0 && s.roundsPlayed > 0;
           const bests = (["reflejos", "pulso", "latido"] as GameKind[])

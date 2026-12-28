@@ -15,7 +15,7 @@ export function Invitar({ billId, uid, fromMesa }: { billId: string; uid: string
   const { data, error, reload } = useTable(billId);
   const [note, setNote] = useState<string | null>(null);
 
-  if (error) return <LoadError what="la mesa" onRetry={() => void reload()} />;
+  if (error) return <LoadError what="la salida" onRetry={() => void reload()} />;
   if (!data) return <LogoLoader label="Cargando…" />;
 
   const { bill, members } = data;
@@ -52,7 +52,7 @@ export function Invitar({ billId, uid, fromMesa }: { billId: string; uid: string
       <div className="qr-card"><Qr value={url} label={`Código QR para entrar a ${title}`} /></div>
       <p className="qr-code">{bill.code}</p>
       <p className="ink-2" style={{ textAlign: "center", fontSize: 14, lineHeight: 1.45, padding: "0 20px" }}>
-        Que lo escaneen con la cámara o escriban el código. No necesitan instalar nada.
+        Comparte el QR o el código con tu grupo.
       </p>
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 10 }}>
