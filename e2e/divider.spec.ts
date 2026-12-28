@@ -31,6 +31,12 @@ function tableNav(page: Page) {
   return page.getByRole("navigation", { name: "Navegación de la salida" });
 }
 
+/** Los ítems están dentro de su boleta, aunque sea la única. */
+async function openReceipt(page: Page, name = "") {
+  await page.getByRole("link", { name: `Ver boleta ${name}` }).click();
+  await expect(page.getByRole("link", { name: "Volver a todas las boletas" })).toBeVisible();
+}
+
 async function closeTable(page: Page) {
   await openTab(page, "Resumen");
   await page.getByRole("button", { name: "Cerrar cuenta" }).click();
@@ -133,8 +139,10 @@ test("manual bill, live claims between two people, closure and persistent histor
     await guest.goto(`${baseURL}/#/m/${code}`);
     await guest.getByLabel("Tu nombre").fill("Pablo");
     await guest.getByRole("button", { name: "Entrar", exact: true }).click();
+    await openReceipt(guest);
     await expect(page.getByText("Pablo", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Ir a la cuenta" }).click();
+    await openReceipt(page);
 
     const guestPizza = item(guest, "Pizza");
     const hostPizza = item(page, "Pizza");
@@ -200,6 +208,7 @@ test("receipt edits preserve claims and require confirmation to remove a claimed
     await guest.goto(`${baseURL}/#/m/${code}`);
     await guest.getByLabel("Tu nombre").fill("Pablo");
     await guest.getByRole("button", { name: "Entrar", exact: true }).click();
+    await openReceipt(guest);
     const claim = async (name: string) => {
       const saved = guest.waitForResponse((res) => res.request().method() === "POST" && res.url().includes("/rest/v1/claims"));
       await item(guest, name).getByRole("button", { name: "Es mío" }).click();
@@ -263,8 +272,10 @@ for (const ordering of ["close first", "unclaim sole owner first", "unclaim shar
       await guest.goto(`${baseURL}/#/m/${code}`);
       await guest.getByLabel("Tu nombre").fill("Pablo");
       await guest.getByRole("button", { name: "Entrar", exact: true }).click();
+    await openReceipt(guest);
       await expect(page.getByText("Pablo", { exact: true })).toBeVisible();
       await page.getByRole("button", { name: "Ir a la cuenta" }).click();
+    await openReceipt(page);
 
       const hostPizza = item(page, "Pizza");
       const guestPizza = item(guest, "Pizza");
@@ -342,6 +353,9 @@ test("the host can close a table in a browser that blocks native dialogs", async
   await expect(close).toHaveCount(0);
   await page.getByRole("link", { name: "Ir a Boletas" }).click();
   await expect(tableNav(page).getByRole("link", { name: "Boletas, 1 sin asignar" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("heading", { name: "Boletas (1)" })).toBeVisible();
+  await expect(item(page, "Pizza")).toHaveCount(0);
+  await openReceipt(page);
   await item(page, "Pizza").getByRole("button", { name: "Es mío" }).click();
   await openTab(page, "Resumen");
   await expect(close).toBeInViewport({ ratio: 1 });
@@ -403,7 +417,7 @@ test("the app opens on the outings, and the presentation is one tap away", async
   await expect(page.getByRole("heading", { name: "Mis salidas" })).toBeVisible();
 });
 
-test("the table keeps four round bubbles and the way back in view, from the receipts down to their items", async ({ page }, testInfo) => {
+test("the table keeps its round bubbles, the logo and the code in view, from the receipts down to their items", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await createBill(page);
   await page.getByRole("link", { name: "Anotar a mano" }).click();
@@ -421,15 +435,25 @@ test("the table keeps four round bubbles and the way back in view, from the rece
 
   await expect(page.getByRole("heading", { name: "Boletas (2)" })).toBeVisible();
   await expect(item(page, "Pizza")).toHaveCount(0);
-  await page.getByRole("link", { name: "Ver boleta Pizzería" }).click();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openReceipt(page, "Pizzería");
   await expect(item(page, "Pizza")).toBeVisible();
+  // La propina cabe en una línea y llega al borde derecho de su recuadro.
+  const tip = page.getByRole("group", { name: "Propina de Pizzería" });
+  const [first, last] = await Promise.all(["0%", "Otra"].map((name) => tip.getByRole("button", { name, exact: true }).boundingBox()));
+  const facts = (await page.locator(".receipt-facts").boundingBox())!;
+  expect(last!.y).toBe(first!.y);
+  expect(facts.x + facts.width - last!.x - last!.width).toBeLessThan(20);
+  await page.screenshot({ path: testInfo.outputPath("detalle.png") });
   await openTab(page, "Boletas");
   await expect(page.getByRole("heading", { name: "Boletas (2)" })).toBeVisible();
 
-  await page.setViewportSize({ width: 390, height: 844 });
   await openTab(page, "Juegos");
+  // Los botones van al final, después de las opciones, y las burbujas no los tapan.
   const start = page.getByRole("button", { name: "Iniciar juego" });
   await start.click({ trial: true });
+  const option = (await page.locator(".option").last().boundingBox())!;
+  expect((await start.boundingBox())!.y).toBeGreaterThan(option.y + option.height);
   const startBox = (await start.boundingBox())!;
   expect(startBox.y + startBox.height).toBeLessThan((await page.locator(".bubble-circle").first().boundingBox())!.y);
 
@@ -438,11 +462,13 @@ test("the table keeps four round bubbles and the way back in view, from the rece
     for (const tab of ["Boletas", "Resumen", "Juegos", "QR"] as const) {
       await openTab(page, tab);
       await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-      await expect(page.getByRole("link", { name: "Salidas" })).toBeInViewport({ ratio: 1 });
-      await expect(page.getByText(`Código ${code} · 1 persona`)).toBeInViewport({ ratio: 1 });
+      await expect(page.getByRole("link", { name: "Divider, inicio" })).toBeInViewport({ ratio: 1 });
+      await expect(tableNav(page).getByRole("link").first()).toHaveText("Salidas");
+      await expect(page.locator(".table-top .pill")).toBeInViewport({ ratio: 1 });
+      await expect(page.locator(".table-top .pill")).toContainText(`${code} · 1 persona`);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
       const circles = page.locator(".bubble-circle");
-      await expect(circles).toHaveCount(4);
+      await expect(circles).toHaveCount(5);
       const boxes = await circles.evaluateAll((all) => all.map((el) => el.getBoundingClientRect().toJSON()));
       boxes.forEach((box, i) => {
         expect(box.width).toBeCloseTo(box.height, 0);
@@ -495,6 +521,8 @@ test("closes with the latest completed surcharge and ignores scores submitted af
     await guest.goto(`${baseURL}/#/m/${code}`);
     await guest.getByLabel("Tu nombre").fill("Pablo");
     await guest.getByRole("button", { name: "Entrar", exact: true }).click();
+    await openReceipt(page);
+    await openReceipt(guest);
     await item(page, "Pizza").getByRole("button", { name: "Es mío" }).click();
     await item(guest, "Jugo").getByRole("button", { name: "Es mío" }).click();
 
@@ -587,6 +615,7 @@ test("keeps the mobile QR invite available after the last claim until the bill c
 
   const invite = tableNav(page).getByRole("link", { name: "QR" });
   await expect(invite).toBeInViewport();
+  await openReceipt(page);
   await item(page, "Pizza").getByRole("button", { name: "Es mío" }).click();
   await openTab(page, "QR");
   await expect(page.getByText("Salida lista · en vivo")).toBeVisible();
@@ -656,9 +685,11 @@ test("aligns split and claim actions beside long item titles on mobile", async (
     await guest.goto(`${baseURL}/#/m/${code}`);
     await guest.getByLabel("Tu nombre").fill("Pablo");
     await guest.getByRole("button", { name: "Entrar", exact: true }).click();
+    await openReceipt(guest);
     await item(guest, guestName).getByRole("button", { name: "Es mío" }).click();
     await expect(page.getByText("Pablo", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Ir a la cuenta" }).click();
+    await openReceipt(page);
 
     const shared = item(page, sharedName);
     await shared.getByRole("button", { name: `Dividir ${sharedName}` }).click();
@@ -709,6 +740,8 @@ test("only the host previews and edits a three-person split and other members up
     await expect(page.getByText("Pablo", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Ir a la cuenta" }).click();
 
+    await openReceipt(page);
+    await openReceipt(pablo);
     const hostPizza = item(page, "Pizza");
     const guestPizza = item(pablo, "Pizza");
     const parts = hostPizza.getByRole("list", { name: "Partes de Pizza" });
@@ -871,6 +904,8 @@ test("creates games, plays multiplayer rounds and persists leaderboards", async 
     await expect(guest.getByRole("button", { name: /Iniciar juego|Ir a minijuegos/ })).toHaveCount(0);
     await guest.getByRole("button", { name: "Volver a la cuenta" }).click();
 
+    await openReceipt(page);
+    await openReceipt(guest);
     await item(page, "Pizza").getByRole("button", { name: "Es mío" }).click();
     await item(guest, "Jugo").getByRole("button", { name: "Es mío" }).click();
 
@@ -1049,8 +1084,10 @@ test("one table adds up several receipts into a single amount per person", async
   try {
     const guest = await guestContext.newPage();
     await joinAs(guest, baseURL, code, "Pablo");
+    await openReceipt(guest);
     await item(guest, "Pizza").getByRole("button", { name: "Es mío" }).click();
     await expect(yourPart(guest)).toContainText("$10.000");
+    await openTab(guest, "Boletas");
 
     await page.getByRole("button", { name: "Agregar otra boleta" }).click();
     await page.getByRole("link", { name: "Partes iguales, solo con el total" }).click();
@@ -1140,7 +1177,7 @@ test("each receipt shows who paid it and the table settles between several payer
     await guest.getByRole("link", { name: "Ver boleta Pizzería" }).click();
     await item(guest, "Pizza").getByRole("button", { name: "Es mío" }).click();
     await expect(yourPart(guest)).toContainText("$13.000");
-    await guest.getByRole("link", { name: "Todas las boletas" }).click();
+    await guest.getByRole("link", { name: "Volver a todas las boletas" }).click();
     await expect(guest.getByRole("region", { name: "Bebidas" })).toBeVisible();
 
     for (const name of ["Pizzería", "Bebidas"]) {
@@ -1394,6 +1431,7 @@ test("moving between the screens of a table never shows a loading state", async 
   await page.getByLabel("Total de la boleta").fill("9000");
   await page.getByRole("button", { name: "Todo bien, crear la salida" }).click();
   await page.getByRole("button", { name: "Ir a la cuenta" }).click();
+  await openReceipt(page);
   await page.getByRole("link", { name: /Editar boleta/ }).click();
   await expect(page.getByLabel("Total de la boleta")).toHaveValue("9000");
   await page.getByLabel("Total de la boleta").fill("12000");

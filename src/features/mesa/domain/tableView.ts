@@ -27,7 +27,7 @@ export function tableView(data: TableData, uid: string, receiptId?: string) {
   const receiptName = (r: Receipt) => r.merchant?.trim() || `Boleta ${receipts.findIndex((x) => x.id === r.id) + 1}`;
   const payerOf = (r: Receipt) => r.paid_by ?? bill.host_id;
   const payers = new Set(ready.map(payerOf));
-  const detail = ready.length > 1 ? ready.find((r) => r.id === receiptId) : undefined;
+  const detail = ready.find((r) => r.id === receiptId);
   const closed = bill.status === "closed";
   const isHost = bill.host_id === uid;
   const canEditSplit = isHost && !closed && members.length > 1;
