@@ -1,0 +1,49 @@
+export type Bill = {
+  id: string;
+  code: string;
+  host_id: string;
+  status: "draft" | "review" | "open" | "closed";
+  merchant: string | null;
+  currency: string;
+  subtotal: number | null;
+  discount_total: number;
+  total: number | null;
+  receipt_path: string | null;
+  parse_ok: boolean | null;
+  created_at?: string;
+  closed_at?: string | null;
+};
+
+export type Item = {
+  id: string;
+  bill_id: string;
+  receipt_id: string;
+  kind: "item" | "discount";
+  name: string;
+  qty: number;
+  unit_price: number | null;
+  line_total: number;
+  position: number;
+};
+
+/** Una boleta de la mesa. `review` = el anfitrión todavía no la confirma. */
+export type Receipt = {
+  id: string;
+  bill_id: string;
+  status: "review" | "open";
+  split_mode: "items" | "equal";
+  merchant: string | null;
+  total: number | null;
+  parse_ok: boolean | null;
+  /** Propina que se suma al total; 0 si no corresponde o ya viene incluida. */
+  tip_pct: number;
+  /** Miembro que la pagó; sin valor, el anfitrión. */
+  paid_by?: string | null;
+};
+
+export type Claim = { item_id: string; user_id: string; bill_id: string; shares: number };
+
+export type Member = { bill_id: string; user_id: string; name: string; is_host: boolean; joined_at?: string; amount_due?: number | null };
+
+/** Todo lo que se sabe de una mesa. */
+export type TableData = { bill: Bill; members: Member[]; receipts: Receipt[]; items: Item[]; claims: Claim[] };

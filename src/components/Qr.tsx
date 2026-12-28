@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import qrcode from "qrcode-generator";
-import { shareLink } from "../lib/shareLink";
+import { shareLink } from "@/shared/shareLink";
 
 export function joinUrl(code: string) {
   return `${location.origin}${location.pathname}#/m/${code}`;

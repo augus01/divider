@@ -12,7 +12,8 @@ export function ModalSheet({ labelledBy, trigger, onDismiss, dismissible = true,
   const ref = useRef<HTMLDialogElement>(null);
 
   useLayoutEffect(() => {
-    const dialog = ref.current!;
+    const dialog = ref.current;
+    if (!dialog) return;
     dialog.showModal();
     dialog.querySelector<HTMLElement>("[data-sheet-focus]")?.focus();
     return () => {

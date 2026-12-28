@@ -1,0 +1,149 @@
+import { useMemo, useState } from "react";
+import { closingAmounts, type Claim, type Receipt, type TableData, type useTable } from "@/features/cuenta";
+import { applyRoundSurcharge, computeRoundSurcharge, latestCompletedRound, loadRoundResults } from "@/features/minijuegos";
+import { go } from "@/shared/navigation";
+import { claimItem, closeBill, deleteReceipt, releaseItem, setReceiptPayer, setReceiptTip, splitItem } from "../api/mesa";
+import { claimErrorMessage, closeErrorMessage } from "../domain/errors";
+import { tableView } from "../domain/tableView";
+
+type MesaInput = Pick<ReturnType<typeof useTable>, "setData" | "reload"> & { data: TableData; uid: string; receiptId?: string };
+
+/** Lo que muestra la mesa y lo que se puede hacer en ella. */
+export function useMesa({ data, setData, reload, uid, receiptId }: MesaInput) {
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [closing, setClosing] = useState(false);
+  const [claimPending, setClaimPending] = useState(false);
+  const [confirming, setConfirming] = useState<{ trigger: HTMLButtonElement; receipt?: Receipt } | null>(null);
+  const [draft, setDraft] = useState<{ itemId: string; users: string[] } | null>(null);
+  const [splitError, setSplitError] = useState<string | null>(null);
+  const [expandedShares, setExpandedShares] = useState<Set<string>>(new Set());
+
+  const view = useMemo(() => tableView(data, uid, receiptId), [data, uid, receiptId]);
+  const { billId, members, claims, split, detail, closed, canEditSplit } = view;
+  const busy = closing || claimPending;
+
+  function askConfirmation(trigger: HTMLButtonElement, receipt?: Receipt) {
+    setActionError(null);
+    setConfirming({ trigger, receipt });
+  }
+
+  async function close() {
+    if (closed || busy) return;
+    setClosing(true); setActionError(null);
+    const claimSnapshot: Record<string, Record<string, number>> = {};
+    for (const { item_id, user_id, shares } of claims) {
+      if (split.byItem[item_id]?.some((part) => part.userId === user_id)) {
+        (claimSnapshot[item_id] ??= {})[user_id] = shares;
+      }
+    }
+    const results = await loadRoundResults(billId);
+    if (results.error) {
+      setClosing(false);
+      setActionError(`No pudimos consultar las rondas: ${results.error.message}`);
+      return;
+    }
+    const latest = latestCompletedRound(results.rounds, results.scores, members);
+    const payout = latest && computeRoundSurcharge(latest.board, latest.round, split.owed);
+    const amounts = applyRoundSurcharge(closingAmounts(split, members), payout);
+    const { error } = await closeBill(billId, amounts, claimSnapshot);
+    setClosing(false);
+    if (error) setActionError(closeErrorMessage(error.message));
+    else setConfirming(null);
+    void reload();
+  }
+
+  async function toggle(itemId: string) {
+    if (closed || busy) return;
+    setActionError(null);
+    setClaimPending(true);
+    const previous = claims.find((c) => c.item_id === itemId && c.user_id === uid);
+    const otherClaims = (list: Claim[]) => list.filter((c) => !(c.item_id === itemId && c.user_id === uid));
+    // Optimista: la mesa entera lo verá por Realtime.
+    setData((d) => d && {
+      ...d,
+      claims: previous
+        ? otherClaims(d.claims)
+        : [...otherClaims(d.claims), { item_id: itemId, user_id: uid, bill_id: billId, shares: 1 }],
+    });
+    const res = previous
+      ? await releaseItem(itemId, uid)
+      : await claimItem(billId, itemId);
+    if (res.error) {
+      setData((d) => d && {
+        ...d,
+        claims: previous ? [...otherClaims(d.claims), previous] : otherClaims(d.claims),
+      });
+      setActionError(claimErrorMessage(res.error.message));
+      await reload();
+    }
+    setClaimPending(false);
+  }
+
+  async function saveSplit() {
+    if (!canEditSplit || busy || !draft?.users.length) return;
+    setClaimPending(true);
+    setActionError(null);
+    setSplitError(null);
+    const { error } = await splitItem(draft.itemId, draft.users);
+    if (error) {
+      setSplitError(`No pudimos guardar la división: ${error.message}`);
+    } else {
+      await reload();
+      setDraft(null);
+    }
+    setClaimPending(false);
+  }
+
+  async function removeReceipt(receipt: Receipt) {
+    if (closed || busy) return;
+    setClaimPending(true); setActionError(null);
+    const { error } = await deleteReceipt(receipt.id);
+    if (error) setActionError(`No pudimos quitar la boleta: ${error.message}`);
+    else {
+      setConfirming(null);
+      if (detail) go(`/b/${billId}`);
+    }
+    await reload();
+    setClaimPending(false);
+  }
+
+  async function setPayer(receipt: Receipt, userId: string) {
+    if (closed || busy) return;
+    setClaimPending(true); setActionError(null);
+    const { error } = await setReceiptPayer(receipt.id, userId);
+    if (error) setActionError(`No pudimos guardar quién pagó: ${error.message}`);
+    await reload();
+    setClaimPending(false);
+  }
+
+  async function setTip(receipt: Receipt, pct: number) {
+    if (closed || busy) return;
+    setClaimPending(true); setActionError(null);
+    const { error } = await setReceiptTip(receipt.id, pct);
+    if (error) setActionError(`No pudimos guardar la propina: ${error.message}`);
+    await reload();
+    setClaimPending(false);
+  }
+
+  function editSplit(next: typeof draft) {
+    setSplitError(null);
+    setDraft(next);
+  }
+
+  function toggleShares(itemId: string) {
+    setExpandedShares((current) => {
+      const next = new Set(current);
+      if (next.has(itemId)) next.delete(itemId);
+      else next.add(itemId);
+      return next;
+    });
+  }
+
+  return {
+    ...view, busy, closing, actionError, confirming, draft, splitError, expandedShares,
+    askConfirmation, dismissConfirmation: () => setConfirming(null),
+    close, toggle, saveSplit, removeReceipt, setPayer, setTip, editSplit, toggleShares,
+  };
+}
+
+export type MesaModel = ReturnType<typeof useMesa>;

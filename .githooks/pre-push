@@ -1,0 +1,3 @@
+#!/bin/sh
+# Lint, tipos, capas y pruebas antes de empujar. En una emergencia: git push --no-verify
+exec npm run check
