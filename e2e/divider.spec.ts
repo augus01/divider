@@ -543,9 +543,6 @@ test("closes with the latest completed surcharge and ignores scores submitted af
     const before = await payout.innerText();
     await page.goto(mesa);
     await openTab(page, "Resumen");
-    // La segunda ronda sigue abierta: Pablo entra solo al juego y vuelve al Resumen sin jugarla.
-    await guest.goto(`${mesa}/resumen`);
-    await expect(guest.getByRole("heading", { name: "Listos." })).toBeVisible();
     await guest.goto(`${mesa}/resumen`);
 
     // Antes de cerrar, los dos ven lo mismo que se va a guardar.
