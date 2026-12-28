@@ -1380,6 +1380,33 @@ test("after a scan, an equal split goes straight to the QR, or to the table for 
   await page.screenshot({ path: testInfo.outputPath("split-choice-extra.png") });
 });
 
+test("an equal split that would drop a claimed item explains it in Spanish", async ({ page }) => {
+  await createBill(page);
+  await page.getByRole("button", { name: /Probar sin boleta/ }).click();
+  await page.getByRole("button", { name: /^Por ítem/ }).click();
+  await page.getByRole("button", { name: "Todo bien, crear la salida" }).click();
+  await page.getByRole("button", { name: "Ir a la cuenta" }).click();
+  await openReceipt(page);
+  await page.getByRole("button", { name: "Es mío" }).first().click();
+  await expect(yourPart(page)).toContainText("$5.000");
+
+  // Otro dispositivo agregó el ítem reclamado y esta pantalla aún no lo ve: la base responde PT409.
+  await page.route("**/rest/v1/rpc/replace_receipt", async (route) => {
+    const body = route.request().postDataJSON();
+    body.p_items = body.p_items.slice(1);
+    await route.continue({ postData: JSON.stringify(body) });
+  });
+  await page.goto(page.url().replace(/(#\/b\/[^/]+).*/, "$1/division"));
+  await page.getByRole("button", { name: /^Partes iguales/ }).click();
+  await expect(page.locator(".error")).toHaveText("Alguien ya eligió ítems de esta boleta. Revísala y vuelve a intentar.");
+  await expect(page.getByText("receipt claims require confirmation")).toHaveCount(0);
+
+  await page.unroute("**/rest/v1/rpc/replace_receipt");
+  await page.getByRole("button", { name: /^Partes iguales/ }).click();
+  await page.getByRole("button", { name: "Ir a la cuenta" }).click();
+  await expect(yourPart(page)).toContainText("$10.000");
+});
+
 test("a scan without a readable total asks for it before splitting equally", async ({ page }) => {
   await createBill(page);
   await page.route("**/rest/v1/rpc/replace_receipt", async (route) => {

@@ -26,7 +26,7 @@ export async function saveReceipt({ billId, receiptId, items, receipt, confirmed
     p_confirmed_item_ids: confirmedItemIds,
   });
   if (error?.code === "PT409" && error.message === "receipt claims require confirmation") {
-    return { error: error.message, claimedItemIds: JSON.parse(error.details) as string[] };
+    return { error: "Alguien ya eligió ítems de esta boleta. Revísala y vuelve a intentar.", claimedItemIds: JSON.parse(error.details) as string[] };
   }
   return { error: error ? failureMessage(error, "No pudimos guardar la boleta. Intenta de nuevo.") : null };
 }
