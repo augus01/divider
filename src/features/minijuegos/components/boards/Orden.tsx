@@ -11,7 +11,7 @@ export function Orden(props: BoardProps) {
     <BoardFrame progress={`Toca el ${Math.min(next, board.steps)}`} penaltyMs={board.penaltyMs}>
       <div className="board-grid" style={{ gridTemplateColumns: "repeat(3, 1fr)" }}>
         {numbers.map((n) => (
-          <button key={n} type="button" className={`board-tile num${n < next ? " used" : ""}`} disabled={n < next}
+          <button key={n} type="button" className={`board-tile order-tile num${n < next ? " used" : ""}`} disabled={n < next}
             {...onTap(() => (n === next ? board.advance() : board.miss()))}>{n}</button>
         ))}
       </div>

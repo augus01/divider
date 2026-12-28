@@ -81,9 +81,9 @@ test("the game is chosen from a cover flow by swiping, tapping a cover or using 
 const humanPace = (page: Page) => page.waitForTimeout(120);
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 
-const PLAY: { game: string; unit: string; play: (page: Page) => Promise<void> }[] = [
+const PLAY: { game: string; unit: string; color: string; play: (page: Page) => Promise<void> }[] = [
   {
-    game: "Puntería", unit: "ms por blanco", play: async (page) => {
+    game: "Puntería", unit: "ms por blanco", color: "rgb(75, 76, 240)", play: async (page) => {
       await page.locator(".aim-miss").dispatchEvent("pointerdown");
       await expect(page.getByText("+0,3 s por errores")).toBeVisible();
       for (let i = 1; i <= 10; i++) {
@@ -94,7 +94,7 @@ const PLAY: { game: string; unit: string; play: (page: Page) => Promise<void> }[
     },
   },
   {
-    game: "Orden", unit: "ms por número", play: async (page) => {
+    game: "Orden", unit: "ms por número", color: "rgb(255, 210, 63)", play: async (page) => {
       await button(page, "5").click();
       await expect(page.getByText("+0,5 s por errores")).toBeVisible();
       for (let i = 1; i <= 12; i++) {
@@ -104,7 +104,7 @@ const PLAY: { game: string; unit: string; play: (page: Page) => Promise<void> }[
     },
   },
   {
-    game: "Colores", unit: "ms por palabra", play: async (page) => {
+    game: "Colores", unit: "ms por palabra", color: "rgb(22, 22, 26)", play: async (page) => {
       for (let i = 1; i <= 8; i++) {
         await expect(page.getByText(`Palabra ${i} de 8`)).toBeVisible();
         const word = page.locator(".ink-word");
@@ -118,7 +118,7 @@ const PLAY: { game: string; unit: string; play: (page: Page) => Promise<void> }[
     },
   },
   {
-    game: "Memoria", unit: "ms por carta", play: async (page) => {
+    game: "Memoria", unit: "ms por carta", color: "rgb(15, 123, 108)", play: async (page) => {
       const card = (n: number) => page.getByRole("button", { name: new RegExp(`^Carta ${n}:`) });
       const symbols: string[] = [];
       for (let n = 1; n <= 12; n++) {
@@ -129,14 +129,15 @@ const PLAY: { game: string; unit: string; play: (page: Page) => Promise<void> }[
       await expect(page.locator(".memory-card.up:not(.used)")).toHaveCount(0);
       for (const symbol of new Set(symbols)) {
         const [a, b] = symbols.flatMap((s, i) => (s === symbol ? [i + 1] : []));
-        if (await card(a).isDisabled()) continue;
+        // Un par destapado de corrido en la primera pasada ya quedó resuelto.
+        if (a % 2 && b === a + 1) continue;
         await card(a).click();
         await card(b).click();
       }
     },
   },
   {
-    game: "El distinto", unit: "ms por tablero", play: async (page) => {
+    game: "El distinto", unit: "ms por tablero", color: "rgb(233, 226, 255)", play: async (page) => {
       for (let i = 1; i <= 6; i++) {
         await expect(page.getByText(`Tablero ${i} de 6`)).toBeVisible();
         const odd = await page.locator(".board-tile").evaluateAll((all) => {
@@ -150,7 +151,7 @@ const PLAY: { game: string; unit: string; play: (page: Page) => Promise<void> }[
   },
 ];
 
-for (const { game, unit, play } of PLAY) {
+for (const { game, unit, color, play } of PLAY) {
   test(`plays ${game} and saves the score`, async ({ page }, testInfo) => {
     await openLobby(page);
     await openPicker(page);
@@ -165,10 +166,14 @@ for (const { game, unit, play } of PLAY) {
     await expect(page.locator(".board")).toBeVisible({ timeout: 5_000 });
     await page.screenshot({ path: testInfo.outputPath("juego.png") });
     expect(await page.locator(".board").evaluate((el) => el.scrollHeight - el.clientHeight)).toBe(0);
+    // Por dentro, el juego lleva el color de su portada.
+    const background = () => page.locator(".game").evaluate((el) => getComputedStyle(el).backgroundColor);
+    expect(await background()).toBe(color);
     await play(page);
     const ranking = page.getByRole("button", { name: "Ver ranking" });
     await expect(ranking).toBeVisible();
     await expect(page.getByText(/^Tú: \d+ ms$/)).toBeVisible();
+    expect(await background()).toBe(color);
     await ranking.click();
     await page.reload();
     await expect(page.getByRole("listitem").filter({ hasText: "Tú" })).toContainText(unit);

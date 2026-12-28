@@ -12,8 +12,9 @@ export function Colores(props: BoardProps) {
       <p className="ink-word" data-ink={current.ink} style={{ color: current.hex }}>{current.word}</p>
       <div className="board-grid" style={{ gridTemplateColumns: "repeat(2, 1fr)", flex: "none" }}>
         {INKS.map((c) => (
-          <button key={c.id} type="button" className="board-tile ink-option" {...onTap(() => (c.id === current.ink ? board.advance() : board.miss()))}>
-            <span className="ink-dot" style={{ background: c.hex }} aria-hidden="true" />{c.name}
+          <button key={c.id} type="button" className="board-tile ink-option" style={{ background: c.hex }}
+            {...onTap(() => (c.id === current.ink ? board.advance() : board.miss()))}>
+            {c.name}
           </button>
         ))}
       </div>

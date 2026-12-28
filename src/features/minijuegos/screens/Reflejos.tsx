@@ -3,6 +3,7 @@ import { useTable, type Member } from "@/features/cuenta";
 import { computeLeaderboard, GAMES, plausible, wasMemberAtRound, type GameKind } from "../domain/games";
 import { isBoardGame } from "../domain/boards";
 import { BEATS, INSTRUCTIONS, phaseTitle, type Phase } from "../domain/gameCopy";
+import { GameArt, gameColors } from "../components/GameCover";
 import { Board } from "../components/boards/Board";
 import { markRoundSeen, useRound } from "../hooks/useRound";
 import { go } from "@/shared/navigation";
@@ -209,6 +210,8 @@ function Game({ billId, uid, name, joinedAt, members, isHost }: {
   const boardGame = phase === "go" && isBoardGame(game) ? game : null;
   const tappable = phase !== "done" && !boardGame;
   const cls = boardGame ? "wait playing" : phase === "go" ? "go" : phase === "done" ? "done" : "wait";
+  // En los juegos de ritmo y reflejo, la partida se nota porque los colores se invierten.
+  const inverted = !isBoardGame(game) && (phase === "wait" || (game === "reflejos" && (phase === "ready" || phase === "early")));
   const unit = GAMES[game].unit;
   const pulsoClock = elapsed < 1500 ? (elapsed / 1000).toFixed(2) : "?.??";
   const title = phase === "done" ? `${ms} ms` : game === "pulso" && phase === "go" ? pulsoClock : phaseTitle(game, phase);
@@ -216,13 +219,10 @@ function Game({ billId, uid, name, joinedAt, members, isHost }: {
     ? `${unit}${stoppedSec ? ` · Paraste en ${stoppedSec} s` : ""} · Terminaron ${finished} de ${playerCount}.`
     : game === "latido" && phase === "go" ? `Toque ${Math.min(tapCount + 1, BEATS)} de ${BEATS}.` : INSTRUCTIONS[game][phase];
 
-  const pulse = game === "latido" && phase === "go"
-    ? { transform: `scale(${beat % 2 ? 1 : 1.08})`, transition: "transform 80ms" }
-    : undefined;
-
   return (
     <div
-      className={`game ${cls}`}
+      className={`game ${cls}${inverted ? " inverted" : ""}`}
+      style={gameColors(game)}
       onPointerDown={tappable ? tap : undefined}
       role={tappable ? "button" : undefined}
       tabIndex={tappable ? 0 : -1}
@@ -252,12 +252,13 @@ function Game({ billId, uid, name, joinedAt, members, isHost }: {
       </p>
 
       {boardGame ? <Board key={roundId} game={boardGame} onFinish={finish} /> : <div style={{ marginTop: "auto", marginBottom: "auto" }} aria-live="polite">
-        <h1 className="big num" style={{ fontSize: phase === "go" || phase === "ready" ? 120 : 72, ...pulse }}>{title}</h1>
+        <GameArt game={game} beat={game === "latido" && phase === "go" ? beat : undefined} />
+        <h1 className="big num">{title}</h1>
         <p style={{ marginTop: 20, fontSize: 22, fontWeight: 500, lineHeight: 1.3, letterSpacing: "-.01em" }}>
           {sub}
         </p>
         {phase === "done" && saving && (
-          <p className="row muted" style={{ marginTop: 12, fontSize: 14 }}>
+          <p className="row" style={{ marginTop: 12, fontSize: 14 }}>
             <span className="spinner" style={{ width: 14, height: 14, borderWidth: 2 }} /> Guardando puntaje…
           </p>
         )}
@@ -276,7 +277,7 @@ function Game({ billId, uid, name, joinedAt, members, isHost }: {
           {board.done.length > 0 && (
             <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
               {board.done.map((p) => (
-                <span key={p.uid} className={`pill ${p.uid === uid ? "pill-menta" : "pill-gray"} num`}>
+                <span key={p.uid} className={`pill num${p.uid === uid ? " me" : ""}`}>
                   {p.uid === uid ? "Tú" : p.name}: {p.ms} ms
                 </span>
               ))}

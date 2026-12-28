@@ -143,7 +143,7 @@ function Lobby({ billId, uid, me, members, hostId }: { billId: string; uid: stri
           </div>
         </ModalSheet>
       )}
-      {launching && <Countdown title={`Todos listos · ${GAMES[launching.game].t}`} onDone={() => enter(launching)} />}
+      {launching && <Countdown game={launching.game} title={`Todos listos · ${GAMES[launching.game].t}`} onDone={() => enter(launching)} />}
     </main>
   );
 }

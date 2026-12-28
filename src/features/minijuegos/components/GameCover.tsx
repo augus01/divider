@@ -1,7 +1,11 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import type { GameKind } from "../domain/games";
 
-type Cover = { bg: string; art: ReactNode };
+/** `ink` es el color de los textos sobre `bg`, dentro del juego. */
+type Cover = { bg: string; ink: string; art: ReactNode };
+
+/** Trazos que toman el color del texto cuando el juego invierte sus colores. */
+const LINE = { fill: "var(--fg, #0a0a0b)" };
 
 const spot = (x: number, y: number, r: number, fill: string) => <circle key={`${x}-${y}-${r}`} cx={x} cy={y} r={r} fill={fill} />;
 const tile = (i: number, fill: string) =>
@@ -11,14 +15,16 @@ const tile = (i: number, fill: string) =>
 export const COVERS: Record<GameKind, Cover> = {
   reflejos: {
     bg: "#2ee59d",
-    art: <path d="M68 12 30 66h24l-8 42 44-60H64z" fill="#0a0a0b" />,
+    ink: "#0a0a0b",
+    art: <path d="M68 12 30 66h24l-8 42 44-60H64z" style={LINE} />,
   },
   pulso: {
     bg: "#ff5a1f",
+    ink: "#0a0a0b",
     art: (
       <>
-        <rect x="53" y="14" width="14" height="12" rx="3" fill="#0a0a0b" />
-        {spot(60, 66, 40, "#0a0a0b")}
+        <rect x="53" y="14" width="14" height="12" rx="3" style={LINE} />
+        <circle cx="60" cy="66" r="40" style={LINE} />
         {spot(60, 66, 32, "#fff0e8")}
         <path d="M60 66V34a32 32 0 0 1 0 64z" fill="#ffb81c" />
         <path d="M60 66v26" stroke="#0a0a0b" strokeWidth="6" strokeLinecap="round" />
@@ -28,6 +34,7 @@ export const COVERS: Record<GameKind, Cover> = {
   },
   latido: {
     bg: "#ff9ec4",
+    ink: "#4a0620",
     art: (
       <>
         <path d="M60 102C22 76 14 56 20 40c7-18 30-19 40 0 10-19 33-18 40 0 6 16-2 36-40 62z" fill="#d81e5b" />
@@ -37,10 +44,12 @@ export const COVERS: Record<GameKind, Cover> = {
   },
   punteria: {
     bg: "#4b4cf0",
+    ink: "#ffffff",
     art: <>{[[44, "#fff"], [33, "#ff5a1f"], [22, "#fff"], [11, "#ff5a1f"]].map(([r, fill]) => spot(60, 60, Number(r), String(fill)))}</>,
   },
   orden: {
     bg: "#ffd23f",
+    ink: "#0a0a0b",
     art: (
       <>
         <path d="M30 86 60 60l30-28" stroke="#0a0a0b" strokeWidth="5" strokeDasharray="2 10" strokeLinecap="round" />
@@ -55,6 +64,7 @@ export const COVERS: Record<GameKind, Cover> = {
   },
   colores: {
     bg: "#16161a",
+    ink: "#ffffff",
     art: (
       <>
         <text x="60" y="58" textAnchor="middle" fontFamily="Outfit, Geist, sans-serif" fontWeight="700" fontSize="36" letterSpacing="-1" fill="#4d8dff">Rojo</text>
@@ -64,6 +74,7 @@ export const COVERS: Record<GameKind, Cover> = {
   },
   memoria: {
     bg: "#0f7b6c",
+    ink: "#ffffff",
     art: (
       <>
         <g transform="rotate(-10 40 62)">
@@ -79,9 +90,22 @@ export const COVERS: Record<GameKind, Cover> = {
   },
   distinto: {
     bg: "#e9e2ff",
+    ink: "#2a1373",
     art: <>{Array.from({ length: 9 }, (_, i) => tile(i, i === 5 ? "#b79bff" : "#6b3df5"))}</>,
   },
 };
+
+/** Colores de la portada como variables, para vestir las pantallas del juego. */
+export const gameColors = (game: GameKind) => ({ "--tint": COVERS[game].bg, "--tint-ink": COVERS[game].ink }) as CSSProperties;
+
+/** El dibujo de la portada sin su fondo, para ponerlo sobre una pantalla del mismo color. */
+export function GameArt({ game, beat }: { game: GameKind; beat?: number }) {
+  return (
+    <svg viewBox="8 8 104 104" className="game-art" aria-hidden="true" style={beat == null ? undefined : { transform: `scale(${beat % 2 ? 1 : 1.14})` }}>
+      {COVERS[game].art}
+    </svg>
+  );
+}
 
 export function GameCover({ game }: { game: GameKind }) {
   const { bg, art } = COVERS[game];

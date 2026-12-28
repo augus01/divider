@@ -84,9 +84,9 @@ const ODD_LEVELS = [
   { size: 4, delta: 10 }, { size: 4, delta: 8 }, { size: 5, delta: 7 },
 ];
 
-/** Tableros con un cuadro más claro que el resto; la diferencia se achica en cada uno. */
+/** Tableros violetas, como la portada, con un cuadro más claro que el resto; la diferencia se achica en cada uno. */
 export const oddBoards = (random: Random = Math.random): OddBoard[] =>
   ODD_LEVELS.map(({ size, delta }) => {
-    const hue = pick(360, random);
-    return { size, odd: pick(size * size, random), base: `hsl(${hue} 65% 48%)`, other: `hsl(${hue} 65% ${48 + delta}%)` };
+    const hue = 245 + pick(45, random);
+    return { size, odd: pick(size * size, random), base: `hsl(${hue} 85% 55%)`, other: `hsl(${hue} 85% ${55 + delta}%)` };
   });
