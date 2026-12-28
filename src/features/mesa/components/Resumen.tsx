@@ -1,20 +1,55 @@
 import { money } from "@/shared/format";
 import { closingStatus } from "../domain/tableView";
 import type { MesaModel } from "../hooks/useMesa";
-import { EveryoneOwes } from "./EveryoneOwes";
+import { PersonRow, Settlement } from "./EveryoneOwes";
 
-function YourPart({ mesa }: { mesa: MesaModel }) {
-  const { uid, split, cur, pct, done, hasItems, closed, finalOf, breakdownOf } = mesa;
-  const breakdown = breakdownOf(uid);
+const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+function TableTotal({ mesa }: { mesa: MesaModel }) {
+  const { split, cur, pct, done, hasItems, closed, members, ready, tipTotal, finalOf } = mesa;
+  const total = closed ? members.reduce((sum, m) => sum + finalOf(m.user_id), 0) : split.tableTotal + tipTotal;
   return (
-    <section className="panel" aria-label="Tu parte">
-      <h2 style={{ fontFamily: "var(--font-body)", fontSize: 13, fontWeight: 500, lineHeight: 1.35, color: "var(--on-panel-muted)", letterSpacing: ".005em" }}>{closed ? "Pagaste" : "Tu parte"}</h2>
-      <p className="num" style={{ marginTop: 8, fontSize: 64, fontWeight: 500, lineHeight: .95, letterSpacing: "-.045em" }}>{money(finalOf(uid), cur)}</p>
-      {breakdown && <p className="num" style={{ marginTop: 6, fontSize: 14, color: "var(--on-panel-2)" }}>{breakdown}</p>}
+    <section className="panel" aria-label="Total de la salida">
+      <div className="topbar">
+        <h2 style={{ fontFamily: "var(--font-body)", fontSize: 13, fontWeight: 500, lineHeight: 1.35, color: "var(--on-panel-muted)", letterSpacing: ".005em" }}>Total de la salida</h2>
+        <span className="pill pill-panel">{count(ready.length, "boleta", "boletas")} · {count(members.length, "persona", "personas")}</span>
+      </div>
+      <p className="num" style={{ marginTop: 8, fontSize: 56, fontWeight: 500, lineHeight: .95, letterSpacing: "-.045em" }}>{money(total, cur)}</p>
       <div className="bar" style={{ marginTop: 18 }}><div style={{ width: `${pct}%` }} /></div>
       <div className="topbar" style={{ marginTop: 10, minHeight: 0 }}>
         <span style={{ fontSize: 13 }}>{done && !hasItems ? "En partes iguales" : `${split.ownedCount} de ${split.itemCount} asignados`}</span>
-        <span className="mono" style={{ fontSize: 12, color: "var(--on-panel-muted)" }}>{money(split.assigned, cur)} de {money(split.tableTotal, cur)}</span>
+        <span className="mono" style={{ fontSize: 12, color: "var(--on-panel-muted)" }}>{tipTotal > 0 ? `Propina ${money(tipTotal, cur)}` : "Sin propina"}</span>
+      </div>
+    </section>
+  );
+}
+
+/** Quiénes están en la salida, con la persona que mira primero. */
+function Participants({ mesa, people }: { mesa: MesaModel; people: MesaModel["members"] }) {
+  return (
+    <section aria-labelledby="participants-title">
+      <h2 id="participants-title" className="eyebrow">En esta salida ({people.length})</h2>
+      <ul className="members-strip">
+        {people.map((m) => {
+          const me = m.user_id === mesa.uid;
+          return (
+            <li key={m.user_id} className={`member-chip${me ? " me" : ""}`}>
+              <span className="mini-avatar" aria-hidden="true">{m.name.charAt(0).toUpperCase()}</span>
+              {m.name}{me && " (Tú)"}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+function Members({ mesa, people }: { mesa: MesaModel; people: MesaModel["members"] }) {
+  return (
+    <section className="resumen-card" aria-label={mesa.closed ? "Cada uno pagó" : "Cada uno debe"}>
+      <h2 className="eyebrow">Integrantes ({people.length}) · {mesa.closed ? "cada uno pagó" : "cada uno debe"}</h2>
+      <div style={{ marginTop: 8 }}>
+        {people.map((m) => <PersonRow key={m.user_id} mesa={mesa} member={m} featured />)}
       </div>
     </section>
   );
@@ -44,9 +79,10 @@ function CloseCard({ mesa }: { mesa: MesaModel }) {
   );
 }
 
-/** Lo que paga cada uno y el cierre de la cuenta. */
+/** El total de la salida, quiénes participan, lo que paga cada uno y, al final, el cierre de la cuenta. */
 export function Resumen({ mesa }: { mesa: MesaModel }) {
-  const { closed } = mesa;
+  const { closed, members, uid, payers } = mesa;
+  const people = [...members].sort((a, b) => Number(b.user_id === uid) - Number(a.user_id === uid));
   return (
     <>
       <div className="mesa-head">
@@ -55,9 +91,13 @@ export function Resumen({ mesa }: { mesa: MesaModel }) {
           {closed && <p className="ink-2">Quedó guardada en Mis salidas.</p>}
         </div>
       </div>
-      <YourPart mesa={mesa} />
+      <TableTotal mesa={mesa} />
+      <Participants mesa={mesa} people={people} />
+      <Members mesa={mesa} people={people} />
+      {members.length > 1 && payers.size > 0 && (
+        <section className="resumen-card"><Settlement mesa={mesa} /></section>
+      )}
       {!closed && <CloseCard mesa={mesa} />}
-      <EveryoneOwes mesa={mesa} />
     </>
   );
 }

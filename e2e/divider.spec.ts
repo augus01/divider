@@ -607,7 +607,7 @@ test("closes with the latest completed surcharge and ignores scores submitted af
     await expect(paid.locator(".debe-row").filter({ hasText: "Tú" })).toContainText("$7.800");
     await expect(paid.locator(".debe-row").filter({ hasText: "Pablo" })).toContainText("$2.200");
 
-    await expect(yourPart(guest)).toContainText("Pagaste");
+    await expect(guest.getByRole("region", { name: "Cada uno pagó" })).toBeVisible();
     await expect(yourPart(guest)).toContainText("$2.200");
     await guest.goto(ranking);
     await expect.poll(() => payout.innerText()).toBe(before);
@@ -1228,7 +1228,8 @@ test("a round only takes scores from who was at the table when it started, and i
 });
 
 function yourPart(page: Page) {
-  return page.getByRole("region", { name: "Tu parte", exact: true, includeHidden: true });
+  // En Boletas es una sección; en Resumen, la fila propia de la lista de integrantes.
+  return page.locator('section[aria-label="Tu parte"], [role="group"][aria-label="Tu parte"]');
 }
 
 test("an equal split needs only the total, follows new members and can be closed without claims", async ({ page, browser, baseURL }) => {
@@ -1450,9 +1451,17 @@ test("each receipt keeps its own tip, inferred or edited, and closing shows the 
     await expect(yourPart(guest)).toContainText("$8.500");
 
     await openTab(page, "Resumen");
+    const total = page.getByRole("region", { name: "Total de la salida" });
+    await expect(total).toContainText("$17.000");
+    await expect(total).toContainText("2 boletas · 2 personas");
+    await expect(total).toContainText("Propina $1.000");
+    // Cada ficha lleva la inicial y el nombre.
+    await expect(page.getByRole("list").filter({ hasText: "(Tú)" }).getByRole("listitem")).toHaveText(["CCata (Tú)", "PPablo"]);
     const owes = page.getByRole("region", { name: "Cada uno debe" });
-    await expect(owes).toContainText("$16.000 / $16.000 asignados");
-    await expect(owes.getByText("Te transfieren a ti", { exact: true })).toBeVisible();
+    await expect(owes.locator(".debe-row").first()).toContainText("Tú");
+    await expect(page.getByRole("group", { name: "Transferencias" }).getByText("Te transfieren a ti", { exact: true })).toBeVisible();
+    // Cerrar va al final, después de los integrantes y las transferencias.
+    await expect(page.locator("main > section").last()).toContainText("Cerrar cuenta");
     await page.screenshot({ path: testInfo.outputPath("summary-open.png"), fullPage: true });
     await page.getByRole("button", { name: "Cerrar cuenta" }).click();
     const breakdown = page.getByRole("dialog").getByLabel("Desglose de la cuenta");
@@ -1463,9 +1472,11 @@ test("each receipt keeps its own tip, inferred or edited, and closing shows the 
     await page.getByRole("dialog").getByRole("button", { name: /^Sí, / }).click();
     const paid = page.getByRole("region", { name: "Cada uno pagó" }).filter({ visible: true });
     await expect(paid.getByText("Incluye $500 de propina").first()).toBeVisible();
-    await expect(paid.getByText("Consumo $8.000 + propina $500").first()).toBeHidden();
-    await paid.getByText("Pablo", { exact: true }).click();
+    // La parte propia va abierta; la de los demás se abre al tocarla.
+    await expect(yourPart(page).getByText("Consumo $8.000 + propina $500")).toBeVisible();
     await expect(paid.getByText("Consumo $8.000 + propina $500").filter({ visible: true })).toHaveCount(1);
+    await paid.getByText("Pablo", { exact: true }).click();
+    await expect(paid.getByText("Consumo $8.000 + propina $500").filter({ visible: true })).toHaveCount(2);
     await page.screenshot({ path: testInfo.outputPath("summary-closed.png"), fullPage: true });
     await openTab(page, "Boletas");
     await expect(page.getByRole("region", { name: "Súper" })).toContainText("sin propina");

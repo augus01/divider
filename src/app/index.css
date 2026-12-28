@@ -295,6 +295,24 @@ h1, h2, h3 { margin: 0; font-family: var(--font-display); font-weight: 600; }
 .debe-detail p + p { margin-top: 4px; color: var(--on-panel-2); }
 .avatar { width: 36px; height: 36px; border-radius: var(--r-pill); background: var(--panel-line); display: grid; place-items: center; font-size: 14px; font-weight: 500; flex: none; }
 .avatar.me { background: var(--menta); color: var(--ink); font-weight: 600; }
+.panel .settlement { margin-top: 16px; }
+.pill-panel { background: var(--panel-2); color: var(--on-panel-2); height: 24px; padding: 0 10px; font-size: 12px; }
+.pill-you { height: 20px; padding: 0 8px; font-size: 11px; flex: none; }
+
+/* Resumen: tira de participantes y tarjetas claras */
+.members-strip { display: flex; gap: 8px; margin: 8px calc(-1 * var(--gutter)) 0; padding: 0 var(--gutter) 2px; overflow-x: auto; list-style: none; scrollbar-width: none; }
+.members-strip::-webkit-scrollbar { display: none; }
+.member-chip { display: inline-flex; align-items: center; gap: 6px; flex: none; padding: 5px 12px 5px 5px; border-radius: var(--r-pill); background: var(--surface); border: 1px solid var(--line); font-size: 13px; font-weight: 600; white-space: nowrap; }
+.member-chip.me { background: var(--menta-soft); border-color: rgba(5, 118, 74, .25); color: var(--menta-ink); }
+.mini-avatar { width: 22px; height: 22px; border-radius: 50%; background: var(--ink); color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center; }
+.member-chip.me .mini-avatar { background: var(--menta-ink); }
+.resumen-card { padding: 16px; border: 1px solid var(--line-strong); border-radius: var(--r-xl); }
+.resumen-card .debe-row, .resumen-card .debe-item { border-color: var(--line); }
+.resumen-card .avatar { background: var(--surface); box-shadow: inset 0 0 0 1px var(--line-strong); }
+.resumen-card .avatar.me { background: var(--menta); box-shadow: none; }
+.resumen-card .debe-chevron, .resumen-card .debe-detail { color: var(--muted); }
+.resumen-card .debe-detail p + p { color: var(--ink-2); }
+.resumen-card .me { margin: 0 -8px 4px; padding-left: 8px; padding-right: 8px; border-radius: var(--r-md); border-bottom: 0; background: var(--menta-tint, #f3fef9); }
 
 /* Barra y burbujas de la mesa */
 html:has(.table-shell) { scroll-padding: 64px 0 124px; }
