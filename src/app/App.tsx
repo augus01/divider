@@ -2,7 +2,7 @@ import { lazy, startTransition, Suspense, useEffect, useLayoutEffect, useState }
 import { ensureSession } from "@/features/cuenta";
 import { Brand } from "@/components/Logo";
 import { LogoLoader } from "@/components/LogoLoader";
-import { Home } from "@/features/inicio/screens/Home";
+import { Salidas } from "@/features/salidas/screens/Salidas";
 
 const screens = {
   Join: () => import("@/features/mesa/screens/Join").then((m) => ({ default: m.Join })),
@@ -14,7 +14,7 @@ const screens = {
   Reflejos: () => import("@/features/minijuegos/screens/Reflejos").then((m) => ({ default: m.Reflejos })),
   Ranking: () => import("@/features/minijuegos/screens/Ranking").then((m) => ({ default: m.Ranking })),
   Invitar: () => import("@/features/mesa/screens/Invitar").then((m) => ({ default: m.Invitar })),
-  Salidas: () => import("@/features/salidas/screens/Salidas").then((m) => ({ default: m.Salidas })),
+  Home: () => import("@/features/inicio/screens/Home").then((m) => ({ default: m.Home })),
 };
 const Join = lazy(screens.Join);
 const Upload = lazy(screens.Upload);
@@ -25,9 +25,9 @@ const Ronda = lazy(screens.Ronda);
 const Reflejos = lazy(screens.Reflejos);
 const Ranking = lazy(screens.Ranking);
 const Invitar = lazy(screens.Invitar);
-const Salidas = lazy(screens.Salidas);
+const Home = lazy(screens.Home);
 
-type BillView = "upload" | "choose" | "review" | "items" | "equal" | "invite" | "table" | "ronda" | "reflejos" | "ranking" | "minijuegos";
+type BillView = "upload" | "choose" | "review" | "items" | "equal" | "invite" | "table" | "summary" | "ronda" | "reflejos" | "ranking" | "minijuegos";
 type Route =
   | { name: "landing" }
   | { name: "salidas" }
@@ -36,16 +36,16 @@ type Route =
 
 const VIEWS: Record<string, BillView> = {
   boleta: "upload", division: "choose", revision: "review", items: "items", pareja: "equal", qr: "invite",
-  ronda: "ronda", reflejos: "reflejos", ranking: "ranking", minijuegos: "minijuegos", detalle: "table",
+  ronda: "ronda", reflejos: "reflejos", ranking: "ranking", minijuegos: "minijuegos", detalle: "table", resumen: "summary",
 };
 
 function parseHash(): Route {
   const [, a, b, view, arg] = location.hash.replace(/^#/, "").split("/");
   if (a === "unirse") return { name: "join" };
-  if (a === "salidas") return { name: "salidas" };
+  if (a === "como-funciona") return { name: "landing" };
   if (a === "m" && b) return { name: "join", code: b };
   if (a === "b" && b) return { name: VIEWS[view ?? ""] ?? "table", billId: b, arg };
-  return { name: "landing" };
+  return { name: "salidas" };
 }
 
 export function App() {
@@ -53,11 +53,16 @@ export function App() {
   const [uid, setUid] = useState<string | null>(null);
   const [authError, setAuthError] = useState<string | null>(null);
 
+  const connect = () => {
+    setAuthError(null);
+    ensureSession().then(setUid).catch((e) => setAuthError(e.message));
+  };
+
   useEffect(() => {
     // Con la transición se sigue viendo la pantalla actual hasta que la nueva está lista.
     const onHash = () => startTransition(() => setRoute(parseHash()));
     window.addEventListener("hashchange", onHash);
-    ensureSession().then(setUid).catch((e) => setAuthError(e.message));
+    connect();
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
 
@@ -68,14 +73,15 @@ export function App() {
     if (inApp) for (const load of Object.values(screens)) load().catch(() => { /* se reintenta al abrirla */ });
   }, [inApp]);
 
-  if (route.name === "landing") return <Home hasSession={uid !== null} />;
+  if (route.name === "landing") return <Suspense key="landing" fallback={<LogoLoader label="Cargando pantalla…" />}><Home /></Suspense>;
 
   if (authError) {
     return (
       <main className="app">
         <header className="topbar"><Brand /></header>
-        <div className="error">{authError}</div>
-        <a href="#/" className="btn btn-ghost btn-block">Volver al inicio</a>
+        <div className="error" role="alert">{authError}</div>
+        <button type="button" className="btn btn-primary btn-block" onClick={connect}>Reintentar</button>
+        <a href="#/como-funciona" className="btn btn-ghost btn-block">Cómo funciona</a>
       </main>
     );
   }
@@ -100,6 +106,7 @@ function renderScreen(route: Exclude<Route, { name: "landing" }>, uid: string) {
     case "equal": return <Review key={`${route.name}/${route.arg}`} billId={route.billId} receiptId={route.arg} equal={route.name === "equal"} />;
     case "invite": return <Invitar billId={route.billId} uid={uid} fromMesa={route.arg === "mesa"} />;
     case "table": return <Mesa billId={route.billId} uid={uid} receiptId={route.arg} />;
+    case "summary": return <Mesa billId={route.billId} uid={uid} summary />;
     case "ronda": return <Ronda billId={route.billId} uid={uid} />;
     case "reflejos": return <Reflejos billId={route.billId} uid={uid} />;
     case "ranking": return <Ranking billId={route.billId} uid={uid} />;

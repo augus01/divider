@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useTable } from "@/features/cuenta";
+import { TableShell, useTable } from "@/features/cuenta";
 import { go } from "@/shared/navigation";
 import { LoadError } from "@/components/LoadError";
 import { LogoLoader } from "@/components/LogoLoader";
@@ -10,7 +10,7 @@ const BACK = <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" 
 const SHARE = <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" /></svg>;
 const COPY = <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V5a1 1 0 0 1 1-1h10" /></svg>;
 
-/** Paso 3 de 3: QR y código para que el resto entre. Muestra en vivo quién ya entró. */
+/** QR y código para que el resto entre: paso 3 de 3 al crear la salida y burbuja QR en la mesa. Muestra en vivo quién ya entró. */
 export function Invitar({ billId, uid, fromMesa }: { billId: string; uid: string; fromMesa: boolean }) {
   const { data, error, reload } = useTable(billId);
   const [note, setNote] = useState<string | null>(null);
@@ -33,12 +33,14 @@ export function Invitar({ billId, uid, fromMesa }: { billId: string; uid: string
 
   const sorted = [...members.filter((m) => m.user_id === uid), ...members.filter((m) => m.user_id !== uid)];
 
-  return (
+  const screen = (
     <main className="app" style={{ paddingTop: 16 }}>
-      <header className="step-top">
-        <a href={fromMesa ? `#/b/${billId}` : `#/b/${billId}/revision`} className="icon-44" aria-label={fromMesa ? "Volver a la mesa" : "Volver a revisar la boleta"}>{BACK}</a>
-        <p className="eyebrow">Paso 3 de 3</p>
-      </header>
+      {!fromMesa && (
+        <header className="step-top">
+          <a href={`#/b/${billId}/revision`} className="icon-44" aria-label="Volver a revisar la boleta">{BACK}</a>
+          <p className="eyebrow">Paso 3 de 3</p>
+        </header>
+      )}
 
       <div style={{ textAlign: "center" }}>
         <p className="eyebrow row" style={{ gap: 8, justifyContent: "center", fontWeight: 500 }}>
@@ -74,9 +76,12 @@ export function Invitar({ billId, uid, fromMesa }: { billId: string; uid: string
         </div>
       </div>
 
-      <div className="sticky-cta">
-        <button className="btn btn-primary btn-block" onClick={() => go(`/b/${billId}`)}>Ir a la cuenta</button>
-      </div>
+      {!fromMesa && (
+        <div className="sticky-cta">
+          <button className="btn btn-primary btn-block" onClick={() => go(`/b/${billId}`)}>Ir a la cuenta</button>
+        </div>
+      )}
     </main>
   );
+  return fromMesa ? <TableShell data={data} uid={uid} tab="qr">{screen}</TableShell> : screen;
 }

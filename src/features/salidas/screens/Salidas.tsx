@@ -1,16 +1,14 @@
 import { useState } from "react";
-import { createBill } from "@/features/cuenta";
-import { loadDemoReceipt } from "@/features/boletas";
-import { errorMessage } from "@/shared/errors";
 import { money } from "@/shared/format";
 import { storedName } from "@/shared/storedName";
 import { useSalidas, type Salida } from "../hooks/useSalidas";
-import { go } from "@/shared/navigation";
+import { NewBillSheet } from "../components/NewBillSheet";
+import { useNewBill } from "../hooks/useNewBill";
 import { Brand } from "@/components/Logo";
 import { LogoLoader } from "@/components/LogoLoader";
 
-const Plus = ({ size = 20 }: { size?: number }) => (
-  <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
+const PLUS = (
+  <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
 );
 
 function shortDate(iso: string) {
@@ -23,31 +21,16 @@ const title = (s: Salida) => s.merchant?.trim() || "Salida sin nombre";
 
 export function Salidas({ uid }: { uid: string }) {
   const { salidas, loading, error: loadError, retry } = useSalidas(uid);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { busy, error, create } = useNewBill();
+  const [ask, setAsk] = useState<{ trigger: HTMLButtonElement; demo: boolean } | null>(null);
   const open = salidas.filter((s) => s.status !== "closed");
   const past = salidas.filter((s) => s.status === "closed");
 
-  async function nueva(demo = false) {
+  function nueva(trigger: HTMLButtonElement, demo = false) {
     const name = storedName.get().trim();
-    if (!name) return go("/inicio");
-    setBusy(true); setError(null);
-    try {
-      const id = await createBill(name);
-      if (demo) await loadDemoReceipt(id);
-      go(`/b/${id}/${demo ? "division" : "boleta"}`);
-    } catch (e) {
-      setError(errorMessage(e));
-    } finally {
-      setBusy(false);
-    }
+    if (name) void create(name, demo);
+    else setAsk({ trigger, demo });
   }
-
-  const cta = (cls: string) => (
-    <button className={`btn btn-primary ${cls}`} onClick={() => nueva()} disabled={busy}>
-      <Plus size={cls.includes("btn-md") ? 18 : 20} />{busy ? "Creando…" : "Nueva salida"}
-    </button>
-  );
 
   const loader = <LogoLoader key="loader" label="Cargando tus salidas…" ready={!loading} />;
   if (loading) return <>{loader}</>;
@@ -59,16 +42,18 @@ export function Salidas({ uid }: { uid: string }) {
       <div className="wide">
         <header className="topbar salidas-top">
           <Brand />
-          <div className="row" style={{ gap: 16 }}>
-            <button className="btn btn-brasa btn-sm salidas-code" onClick={() => nueva(true)} disabled={busy}>Probar sin boleta</button>
-            <a href="#/unirse" className="btn btn-ghost btn-sm salidas-code">Tengo un código</a>
-            <span className="salidas-desk">{cta("btn-md")}</span>
-          </div>
+          <button className="btn btn-brasa btn-sm salidas-code" onClick={(e) => nueva(e.currentTarget, true)} disabled={busy}>Probar sin boleta</button>
         </header>
 
         <div className="salidas-head">
-          <h1>Mis salidas</h1>
-          <p className="lede salidas-desk">Lo que está abierto y lo que ya quedó cerrado, con lo que pagaste.</p>
+          <div>
+            <h1>Mis salidas</h1>
+            <p className="lede salidas-desk">Lo que está abierto y lo que ya quedó cerrado, con lo que pagaste.</p>
+          </div>
+          <div className="salidas-ctas">
+            <button className="btn btn-primary btn-md" onClick={(e) => nueva(e.currentTarget)} disabled={busy}>{PLUS}{busy ? "Creando…" : "Nueva salida"}</button>
+            <a href="#/unirse" className="btn btn-ghost btn-md">Tengo un código</a>
+          </div>
         </div>
 
         {error && <div className="error" role="alert" style={{ marginBottom: 16 }}>{error}</div>}
@@ -118,7 +103,7 @@ export function Salidas({ uid }: { uid: string }) {
             <p className="eyebrow" style={{ marginBottom: 12 }}>Anteriores</p>
             <div className="list">
               {past.map((s) => (
-                <a key={s.billId} href={`#/b/${s.billId}`} className="list-row salida-row">
+                <a key={s.billId} href={`#/b/${s.billId}/resumen`} className="list-row salida-row">
                   <div style={{ minWidth: 0, flex: "1 1 auto" }}>
                     <p className="name">{title(s)}</p>
                     <p className="sub">{shortDate(s.date)} · {people(s.people)}</p>
@@ -131,9 +116,10 @@ export function Salidas({ uid }: { uid: string }) {
           </section>
         )}
 
-        <div className="sticky-cta salidas-mob">{cta("btn-block")}</div>
+        <p className="salidas-help muted">¿Primera vez? <a href="#/como-funciona">Cómo funciona</a></p>
       </div>
     </div>
+    {ask && <NewBillSheet trigger={ask.trigger} demo={ask.demo} onDismiss={() => setAsk(null)} />}
     </>
   );
 }

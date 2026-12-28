@@ -1,9 +1,8 @@
 import { useEffect, useState } from "react";
-import { useTable } from "@/features/cuenta";
+import { TableShell, useTable } from "@/features/cuenta";
 import { GAMES, wasMemberAtRound, type CastigoKind, type GameKind } from "../domain/games";
 import { markRoundSeen, useFollowHost, useRound } from "../hooks/useRound";
 import { go } from "@/shared/navigation";
-import { Brand } from "@/components/Logo";
 import { LoadError } from "@/components/LoadError";
 import { LogoLoader } from "@/components/LogoLoader";
 
@@ -17,11 +16,15 @@ export function Ronda({ billId, uid }: { billId: string; uid: string }) {
   const me = data?.members.find((m) => m.user_id === uid);
   if (!data && error) return <LoadError what="la mesa" onRetry={() => void reload()} />;
   if (!data || !me) return <LogoLoader label="Cargando…" />;
-  return <RondaView billId={billId} uid={uid} name={me.name} joinedAt={me.joined_at} code={data.bill.code} memberNames={data.members.map((m) => [m.user_id, m.name] as const)} isHost={data.bill.host_id === uid} />;
+  return (
+    <TableShell data={data} uid={uid} tab="juegos">
+      <RondaView billId={billId} uid={uid} name={me.name} joinedAt={me.joined_at} memberNames={data.members.map((m) => [m.user_id, m.name] as const)} isHost={data.bill.host_id === uid} />
+    </TableShell>
+  );
 }
 
-function RondaView({ billId, uid, name, joinedAt, code, memberNames, isHost }: {
-  billId: string; uid: string; name: string; joinedAt?: string; code: string; memberNames: (readonly [string, string])[]; isHost: boolean;
+function RondaView({ billId, uid, name, joinedAt, memberNames, isHost }: {
+  billId: string; uid: string; name: string; joinedAt?: string; memberNames: (readonly [string, string])[]; isHost: boolean;
 }) {
   const r = useRound(billId, uid, name);
   const [starting, setStarting] = useState(false);
@@ -53,22 +56,17 @@ function RondaView({ billId, uid, name, joinedAt, code, memberNames, isHost }: {
 
   return (
     <main className="app">
-      <header className="topbar">
-        <Brand />
-        <div className="row" style={{ gap: 8 }}>
+      <div style={{ marginTop: 4 }}>
+        <div className="topbar" style={{ minHeight: 36, marginBottom: 8 }}>
+          <p className="eyebrow row" style={{ gap: 8, color: "var(--menta-ink)" }}>
+            <span className="dot" style={{ width: 8, height: 8, background: "var(--menta)" }} />Minijuegos de la mesa
+          </p>
           {r.rounds.length > 0 && (
             <button type="button" className="btn btn-ghost btn-sm" onClick={() => go(`/b/${billId}/ranking`)}>
               Ranking ({r.rounds.length})
             </button>
           )}
-          <span className="pill pill-outline">Mesa {code}</span>
         </div>
-      </header>
-
-      <div style={{ marginTop: 4 }}>
-        <p className="eyebrow row" style={{ gap: 8, color: "var(--menta-ink)", marginBottom: 8 }}>
-          <span className="dot" style={{ width: 8, height: 8, background: "var(--menta)" }} />Minijuegos de la mesa
-        </p>
         <h1 className="h-screen">¿Una ronda?</h1>
         <p className="lede" style={{ marginTop: 10, fontSize: 15 }}>Es opcional: un minijuego con ranking en vivo y, si la mesa quiere, un recargo para el último.</p>
       </div>
@@ -130,8 +128,8 @@ function RondaView({ billId, uid, name, joinedAt, code, memberNames, isHost }: {
         En lobby {inPlayers.length} de {memberNames.length}
         {missing.length > 0 && ` · Falta ${missing.join(", ")}`} · El total de la mesa no cambia
       </p>
-      <div className="row" style={{ gap: 12 }}>
-        <button className="btn btn-ghost" style={{ width: 112 }} onClick={() => { r.setIn(false); go(`/b/${billId}`); }}>Paso</button>
+      <div className="row sticky-cta" style={{ gap: 12 }}>
+        <button className="btn btn-ghost" style={{ width: 112, background: "var(--canvas)" }} onClick={() => { r.setIn(false); go(`/b/${billId}`); }}>Paso</button>
         {isHost ? (
           <button className="btn btn-primary" style={{ flex: 1 }} disabled={starting} onClick={() => { void handleStart(); }}>
             {starting ? <><span className="spinner" style={{ width: 16, height: 16, borderWidth: 2 }} /> Iniciando…</> : "Iniciar juego"}

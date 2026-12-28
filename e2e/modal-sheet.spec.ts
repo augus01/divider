@@ -14,7 +14,7 @@ test("Home focuses the name field and restores the exact opener without dismissi
     await response.promise;
     await route.fulfill({ status: 400, json: { message: "No se pudo abrir la mesa." } });
   });
-  await page.goto("/");
+  await page.goto("/#/como-funciona");
   const trigger = page.getByRole("button", { name: "Crear una cuenta" }).last();
   await trigger.click();
 
