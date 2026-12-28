@@ -39,8 +39,8 @@ export function tableView(data: TableData, uid: string, receiptId?: string) {
     const owed = split.owed[u] ?? 0;
     const tip = split.tips[u] ?? 0;
     const game = closed ? paidOf(u) - owed - tip : 0;
-    // Antes la propina se redondeaba por persona: en mesas viejas esa diferencia de pesos no es un recargo.
-    const played = Math.abs(game) > ready.length;
+    // Antes cada ítem, descuento y propina se redondeaba por separado: en mesas viejas esa diferencia de pesos no es un recargo.
+    const played = Math.abs(game) > (split.lines[u]?.length ?? 0) + 2 * ready.length;
     if (!owed || (!tip && !played)) return null;
     return [`Consumo ${money(owed, cur)}`, tip > 0 && `+ propina ${money(tip, cur)}`,
       played && (game > 0 ? `+ recargo ${money(game, cur)}` : `− descuento ${money(-game, cur)}`)].filter(Boolean).join(" ");
