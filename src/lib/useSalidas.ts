@@ -24,7 +24,7 @@ type Row = {
   is_host: boolean;
   amount_due: number | null;
   joined_at: string;
-  bill: (Pick<Bill, "id" | "code" | "merchant" | "status" | "total" | "currency" | "tip_pct"> & {
+  bill: (Pick<Bill, "id" | "code" | "merchant" | "status" | "total" | "currency"> & {
     created_at: string;
     closed_at: string | null;
     members: { count: number }[];
@@ -43,7 +43,7 @@ export function useSalidas(uid: string) {
     (async () => {
       const { data, error } = await supabase
         .from("bill_members")
-        .select("is_host, amount_due, joined_at, bill:bills(id, code, merchant, status, total, currency, tip_pct, created_at, closed_at, members:bill_members(count))")
+        .select("is_host, amount_due, joined_at, bill:bills(id, code, merchant, status, total, currency, created_at, closed_at, members:bill_members(count))")
         .eq("user_id", uid)
         .order("joined_at", { ascending: false });
       if (error || !data) {

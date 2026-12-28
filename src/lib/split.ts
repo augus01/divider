@@ -25,6 +25,8 @@ export function itemShares(total: number, claims: Pick<Claim, "user_id" | "share
 export type Split = {
   /** Lo que debe cada persona (ítems − descuento proporcional), sin propina. */
   owed: Record<string, number>;
+  /** Propina de cada persona: la de cada boleta, en proporción a lo que consumió en ella. */
+  tips: Record<string, number>;
   /** Lo que lleva cada persona: ítems reclamados con su fracción y su parte de las boletas parejas. */
   lines: Record<string, { name: string; fraction: number; equal?: true }[]>;
   byItem: Record<string, ReturnType<typeof itemShares>>;
@@ -43,6 +45,10 @@ export function activeReceipts(receipts: Receipt[]) {
   return open.length ? open : receipts;
 }
 
+/** Propina de una boleta, redondeada a entero. */
+export const receiptTip = (receipt: Pick<Receipt, "total" | "tip_pct">) =>
+  Math.round(((receipt.total ?? 0) * receipt.tip_pct) / 100);
+
 /** Parte de cada miembro en una boleta que se divide pareja. */
 export function equalShares(total: number, members: Pick<Member, "user_id">[]) {
   return itemShares(total, members.map(({ user_id }) => ({ user_id, shares: 1 })));
@@ -59,6 +65,7 @@ export function computeSplit(items: Item[], claims: Claim[], members: Member[], 
     else claimsByItem.set(claim.item_id, [claim]);
   }
   const owed: Record<string, number> = Object.fromEntries(uids.map((u) => [u, 0]));
+  const tips: Record<string, number> = Object.fromEntries(uids.map((u) => [u, 0]));
   const lines: Split["lines"] = Object.fromEntries(uids.map((u) => [u, []]));
   const byItem: Split["byItem"] = {};
   let tableTotal = 0;
@@ -71,6 +78,7 @@ export function computeSplit(items: Item[], claims: Claim[], members: Member[], 
       equalCount++;
       const total = receipt.total ?? 0;
       tableTotal += total;
+      for (const { userId, amount } of equalShares(receiptTip(receipt), members)) tips[userId] += amount;
       for (const { userId, amount, fraction } of equalShares(total, members)) {
         owed[userId] += amount;
         lines[userId].push({ name: receipt.merchant?.trim() || "la cuenta", fraction, equal: true });
@@ -97,16 +105,19 @@ export function computeSplit(items: Item[], claims: Claim[], members: Member[], 
         lines[userId].push({ name: it.name, fraction });
       }
     }
-    tableTotal += receipt.total ?? itemsSum - discount;
+    const total = receipt.total ?? itemsSum - discount;
+    tableTotal += total;
 
     // El descuento de una boleta se reparte en proporción a lo consumido en ella (lo sin dueño también carga su parte).
     const discParts = largestRemainder(discount, [...uids.map((u) => sub[u]), unassigned]);
-    uids.forEach((u, i) => { owed[u] += sub[u] - discParts[i]; });
+    const net = [...uids.map((u) => sub[u]), unassigned].map((amount, i) => amount - discParts[i]);
+    const tipParts = largestRemainder(receiptTip({ ...receipt, total }), net);
+    uids.forEach((u, i) => { owed[u] += net[i]; tips[u] += tipParts[i]; });
   }
 
   const assigned = uids.reduce((a, u) => a + owed[u], 0);
   return {
-    owed, lines, byItem, tableTotal, assigned, missing: Math.max(0, tableTotal - assigned), itemCount, ownedCount,
+    owed, tips, lines, byItem, tableTotal, assigned, missing: Math.max(0, tableTotal - assigned), itemCount, ownedCount,
     done: itemCount + equalCount > 0 && ownedCount === itemCount,
   };
 }
@@ -118,12 +129,9 @@ export function surcharge(loserTotal: number, pct: number, others: number) {
   return { extra, each: Math.floor(extra / Math.max(1, others)) };
 }
 
-/** Monto final que paga cada miembro al cerrar la mesa: lo que debe + su propina redondeada. */
-export function closingAmounts(split: Split, members: Member[], tipPct: number): Record<string, number> {
-  return Object.fromEntries(members.map((m) => {
-    const owed = split.owed[m.user_id] ?? 0;
-    return [m.user_id, owed + Math.round((owed * tipPct) / 100)];
-  }));
+/** Monto final que paga cada miembro al cerrar la mesa: lo que debe + su propina. */
+export function closingAmounts(split: Split, members: Member[]): Record<string, number> {
+  return Object.fromEntries(members.map(({ user_id }) => [user_id, (split.owed[user_id] ?? 0) + (split.tips[user_id] ?? 0)]));
 }
 
 export type Transfer = { from: string; to: string; amount: number };
@@ -134,7 +142,7 @@ export type Transfer = { from: string; to: string; amount: number };
  */
 export function settleUp(amounts: Record<string, number>, receipts: Receipt[], hostId: string): Transfer[] {
   const total = Object.values(amounts).reduce((a, b) => a + b, 0);
-  const paid = largestRemainder(total, receipts.map((r) => r.total ?? 0));
+  const paid = largestRemainder(total, receipts.map((r) => (r.total ?? 0) + receiptTip(r)));
   const net: Record<string, number> = Object.fromEntries(Object.entries(amounts).map(([u, amount]) => [u, -amount]));
   receipts.forEach((r, i) => {
     const payer = r.paid_by ?? hostId;

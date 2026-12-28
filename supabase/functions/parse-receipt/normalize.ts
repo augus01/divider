@@ -46,8 +46,16 @@ export function parseQty(input?: string): number {
   return Number.isFinite(n) && n > 0 ? n : 1;
 }
 
+/** Monto de la propina impresa: "$ 1.000", "10%" (sobre `base`) o "10% $1.000". */
+function tipAmount(input: string | undefined, base: number): number {
+  const percent = /(\d+(?:[.,]\d+)?)\s*%/;
+  const amount = parseAmount(input?.replace(percent, ""));
+  if (amount != null) return Math.max(0, amount);
+  return Math.round((base * Number(input?.match(percent)?.[1].replace(",", ".") ?? 0)) / 100);
+}
+
 export function normalize(raw: RawReceipt) {
-  const items: NormItem[] = (raw.items ?? [])
+  const read: NormItem[] = (raw.items ?? [])
     .map((it) => {
       const qty = parseQty(it.qty);
       const unit = parseAmount(it.unit_price);
@@ -55,6 +63,8 @@ export function normalize(raw: RawReceipt) {
       return { name: (it.name ?? "").trim() || "Ítem", qty, unit_price: unit, line_total: line ?? 0 };
     })
     .filter((it) => it.line_total !== 0);
+  const isTip = (it: NormItem) => /^propina\b/i.test(it.name);
+  const items = read.filter((it) => !isTip(it));
 
   const discounts = (raw.discounts ?? [])
     .map((d) => ({ name: (d.name ?? "").trim() || "Descuento", amount: -Math.abs(parseAmount(d.amount) ?? 0) }))
@@ -62,8 +72,13 @@ export function normalize(raw: RawReceipt) {
 
   const itemsSum = items.reduce((a, b) => a + b.line_total, 0);
   const discount_total = discounts.reduce((a, b) => a + b.amount, 0); // negativo
-  const computed = itemsSum + discount_total;
   const total = parseAmount(raw.total);
+
+  // Propina ya cobrada en el total: es una línea más y no se vuelve a sumar. Si va aparte, se sugiere 10%.
+  const tip = tipAmount(raw.tip_suggested, itemsSum + discount_total) || read.filter(isTip).reduce((a, b) => a + b.line_total, 0);
+  const tipIncluded = tip > 0 && total === itemsSum + discount_total + tip;
+  if (tipIncluded) items.push({ name: "Propina incluida", qty: 1, unit_price: tip, line_total: tip });
+  const computed = itemsSum + discount_total + (tipIncluded ? tip : 0);
 
   return {
     merchant: raw.merchant?.trim() || null,
@@ -74,6 +89,7 @@ export function normalize(raw: RawReceipt) {
     discount_total,
     computed,
     total,
+    tip_pct: tip > 0 && !tipIncluded ? 10 : 0,
     ok: total != null && computed === total && items.length > 0,
   };
 }

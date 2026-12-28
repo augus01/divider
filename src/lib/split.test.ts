@@ -6,7 +6,7 @@ const m = (u: string): Member => ({ bill_id: "b", user_id: u, name: u, is_host: 
 const it_ = (id: string, total: number, kind: Item["kind"] = "item"): Item =>
   ({ id, bill_id: "b", receipt_id: "r", kind, name: id, qty: 1, unit_price: null, line_total: total, position: 0 });
 const receipt = (total: number | null, extra: Partial<Receipt> = {}): Receipt =>
-  ({ id: "r", bill_id: "b", status: "open", split_mode: "items", merchant: null, total, parse_ok: null, ...extra });
+  ({ id: "r", bill_id: "b", status: "open", split_mode: "items", merchant: null, total, tip_pct: 0, parse_ok: null, ...extra });
 const claim = (item_id: string, user_id: string) => ({ item_id, user_id, bill_id: "b", shares: 1 });
 
 describe("computeSplit", () => {
@@ -36,6 +36,7 @@ describe("computeSplit", () => {
     expect(Object.keys(s.byItem)).toEqual(["z", "x"]);
     expect(s).toEqual({
       owed: { b: 3, a: 2 },
+      tips: { b: 0, a: 0 },
       lines: {
         b: [{ name: "z", fraction: 1 / 4 }, { name: "z", fraction: 1 / 2 }, { name: "x", fraction: 1 / 2 }],
         a: [{ name: "z", fraction: 1 / 4 }, { name: "x", fraction: 1 / 2 }],
@@ -67,22 +68,22 @@ describe("computeSplit", () => {
 describe("closingAmounts", () => {
   it("suma propina redondeada por persona", () => {
     const members = [m("a"), m("b")];
-    const s = computeSplit([it_("x", 10000), it_("y", 5005)], [claim("x", "a"), claim("y", "b")], members, [receipt(15005)]);
-    expect(closingAmounts(s, members, 10)).toEqual({ a: 11000, b: 5506 });
+    const s = computeSplit([it_("x", 10000), it_("y", 5005)], [claim("x", "a"), claim("y", "b")], members, [receipt(15005, { tip_pct: 10 })]);
+    expect(closingAmounts(s, members)).toEqual({ a: 11000, b: 5506 });
   });
 
   it("miembro sin reclamos queda en 0", () => {
     const members = [m("a"), m("c")];
     const s = computeSplit([it_("x", 8000)], [claim("x", "a")], members, [receipt(8000)]);
-    expect(closingAmounts(s, members, 0)).toEqual({ a: 8000, c: 0 });
+    expect(closingAmounts(s, members)).toEqual({ a: 8000, c: 0 });
   });
 
-  it("la suma nunca es menor al total de la mesa", () => {
+  it("la suma es exactamente el total de la mesa más la propina", () => {
     const members = [m("a"), m("b")];
     const items = [it_("x", 9999), it_("d", -999, "discount")];
-    const s = computeSplit(items, [claim("x", "a"), claim("x", "b")], members, [receipt(9000)]);
-    const out = closingAmounts(s, members, 10);
-    expect(out.a + out.b).toBeGreaterThanOrEqual(9000);
+    const s = computeSplit(items, [claim("x", "a"), claim("x", "b")], members, [receipt(9000, { tip_pct: 10 })]);
+    const out = closingAmounts(s, members);
+    expect(out.a + out.b).toBe(9900);
   });
 });
 
@@ -96,17 +97,18 @@ describe("varias boletas y partes iguales", () => {
     expect(s).toMatchObject({ tableTotal: 10000, assigned: 10000, missing: 0, itemCount: 0, done: true });
   });
 
-  it("suma las boletas en un monto por persona y deja cada descuento en su boleta", () => {
+  it("suma las boletas en un monto por persona y deja cada descuento y propina en su boleta", () => {
     const items = [
       it_("pizza", 10000), it_("promo", -1000, "discount"),
       { ...it_("bebida", 6000), receipt_id: "r2" },
     ];
     const s = computeSplit(items, [claim("pizza", "a"), claim("bebida", "b")], members, [
-      receipt(9000), receipt(6000, { id: "r2" }), receipt(3000, { id: "r3", split_mode: "equal" }),
+      receipt(9000, { tip_pct: 10 }), receipt(6000, { id: "r2" }), receipt(3000, { id: "r3", split_mode: "equal", tip_pct: 20 }),
     ]);
     expect(s.owed).toEqual({ a: 10000, b: 7000, c: 1000 });
     expect(s).toMatchObject({ tableTotal: 18000, assigned: 18000, missing: 0, done: true });
-    expect(closingAmounts(s, members, 10)).toEqual({ a: 11000, b: 7700, c: 1100 });
+    expect(s.tips).toEqual({ a: 1100, b: 200, c: 200 });
+    expect(closingAmounts(s, members)).toEqual({ a: 11100, b: 7200, c: 1200 });
   });
 
   it("no cuenta una boleta en revisión si ya hay otra lista, ni los reclamos de una boleta pareja", () => {
@@ -140,6 +142,11 @@ describe("settleUp", () => {
     expect(after({ a: 3300, b: 14300 }, [paid("1", 10000), paid("2", 6000, "b")])).toEqual([
       { from: "b", to: "a", amount: 7700 },
     ]);
+  });
+
+  it("reconoce la propina a quien pagó la boleta que la lleva", () => {
+    const withTip = receipt(10000, { id: "2", paid_by: "b", tip_pct: 10 });
+    expect(after({ a: 10500, b: 10500 }, [paid("1", 10000), withTip])).toEqual([{ from: "a", to: "b", amount: 500 }]);
   });
 
   it("cuadra con varios pagadores y montos que no dividen exacto", () => {

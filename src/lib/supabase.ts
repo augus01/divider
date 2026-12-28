@@ -35,7 +35,6 @@ export type Bill = {
   subtotal: number | null;
   discount_total: number;
   total: number | null;
-  tip_pct: number;
   receipt_path: string | null;
   parse_ok: boolean | null;
   created_at?: string;
@@ -63,6 +62,8 @@ export type Receipt = {
   merchant: string | null;
   total: number | null;
   parse_ok: boolean | null;
+  /** Propina que se suma al total; 0 si no corresponde o ya viene incluida. */
+  tip_pct: number;
   /** Miembro que la pagó; sin valor, el anfitrión. */
   paid_by?: string | null;
 };

@@ -1,11 +1,12 @@
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { supabase, type Receipt } from "../lib/supabase";
 import { money } from "../lib/format";
-import { closingAmounts, computeSplit, equalShares, itemShares, settleUp, type Claim, type Split } from "../lib/split";
+import { closingAmounts, computeSplit, equalShares, itemShares, receiptTip, settleUp, type Claim, type Split } from "../lib/split";
 import { useTable } from "../lib/useTable";
 import { go } from "../App";
 import { Brand } from "../components/Logo";
 import { LogoLoader } from "../components/LogoLoader";
+import { TipPicker } from "../components/TipPicker";
 import { ModalSheet } from "../components/ModalSheet";
 import { Qr, ShareLink, joinUrl } from "../components/Qr";
 import { loadRoundResults, prefetchRounds, useRound, useFollowHost } from "../lib/useRound";
@@ -50,7 +51,6 @@ export default function Mesa({ billId, uid, receiptId }: { billId: string; uid: 
   const me = members.find((m) => m.user_id === uid);
   const cur = bill.currency;
   const nameOf = (u: string) => (u === uid ? "Tú" : members.find((m) => m.user_id === u)?.name ?? "Alguien");
-  const myPart = split.owed[uid] ?? 0;
   const pct = split.tableTotal ? Math.min(100, (split.assigned / split.tableTotal) * 100) : 0;
   const missingItems = split.itemCount - split.ownedCount;
   const { done } = split;
@@ -61,13 +61,25 @@ export default function Mesa({ billId, uid, receiptId }: { billId: string; uid: 
   const payerOf = (r: Receipt) => r.paid_by ?? bill.host_id;
   const payers = new Set(ready.map(payerOf));
   const detail = ready.length > 1 ? ready.find((r) => r.id === receiptId) : undefined;
-  const tip = Math.round((myPart * bill.tip_pct) / 100);
   const closed = bill.status === "closed";
   const isHost = bill.host_id === uid;
   const minigamesPath = `/b/${billId}/${isHost ? "ronda" : "minijuegos"}`;
   const canEditSplit = isHost && !closed && members.length > 1;
+  const tipTotal = ready.reduce((sum, r) => sum + receiptTip(r), 0);
   const paidOf = (u: string) => members.find((m) => m.user_id === u)?.amount_due ?? 0;
   const busy = closing || claimPending;
+  const finalOf = (u: string) => (closed ? paidOf(u) : (split.owed[u] ?? 0) + (split.tips[u] ?? 0));
+  /** Cómo se llega al monto de una persona: consumo, propina y, al cerrar, lo que movieron los juegos. */
+  const breakdownOf = (u: string) => {
+    const owed = split.owed[u] ?? 0;
+    const tip = split.tips[u] ?? 0;
+    const game = closed ? paidOf(u) - owed - tip : 0;
+    // Antes la propina se redondeaba por persona: en mesas viejas esa diferencia de pesos no es un recargo.
+    const played = Math.abs(game) > ready.length;
+    if (!owed || (!tip && !played)) return null;
+    return [`Consumo ${money(owed, cur)}`, tip > 0 && `+ propina ${money(tip, cur)}`,
+      played && (game > 0 ? `+ recargo ${money(game, cur)}` : `− descuento ${money(-game, cur)}`)].filter(Boolean).join(" ");
+  };
 
   function askConfirmation(trigger: HTMLButtonElement, receipt?: Receipt) {
     setActionError(null);
@@ -91,7 +103,7 @@ export default function Mesa({ billId, uid, receiptId }: { billId: string; uid: 
     }
     const latest = latestCompletedRound(results.rounds, results.scores, members);
     const payout = latest && computeRoundSurcharge(latest.board, latest.round, split.owed);
-    const amounts = applyRoundSurcharge(closingAmounts(split, members, bill.tip_pct), payout);
+    const amounts = applyRoundSurcharge(closingAmounts(split, members), payout);
     const { error } = await supabase.rpc("close_bill", {
       b: billId, amounts, claim_snapshot: claimSnapshot,
     });
@@ -172,6 +184,15 @@ export default function Mesa({ billId, uid, receiptId }: { billId: string; uid: 
     setClaimPending(true); setActionError(null);
     const { error } = await supabase.rpc("set_receipt_payer", { p_receipt_id: receipt.id, p_user_id: userId });
     if (error) setActionError(`No pudimos guardar quién pagó: ${error.message}`);
+    await reload();
+    setClaimPending(false);
+  }
+
+  async function setTip(receipt: Receipt, pct: number) {
+    if (closed || busy) return;
+    setClaimPending(true); setActionError(null);
+    const { error } = await supabase.rpc("set_receipt_tip", { p_receipt_id: receipt.id, p_tip_pct: pct });
+    if (error) setActionError(`No pudimos guardar la propina: ${error.message}`);
     await reload();
     setClaimPending(false);
   }
@@ -288,7 +309,10 @@ export default function Mesa({ billId, uid, receiptId }: { billId: string; uid: 
       </label>
     );
   };
-  const receiptSummary = (r: Receipt) => `${r.split_mode === "equal" ? "Partes iguales" : "Por ítem"} · ${money(r.total ?? 0, cur)}`;
+  const receiptSummary = (r: Receipt) => `${r.split_mode === "equal" ? "Partes iguales" : "Por ítem"} · ${money(r.total ?? 0, cur)}${r.tip_pct > 0 ? ` + propina ${r.tip_pct}% ${money(receiptTip(r), cur)}` : " · sin propina"}`;
+  const tipLine = (r: Receipt) => isHost && !closed && (
+    <TipPicker confirm label={`Propina de ${receiptName(r)}`} value={r.tip_pct} disabled={busy} onChange={(pct) => void setTip(r, pct)} />
+  );
 
   const receiptRow = (r: Receipt) => {
     const unowned = r.split_mode === "equal" ? 0
@@ -306,6 +330,7 @@ export default function Mesa({ billId, uid, receiptId }: { billId: string; uid: 
           <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 5l7 7-7 7" /></svg>
         </a>
         {payerLine(r)}
+        {tipLine(r)}
       </section>
     );
   };
@@ -319,6 +344,7 @@ export default function Mesa({ billId, uid, receiptId }: { billId: string; uid: 
             <h3>{receiptName(r)}</h3>
             <p className="muted num" style={{ marginTop: 2, fontSize: 13 }}>{receiptSummary(r)}</p>
             {payerLine(r)}
+            {tipLine(r)}
           </div>
           {isHost && !closed && (
             <div className="receipt-actions">
@@ -356,17 +382,20 @@ export default function Mesa({ billId, uid, receiptId }: { billId: string; uid: 
           </p>
         </div>
       </div>
-      <p className="amt num">{money(done ? split.tableTotal : split.missing, cur)}</p>
+      <div style={{ textAlign: "right" }}>
+        <p className="amt num">{money(done ? split.tableTotal + tipTotal : split.missing, cur)}</p>
+        {done && tipTotal > 0 && <p className="num ink-2" style={{ marginTop: 2, fontSize: 13 }}>{money(split.tableTotal, cur)} + propina {money(tipTotal, cur)}</p>}
+      </div>
     </div>
   );
 
   const transfers = payers.size > 1 && (closed || done)
-    ? settleUp(closed ? Object.fromEntries(members.map((m) => [m.user_id, paidOf(m.user_id)])) : closingAmounts(split, members, bill.tip_pct), ready, bill.host_id)
+    ? settleUp(closed ? Object.fromEntries(members.map((m) => [m.user_id, paidOf(m.user_id)])) : closingAmounts(split, members), ready, bill.host_id)
     : [];
   const [onlyPayer] = payers;
   const settlement = members.length > 1 && payers.size > 1 ? (
     <div role="group" aria-label="Transferencias" style={{ marginTop: 16 }}>
-      <p className="eyebrow">Transferencias{transfers.length > 0 && bill.tip_pct > 0 ? ` · con propina ${bill.tip_pct}%` : ""}</p>
+      <p className="eyebrow">Transferencias{transfers.length > 0 && tipTotal > 0 ? " · con propina" : ""}</p>
       {transfers.map(({ from, to, amount }) => (
         <div key={`${from}-${to}`} className="debe-row">
           <span style={{ flex: 1, minWidth: 0, fontSize: 15 }}>
@@ -393,7 +422,8 @@ export default function Mesa({ billId, uid, receiptId }: { billId: string; uid: 
       <p className="eyebrow">{closed ? "Cada uno pagó" : "Cada uno debe"}</p>
       <div style={{ marginTop: 12 }}>
         {members.map((m) => {
-          const owed = closed ? m.amount_due ?? 0 : split.owed[m.user_id] ?? 0;
+          const owed = finalOf(m.user_id);
+          const breakdown = breakdownOf(m.user_id);
           const me = m.user_id === uid;
           return (
             <div key={m.user_id} className="debe-row">
@@ -405,6 +435,7 @@ export default function Mesa({ billId, uid, receiptId }: { billId: string; uid: 
                     {describe(split.lines[m.user_id] ?? [])}
                   </span>
                 )}
+                {breakdown && <span className="num" style={{ display: "block", marginTop: 4, fontSize: 13, color: "var(--on-panel-2)" }}>{breakdown}</span>}
               </span>
               {closed || owed > 0
                 ? <span className="num" style={{ fontSize: 18, fontWeight: 500 }}>{money(owed, cur)}</span>
@@ -414,11 +445,12 @@ export default function Mesa({ billId, uid, receiptId }: { billId: string; uid: 
         })}
       </div>
       <div className="bar" style={{ marginTop: 16 }}><div style={{ width: `${pct}%` }} /></div>
-      <p className="num" style={{ marginTop: 10, fontSize: 13, color: "var(--on-panel-muted)" }}>{money(split.assigned, cur)} de {money(split.tableTotal, cur)} asignados</p>
+      <p className="num" style={{ marginTop: 10, fontSize: 13, color: "var(--on-panel-muted)" }}>{money(split.assigned, cur)} de {money(split.tableTotal, cur)} asignados{tipTotal > 0 && ", sin contar propina"}</p>
       {settlement}
     </section>
   );
 
+  const myBreakdown = breakdownOf(uid);
   const qrUrl = joinUrl(bill.code);
   const shareLink = <ShareLink url={qrUrl} text={`Súmate a "${bill.merchant || "la mesa"}" en Divider. Código ${bill.code}`} />;
 
@@ -436,7 +468,7 @@ export default function Mesa({ billId, uid, receiptId }: { billId: string; uid: 
         <h1>{closed ? "La cuenta quedó cerrada." : done && !hasItems ? "La cuenta va pareja." : "Todos reclaman, la cuenta se arma."}</h1>
         <p className="lede" style={{ marginTop: 12 }}>
           {closed
-            ? "Esto es lo que pagó cada uno, con propina. Queda guardado en Mis salidas."
+            ? `Esto es lo que pagó cada uno${tipTotal > 0 ? ", con propina" : ""}. Queda guardado en Mis salidas.`
             : done && !hasItems ? "Cada uno paga lo mismo. Pueden ir directo a los juegos."
             : "La mesa ve los mismos montos en tiempo real. Cuando no quede nada sin dueño, se abre la ronda de juegos."}
         </p>
@@ -456,11 +488,11 @@ export default function Mesa({ billId, uid, receiptId }: { billId: string; uid: 
         <div className="mesa-main stack" style={{ gap: 16 }}>
           <section className="panel tu-parte" aria-label="Tu parte">
             <h2 style={{ fontFamily: "var(--font-body)", fontSize: 13, fontWeight: 500, lineHeight: 1.35, color: "var(--on-panel-muted)", letterSpacing: ".005em" }}>{closed ? "Pagaste" : "Tu parte"}</h2>
-            <p className="num" style={{ marginTop: 8, fontSize: 64, fontWeight: 500, lineHeight: .95, letterSpacing: "-.045em" }}>{money(closed ? paidOf(uid) : myPart, cur)}</p>
+            <p className="num" style={{ marginTop: 8, fontSize: 64, fontWeight: 500, lineHeight: .95, letterSpacing: "-.045em" }}>{money(finalOf(uid), cur)}</p>
             <p style={{ marginTop: 10, fontSize: 14, lineHeight: 1.4, color: "var(--on-panel-muted)" }}>
-              {closed ? `${describe(split.lines[uid] ?? [])}${bill.tip_pct > 0 ? ` · incluye propina ${bill.tip_pct}%` : ""}` : describe(split.lines[uid] ?? [])}
-              {!closed && myPart > 0 && bill.tip_pct > 0 && <> · con propina {bill.tip_pct}%: <span className="num" style={{ color: "var(--on-panel)" }}>{money(myPart + tip, cur)}</span></>}
+              {describe(split.lines[uid] ?? [])}
             </p>
+            {myBreakdown && <p className="num" style={{ marginTop: 6, fontSize: 14, color: "var(--on-panel-2)" }}>{myBreakdown}</p>}
             <div className="bar" style={{ marginTop: 18 }}><div style={{ width: `${pct}%` }} /></div>
             <div className="topbar" style={{ marginTop: 10, minHeight: 0 }}>
               <span style={{ fontSize: 13 }}>{done && !hasItems ? "En partes iguales" : `${split.ownedCount} de ${split.itemCount} ítems con dueño`}</span>
@@ -551,6 +583,17 @@ export default function Mesa({ billId, uid, receiptId }: { billId: string; uid: 
                 ? "También se borran sus ítems y reclamos."
                 : "Lo que debe cada uno queda guardado y ya no se puede cambiar."}
             </p>
+            {!confirming.receipt && (
+              <dl className="close-breakdown num" aria-label="Desglose de la cuenta">
+                {ready.map((r) => (
+                  <Fragment key={r.id}>
+                    <dt>{receiptName(r)}</dt><dd>{money(r.total ?? 0, cur)}</dd>
+                    <dt className="tip">{r.tip_pct > 0 ? `Propina ${r.tip_pct}%` : "Sin propina"}</dt><dd className="tip">{money(receiptTip(r), cur)}</dd>
+                  </Fragment>
+                ))}
+                <dt className="total">Total a pagar</dt><dd className="total">{money(split.tableTotal + tipTotal, cur)}</dd>
+              </dl>
+            )}
             {actionError && <div className="error" role="alert">{actionError}</div>}
             <button data-sheet-focus type="button" className="btn btn-ghost btn-block" disabled={busy}
               onClick={() => setConfirming(null)}>Cancelar</button>
