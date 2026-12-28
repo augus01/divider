@@ -50,18 +50,14 @@ export function ReceiptRow({ mesa, receipt: r }: CardProps) {
 }
 
 /** Una boleta abierta: quién pagó, propina e ítems. */
-export function ReceiptSection({ mesa, receipt: r }: CardProps) {
-  const { billId, uid, members, ready, cur, receiptName, isHost, closed, busy, askConfirmation } = mesa;
+export function ReceiptDetail({ mesa, receipt: r }: CardProps) {
+  const { billId, uid, members, ready, cur, receiptName, isHost, closed, busy, askConfirmation, finalOf, breakdownOf } = mesa;
   const mine = equalShares(r.total ?? 0, members).find((part) => part.userId === uid)?.amount ?? 0;
+  const breakdown = breakdownOf(uid);
   return (
     <section className="receipt" aria-label={receiptName(r)}>
-      <div className="receipt-head">
-        <div>
-          <h3>{receiptName(r)}</h3>
-          <p className="muted num" style={{ marginTop: 2, fontSize: 13 }}>{receiptSummary(r, cur)}</p>
-          <PayerLine mesa={mesa} receipt={r} />
-          <TipLine mesa={mesa} receipt={r} />
-        </div>
+      <div className="receipt-nav">
+        <a href={`#/b/${billId}`} className="link-btn" aria-label="Volver a todas las boletas">← Boletas</a>
         {isHost && !closed && (
           <div className="receipt-actions">
             <a href={`#/b/${billId}/revision/${r.id}`} className="btn btn-ghost btn-sm" aria-label={`Editar boleta ${receiptName(r)}`}>Editar</a>
@@ -72,6 +68,21 @@ export function ReceiptSection({ mesa, receipt: r }: CardProps) {
           </div>
         )}
       </div>
+      <h2>{receiptName(r)}</h2>
+      <p className="muted num" style={{ marginTop: 4, fontSize: 14 }}>{receiptSummary(r, cur)}</p>
+      <div className="receipt-facts">
+        <PayerLine mesa={mesa} receipt={r} />
+        <TipLine mesa={mesa} receipt={r} />
+        <section className="num" aria-label="Tu parte">
+          <p><span>{closed ? "Pagaste en la mesa" : "Tu parte de la mesa"}</span> <strong>{money(finalOf(uid), cur)}</strong></p>
+          {breakdown && <p className="muted">{breakdown}</p>}
+        </section>
+      </div>
+      {!closed && r.split_mode === "items" && members.length > 1 && (
+        <p className="muted" style={{ fontSize: 13, marginBottom: 12 }}>
+          {isHost ? "Reclama lo tuyo o usa Dividir para elegir con quién lo compartes." : "Reclama lo tuyo. Solo el anfitrión puede usar Dividir."}
+        </p>
+      )}
       {r.split_mode === "equal" ? (
         <div className="list">
           <div className="list-row">

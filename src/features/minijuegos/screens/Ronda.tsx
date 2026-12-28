@@ -128,8 +128,8 @@ function RondaView({ billId, uid, name, joinedAt, memberNames, isHost }: {
         En lobby {inPlayers.length} de {memberNames.length}
         {missing.length > 0 && ` · Falta ${missing.join(", ")}`} · El total de la mesa no cambia
       </p>
-      <div className="row sticky-cta" style={{ gap: 12 }}>
-        <button className="btn btn-ghost" style={{ width: 112, background: "var(--canvas)" }} onClick={() => { r.setIn(false); go(`/b/${billId}`); }}>Paso</button>
+      <div className="row" style={{ gap: 12 }}>
+        <button className="btn btn-ghost" style={{ width: 112 }} onClick={() => { r.setIn(false); go(`/b/${billId}`); }}>Paso</button>
         {isHost ? (
           <button className="btn btn-primary" style={{ flex: 1 }} disabled={starting} onClick={() => { void handleStart(); }}>
             {starting ? <><span className="spinner" style={{ width: 16, height: 16, borderWidth: 2 }} /> Iniciando…</> : "Iniciar juego"}
