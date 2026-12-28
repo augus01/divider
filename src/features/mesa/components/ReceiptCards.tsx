@@ -1,0 +1,107 @@
+import { TipPicker } from "@/components/TipPicker";
+import { equalShares, receiptTip, type Receipt } from "@/features/cuenta";
+import { money } from "@/shared/format";
+import type { MesaModel } from "../hooks/useMesa";
+import { ItemList } from "./ItemList";
+
+type CardProps = { mesa: MesaModel; receipt: Receipt };
+
+const receiptSummary = (r: Receipt, cur: string) => `${r.split_mode === "equal" ? "Partes iguales" : "Por ítem"} · ${money(r.total ?? 0, cur)}${r.tip_pct > 0 ? ` + propina ${r.tip_pct}% ${money(receiptTip(r), cur)}` : " · sin propina"}`;
+
+function PayerLine({ mesa, receipt: r }: CardProps) {
+  const { members, payerOf, nameOf, receiptName, isHost, closed, busy, setPayer } = mesa;
+  const payer = payerOf(r);
+  if (!isHost || closed || members.length < 2) return <p className="receipt-payer">Pagó <strong>{nameOf(payer)}</strong></p>;
+  return (
+    <label className="receipt-payer">Pagó
+      <select value={payer} disabled={busy} aria-label={`Quién pagó ${receiptName(r)}`} onChange={(e) => void setPayer(r, e.target.value)}>
+        {members.map((m) => <option key={m.user_id} value={m.user_id}>{nameOf(m.user_id)}</option>)}
+      </select>
+    </label>
+  );
+}
+
+function TipLine({ mesa: { isHost, closed, busy, receiptName, setTip }, receipt: r }: CardProps) {
+  if (!isHost || closed) return null;
+  return <TipPicker confirm label={`Propina de ${receiptName(r)}`} value={r.tip_pct} disabled={busy} onChange={(pct) => void setTip(r, pct)} />;
+}
+
+/** Fila de una boleta cuando la mesa tiene varias. */
+export function ReceiptRow({ mesa, receipt: r }: CardProps) {
+  const { billId, items, split, cur, receiptName } = mesa;
+  const unowned = r.split_mode === "equal" ? 0
+    : items.filter((i) => i.kind === "item" && i.receipt_id === r.id && !split.byItem[i.id]).length;
+  return (
+    <section className="receipt-card" aria-label={receiptName(r)}>
+      <a href={`#/b/${billId}/detalle/${r.id}`} aria-label={`Ver boleta ${receiptName(r)}`}>
+        <span>
+          <span className="name">{receiptName(r)}</span>
+          <span className="sub num">
+            {receiptSummary(r, cur)}
+            {unowned > 0 && <> · <span style={{ color: "var(--brasa-ink)" }}>{unowned} sin dueño</span></>}
+          </span>
+        </span>
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 5l7 7-7 7" /></svg>
+      </a>
+      <PayerLine mesa={mesa} receipt={r} />
+      <TipLine mesa={mesa} receipt={r} />
+    </section>
+  );
+}
+
+/** Una boleta abierta: quién pagó, propina e ítems. */
+export function ReceiptSection({ mesa, receipt: r }: CardProps) {
+  const { billId, uid, members, ready, cur, receiptName, isHost, closed, busy, askConfirmation } = mesa;
+  const mine = equalShares(r.total ?? 0, members).find((part) => part.userId === uid)?.amount ?? 0;
+  return (
+    <section className="receipt" aria-label={receiptName(r)}>
+      <div className="receipt-head">
+        <div>
+          <h3>{receiptName(r)}</h3>
+          <p className="muted num" style={{ marginTop: 2, fontSize: 13 }}>{receiptSummary(r, cur)}</p>
+          <PayerLine mesa={mesa} receipt={r} />
+          <TipLine mesa={mesa} receipt={r} />
+        </div>
+        {isHost && !closed && (
+          <div className="receipt-actions">
+            <a href={`#/b/${billId}/revision/${r.id}`} className="btn btn-ghost btn-sm" aria-label={`Editar boleta ${receiptName(r)}`}>Editar</a>
+            {ready.length > 1 && (
+              <button type="button" className="btn btn-ghost btn-sm" disabled={busy} aria-label={`Quitar boleta ${receiptName(r)}`}
+                onClick={(e) => askConfirmation(e.currentTarget, r)}>Quitar</button>
+            )}
+          </div>
+        )}
+      </div>
+      {r.split_mode === "equal" ? (
+        <div className="list">
+          <div className="list-row">
+            <div>
+              <p className="name">Entre {members.length} {members.length === 1 ? "persona" : "personas"}</p>
+              <p className="sub">{closed ? "Se dividió parejo." : "Si entra alguien más, se vuelve a dividir."}</p>
+            </div>
+            <span className="pill pill-menta num">Tú {money(mine, cur)}</span>
+          </div>
+        </div>
+      ) : <ItemList mesa={mesa} receiptId={r.id} />}
+    </section>
+  );
+}
+
+/** Boleta que el anfitrión dejó a medias. */
+export function UnfinishedReceipt({ mesa: { billId, receiptName, busy, askConfirmation }, receipt: r }: CardProps) {
+  return (
+    <section className="receipt" aria-label={`${receiptName(r)}, sin terminar`}>
+      <div className="receipt-head" style={{ marginBottom: 0 }}>
+        <div>
+          <h3>{receiptName(r)}</h3>
+          <p style={{ marginTop: 2, fontSize: 13, color: "var(--brasa-ink)" }}>Falta revisarla para sumarla a la mesa</p>
+        </div>
+        <div className="receipt-actions">
+          <a href={`#/b/${billId}/division/${r.id}`} className="btn btn-primary btn-sm">Terminar</a>
+          <button type="button" className="btn btn-ghost btn-sm" disabled={busy} aria-label={`Quitar boleta ${receiptName(r)}`}
+            onClick={(e) => askConfirmation(e.currentTarget, r)}>Quitar</button>
+        </div>
+      </div>
+    </section>
+  );
+}

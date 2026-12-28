@@ -1,0 +1,104 @@
+import { itemShares } from "@/features/cuenta";
+import { money } from "@/shared/format";
+import { joinNames } from "../domain/tableView";
+import type { MesaModel } from "../hooks/useMesa";
+
+/** Ítems de una boleta: reclamar, soltar y dividir. */
+export function ItemList({ mesa, receiptId }: { mesa: MesaModel; receiptId: string }) {
+  const {
+    items, members, split, uid, cur, nameOf, closed, busy, canEditSplit, draft, splitError, expandedShares,
+    toggle, editSplit, toggleShares, saveSplit,
+  } = mesa;
+  return (
+    <div className="list">
+      {items.filter((i) => i.kind === "item" && i.receipt_id === receiptId).map((it) => {
+        const parts = split.byItem[it.id] ?? [];
+        const owners = parts.map((part) => part.userId);
+        const mine = owners.includes(uid);
+        const label = joinNames(owners.map(nameOf));
+        const keepActionsInline = canEditSplit && (owners.length > 1 || (owners.length > 0 && !mine));
+        const editing = canEditSplit && draft?.itemId === it.id;
+        const preview = editing ? itemShares(it.line_total, draft.users.map((user_id) => ({ user_id, shares: 1 }))) : [];
+        const shared = parts.length > 1;
+        const sharesId = `shares-${it.id}`;
+        const sharesExpanded = expandedShares.has(it.id);
+        return (
+          <div key={it.id} className="list-row split-row">
+            <div className={`split-row-top${keepActionsInline ? " split-row-inline" : ""}`}>
+              <div>
+                <p className="name">{it.name}{it.qty > 1 ? ` ×${it.qty}` : ""}</p>
+                <p className="sub num">
+                  {money(it.line_total, cur)}
+                  {!owners.length && <> · <span style={{ color: "var(--brasa-ink)" }}>Sin dueño</span></>}
+                </p>
+              </div>
+              {!closed && (
+                <div className="split-actions">
+                  <button className="btn btn-ghost btn-sm" onClick={() => void toggle(it.id)} disabled={busy || editing}
+                    aria-label={mine ? `Soltar ${it.name}` : owners.length ? `Sumarme a ${it.name}, que tiene ${label}` : undefined}>
+                    {mine ? "Soltar" : owners.length ? "Sumarme" : "Reclamar"}
+                  </button>
+                  {canEditSplit && (
+                    <button className="btn btn-ghost btn-sm" disabled={busy} aria-expanded={editing}
+                      aria-controls={editing ? `split-${it.id}` : undefined}
+                      aria-label={`${owners.length > 1 ? "Editar división de" : "Dividir"} ${it.name}`}
+                      onClick={() => editSplit(editing ? null : { itemId: it.id, users: owners.length ? owners : [uid] })}>
+                      {owners.length > 1 ? "Editar división" : "Dividir"}
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+            {shared && (
+              <button type="button" className="btn btn-ghost btn-sm split-shares-toggle"
+                aria-expanded={sharesExpanded} aria-controls={sharesId}
+                onClick={() => toggleShares(it.id)}>
+                Entre {parts.length} personas
+              </button>
+            )}
+            {parts.length > 0 && (
+              <ul className="split-shares" id={sharesId} aria-label={`Partes de ${it.name}`} hidden={shared && !sharesExpanded}>
+                {parts.map(({ userId, amount }) => (
+                  <li key={userId} className={`pill ${userId === uid ? "pill-menta" : "pill-gray"}`}>
+                    {nameOf(userId)} <span className="num">{money(amount, cur)}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {editing && (
+              <fieldset className="split-editor" id={`split-${it.id}`} disabled={busy}>
+                <legend>¿Quiénes comparten {it.name}?</legend>
+                <p className="sub">
+                  El total de {it.qty > 1 ? `las ${it.qty} unidades` : "este ítem"} se reparte en partes iguales.
+                  {owners.length > 0 && " Al guardar, se reemplaza la asignación actual."}
+                </p>
+                <button className="btn btn-ghost btn-sm" type="button" disabled={draft.users.length === members.length}
+                  onClick={() => editSplit({ itemId: it.id, users: members.map((m) => m.user_id) })}>
+                  Seleccionar a todos
+                </button>
+                {members.map(({ user_id: userId }) => {
+                  const part = preview.find((p) => p.userId === userId);
+                  return (
+                    <label key={userId} className="split-option">
+                      <input type="checkbox" checked={!!part} onChange={(e) => editSplit({
+                        itemId: it.id,
+                        users: e.target.checked ? [...draft.users, userId] : draft.users.filter((u) => u !== userId),
+                      })} />
+                      <span>{nameOf(userId)}</span>
+                      {part && <span className="num">{money(part.amount, cur)}</span>}
+                    </label>
+                  );
+                })}
+                {splitError && <div className="error" role="alert">{splitError}</div>}
+                <div className="split-actions">
+                  <button className="btn btn-primary btn-sm" disabled={!draft.users.length} onClick={() => void saveSplit()}>Guardar división</button>
+                  <button className="btn btn-ghost btn-sm" onClick={() => editSplit(null)}>Cancelar</button>
+                </div>
+              </fieldset>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
