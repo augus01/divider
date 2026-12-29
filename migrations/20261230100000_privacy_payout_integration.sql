@@ -1,5 +1,3 @@
-alter table public.payout_details alter column rut drop not null;
-
 create or replace function private.payout_details_expired(b uuid)
 returns boolean language sql stable security definer set search_path = '' as $$
   select exists (
@@ -51,45 +49,6 @@ returns table (debtor text, payee text) language sql stable set search_path = ''
 $$;
 
 revoke execute on function private.expected_transfers(uuid) from public, anon, authenticated;
-
-create or replace function public.save_payout_details(
-  p_bill_id uuid, p_holder_name text, p_rut text, p_bank text, p_account_type text, p_account_number text, p_email text
-)
-returns void language plpgsql security definer set search_path = '' as $$
-declare
-  bill_status text;
-  caller text := auth.uid();
-begin
-  if not private.is_member(p_bill_id) then
-    raise insufficient_privilege using message = 'not a member';
-  end if;
-  select status into bill_status from public.bills where id = p_bill_id for no key update;
-  if not private.is_payer(p_bill_id, caller) then raise exception 'not payer'; end if;
-  if private.payout_details_expired(p_bill_id) then raise exception 'payout details expired'; end if;
-  if bill_status = 'closed' and not exists (
-    select from private.expected_transfers(p_bill_id) t where t.payee = caller and not exists (
-      select from public.transfer_payments p
-      where p.bill_id = p_bill_id and p.from_user = t.debtor and p.to_user = t.payee
-    )
-  ) then raise exception 'no pending transfers'; end if;
-
-  p_rut := nullif(btrim(p_rut), '');
-  if (
-    char_length(btrim(p_holder_name)) between 1 and 80
-    and (p_rut is null or p_rut ~ '^[0-9]{6,8}-[0-9K]$')
-    and char_length(btrim(p_bank)) between 1 and 60
-    and p_account_type in ('Cuenta corriente', 'Cuenta vista', 'Cuenta RUT', 'Cuenta de ahorro')
-    and p_account_number ~ '^[0-9]{4,20}$'
-    and char_length(p_email) <= 120 and p_email ~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$'
-  ) is not true then raise exception 'invalid payout details'; end if;
-
-  insert into public.payout_details (bill_id, user_id, holder_name, rut, bank, account_type, account_number, email)
-    values (p_bill_id, caller, btrim(p_holder_name), p_rut, btrim(p_bank), p_account_type, p_account_number, p_email)
-  on conflict (bill_id, user_id) do update
-    set holder_name = excluded.holder_name, rut = excluded.rut, bank = excluded.bank,
-        account_type = excluded.account_type, account_number = excluded.account_number,
-        email = excluded.email, updated_at = now();
-end $$;
 
 create or replace function public.set_transfer_paid(p_bill_id uuid, p_to_user text, p_paid boolean)
 returns void language plpgsql security definer set search_path = '' as $$

@@ -9,7 +9,7 @@
 4. Los datos viven en Postgres con RLS: solo los miembros de la cuenta pueden leerla.
 5. Una mesa puede tener varias boletas, cada una por ítem o en partes iguales. Todas suman a un solo monto por persona. El anfitrión marca quién pagó cada una y la mesa calcula quién le transfiere a quién.
 6. Cada boleta tiene su propia propina: 10% si la boleta la sugiere aparte, 0% si no la menciona o ya viene en el total. El anfitrión puede cambiarla.
-7. Quien pagó deja sus datos de transferencia. Al cerrar la cuenta, cada uno los copia o comparte desde el resumen y marca «Ya pagué»; quien recibe ve en vivo quién falta. Los datos se borran cuando todos le pagan o a los 7 días del cierre.
+7. Quien pagó pega el texto con sus datos de transferencia, como se lo da su banco, y el código lo separa. Al cerrar la cuenta, cada uno los copia o comparte desde el resumen y marca «Ya pagué»; quien recibe ve en vivo quién falta. Los datos se borran cuando todos le pagan o a los 7 días del cierre.
 
 ## Stack
 Vite · React · TypeScript · Amplify Gen 3 (Hosting, Node, Auth, Postgres y Data API) · Amazon S3 · Amazon Bedrock

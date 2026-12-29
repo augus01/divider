@@ -7,7 +7,7 @@ it("muestra el RUT opcional y el aviso de conservación junto al botón para gua
   const markup = renderToStaticMarkup(
     <PayoutSheet trigger={Object.create(null) as HTMLButtonElement} onSave={async () => null} onDismiss={() => {}} />,
   );
-  expect(markup).toContain("RUT (opcional)");
+  expect(markup).toContain("El RUT, la cédula o el RIF son opcionales.");
   expect(markup).toContain(PAYOUT_FORM_NOTICE);
   expect(markup.indexOf(PAYOUT_FORM_NOTICE)).toBeGreaterThan(markup.indexOf("Guardar datos"));
 });

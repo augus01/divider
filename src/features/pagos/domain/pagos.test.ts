@@ -1,13 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { PAYOUT_DAYS } from "@/shared/retention";
+import { formatDocument, parseDocument, parseRut } from "./documentId";
 import { incoming, isPaid, transferSentence } from "./payments";
-import { checkPayout, EMPTY_PAYOUT, payoutExpired, transferText } from "./payout";
-import { formatRut, parseRut } from "./rut";
-
-const valid = {
-  holder_name: " Pedro Soto ", rut: "12.345.678-5", bank: "Banco de Chile",
-  account_type: "Cuenta corriente", account_number: "00-123 4567", email: " pedro@correo.cl ",
-};
+import { payoutExpired, transferText } from "./payout";
 
 describe("RUT", () => {
   it("acepta el RUT con o sin puntos y guion, y lo guarda siempre igual", () => {
@@ -24,37 +19,30 @@ describe("RUT", () => {
   });
 
   it("agrega puntos solo cuando es válido", () => {
-    expect(formatRut("123456785")).toBe("12.345.678-5");
-    expect(formatRut("1234")).toBe("1234");
+    expect(formatDocument("123456785")).toBe("12.345.678-5");
+    expect(formatDocument("1234")).toBe("1234");
+  });
+
+  it("acepta cédula y RIF", () => {
+    expect(parseDocument("V-12.345.678")).toBe("V-12345678");
+    expect(parseDocument("j 12345678-9")).toBe("J-12345678-9");
+    expect(formatDocument("V-12345678")).toBe("V-12.345.678");
+    expect(parseDocument("X-12345678")).toBeNull();
   });
 });
 
 describe("datos de transferencia", () => {
-  it("limpia lo que se guarda", () => {
-    expect(checkPayout(valid)).toEqual({
-      value: { ...valid, holder_name: "Pedro Soto", rut: "12345678-5", account_number: "001234567", email: "pedro@correo.cl" },
-      errors: {},
-    });
-  });
-
-  it("pide todos los campos salvo el RUT", () => {
-    expect(Object.keys(checkPayout(EMPTY_PAYOUT).errors)).toEqual(Object.keys(EMPTY_PAYOUT).filter((key) => key !== "rut"));
-    expect(checkPayout({ ...valid, rut: " " })).toMatchObject({ value: { rut: null }, errors: {} });
-    expect(checkPayout({ ...valid, rut: "12.345.678-9" }).errors.rut).toBe("Revisa el RUT: no es válido.");
-  });
-
-  it("copia un dato por línea, con el monto al final", () => {
-    expect(transferText(checkPayout(valid).value, "$12.400")).toBe(
-      "Pedro Soto\n12.345.678-5\nBanco de Chile\nCuenta corriente\n001234567\npedro@correo.cl\n$12.400",
-    );
-  });
-
-  it("omite la línea del RUT si no se guardó", () => {
-    const { value } = checkPayout({ ...valid, rut: "" });
-    expect(transferText(value, "$12.400")).toBe(
+  it("copia un dato por línea, con el monto al final y sin correo si no hay", () => {
+    const details = {
+      holder_name: "Pedro Soto", document_id: "12345678-5", bank: "Banco de Chile",
+      account_type: "Cuenta corriente", account_number: "001234567", email: "pedro@correo.cl",
+    };
+    const text = "Pedro Soto\n12.345.678-5\nBanco de Chile\nCuenta corriente\n001234567";
+    expect(transferText(details, "$12.400")).toBe(`${text}\npedro@correo.cl\n$12.400`);
+    expect(transferText({ ...details, email: "" }, "$12.400")).toBe(`${text}\n$12.400`);
+    expect(transferText({ ...details, document_id: null }, "$12.400")).toBe(
       "Pedro Soto\nBanco de Chile\nCuenta corriente\n001234567\npedro@correo.cl\n$12.400",
     );
-    expect(transferText({ ...value, rut: "" }, "$12.400")).toBe(transferText(value, "$12.400"));
   });
 
   it("vence al cumplirse el plazo de conservación", () => {

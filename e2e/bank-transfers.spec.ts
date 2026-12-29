@@ -45,23 +45,32 @@ test("the payer leaves bank details once, friends copy them and the payer sees w
 
     await card(pedro).getByRole("button", { name: "Agregar datos" }).click();
     const form = pedro.getByRole("dialog");
-    const rut = form.getByLabel("RUT (opcional)", { exact: true });
-    await rut.fill("12.345.678-9");
+    const paste = form.getByLabel("Pega aquí el texto completo que te da tu banco");
+    const read = form.getByLabel("Datos leídos");
+    await paste.fill("Pedro Soto\nBanco de Chile\nCuenta corriente 00-123-4567");
+    await expect(form.getByRole("button", { name: "Guardar datos" })).toBeEnabled();
+    await paste.fill("Pedro Soto\nRUT: 12.345.678-9\nBanco de Chile\nCuenta corriente 00-123-4567");
+    await expect(form.getByText("Revisa el RUT, la cédula o el RIF. Puedes quitarlo del texto.")).toBeVisible();
+    await expect(form.getByRole("button", { name: "Guardar datos" })).toBeDisabled();
+    // Un texto con cédula, cuenta de 20 dígitos y aclaraciones también se separa.
+    await paste.fill([
+      "**Datos para Transferencia**", "- **Banco:** Banco de Venezuela (0102)", "- **Tipo de Cuenta:** Corriente",
+      "- **Número de Cuenta:** 0102-0123-45-0000123456 *(20 dígitos)*", "- **Titular:** María Pérez",
+      "- **Cédula / RIF:** V-12.345.678 *(o J-12345678-9 si es empresa)*", "- **Correo electrónico:** maria.perez@ejemplo.com *(opcional)*",
+    ].join("\n"));
+    await expect(read).toHaveText("TitularMaría PérezCédula o RIFV-12.345.678BancoBanco de VenezuelaTipo de cuentaCuenta corrienteNúmero de cuenta01020123450000123456Correomaria.perez@ejemplo.com");
+    await pedro.screenshot({ path: testInfo.outputPath("payer-form-cedula.png") });
     await form.getByRole("button", { name: "Guardar datos" }).click();
-    await expect(form.getByText("Revisa el RUT: no es válido.")).toBeVisible();
-    await expect(form.getByLabel("Nombre del titular")).toBeFocused();
-    await form.getByLabel("Nombre del titular").fill("Pedro Soto");
-    await rut.fill("123456785");
-    await rut.press("Tab");
-    await form.getByLabel("Banco").selectOption("Banco de Chile");
-    await form.getByLabel("Tipo de cuenta").selectOption("Cuenta corriente");
-    await expect(rut).toHaveValue("12.345.678-5");
-    await form.getByLabel("Número de cuenta").fill("00-123-4567");
-    await form.getByLabel("Correo").fill("pedro@correo.cl");
+    await expect(form).toHaveCount(0);
+    await nav(pedro, "Resumen");
+    await card(pedro).getByRole("button", { name: "Editar" }).click();
+    await paste.fill("Nombre: Pedro Soto\nRUT: 12.345.678-5\nBanco: Banco de Chile\nTipo de cuenta: Cuenta Corriente\nN° de cuenta: 00-123-4567\nEmail: pedro@correo.cl");
+    await expect(read).toContainText("001234567");
     await pedro.screenshot({ path: testInfo.outputPath("payer-form.png") });
     const saving = pedro.waitForRequest("**/api/data/rpc/save_payout_details");
     await form.getByRole("button", { name: "Guardar datos" }).click();
     await expect(form).toHaveCount(0);
+    await nav(pedro, "Boletas");
     await expect(card(pedro)).toHaveCount(0);
 
     // Antes del cierre los montos pueden cambiar: no se copia ni se marca nada.
