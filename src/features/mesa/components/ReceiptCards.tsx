@@ -75,7 +75,7 @@ export function ReceiptDetail({ mesa, receipt: r }: CardProps) {
       <div className="receipt-facts">
         <PayerLine mesa={mesa} receipt={r} />
         <TipLine mesa={mesa} receipt={r} />
-        {isHost && r.photo_path && <ReceiptPhoto billId={billId} receiptId={r.id} name={receiptName(r)} />}
+        {r.photo_path && members.some((m) => m.user_id === uid) && <ReceiptPhoto billId={billId} receiptId={r.id} name={receiptName(r)} />}
         <section className="num" aria-label="Tu parte">
           <p><span>Tu parte de la salida</span> <strong>{money(finalOf(uid), cur)}</strong></p>
           {breakdown && <p className="muted">{breakdown}</p>}
