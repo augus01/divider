@@ -10,7 +10,7 @@ export function PendingAmount({ mesa: { split, done, closed, missingItems, tipTo
         <div>
           <p style={{ fontSize: 15, fontWeight: 500, lineHeight: 1.3 }}>{closed ? "Salida cerrada" : done ? "Todo asignado" : "Sin asignar"}</p>
           <p className="ink-2" style={{ marginTop: 2, fontSize: 13 }}>
-            {closed ? "Los montos quedaron guardados" : done ? "La cuenta cuadra" : `${missingItems} ${missingItems === 1 ? "gasto" : "gastos"}`}
+            {closed ? "Los montos quedaron guardados" : done ? "Todo cuadra" : `${missingItems} ${missingItems === 1 ? "gasto" : "gastos"}`}
           </p>
         </div>
       </div>

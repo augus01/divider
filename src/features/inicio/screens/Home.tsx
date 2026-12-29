@@ -5,7 +5,7 @@ import { Brand, ColorMark } from "@/components/Logo";
 const STEPS = [
   ["01", "Suben los gastos", "Una foto de la boleta o anotados a mano, de una salida o de un viaje entero."],
   ["02", "Cada uno elige sus gastos", "Entran con un QR o un link. Lo compartido se divide parejo."],
-  ["03", "La cuenta cuadra", "Cada uno ve cuánto debe y a quién, con propina y descuentos incluidos."],
+  ["03", "Todo cuadra", "Cada uno ve cuánto debe y a quién, con propina y descuentos incluidos."],
 ];
 const GAMES = [["Reflejos", "Toca primero"], ["Pulso", "Para en el segundo exacto"], ["Latido grupal", "Todos juntos"], ["Puntería", "Diez blancos"], ["Orden", "Del 1 al 12"], ["Colores", "Que no te engañe la palabra"], ["Memoria", "Seis pares"], ["El distinto", "Otro tono"]];
 const EXAMPLE = [["Ana", "$38.200"], ["Tú", "$52.400"], ["Diego", "$52.000"], ["Sofi", null]] as const;
@@ -16,7 +16,7 @@ const OCCASIONS = [
   ["Viaje o paseo", "Bencina, peajes, cabaña y súper.", "Bencina, peajes, cabaña y súper, sumados día a día."],
   ["Regalo grupal", "Uno compra, todos ponen su parte.", "Uno compra y todos ponen su parte, sin perseguir a nadie."],
   ["Casa compartida", "Arriendo, cuentas y el aseo.", "Arriendo, cuentas del mes y el aseo, claros para todos."],
-  ["Panorama", "Entradas, Uber y la previa.", "Entradas, Uber y la previa, en una sola cuenta."],
+  ["Panorama", "Entradas, Uber y la previa.", "Entradas, Uber y la previa, en una sola salida."],
 ];
 const SCREENS = [
   ["01", "Crea la salida", "/pantallas/salidas.png", "Pantalla Mis salidas, con la salida en curso y las anteriores"],
@@ -48,7 +48,7 @@ export function Home({ onSession }: { onSession: (uid: string) => void }) {
           <div>
             <ColorMark className="home-hero-art" />
             <p className="eyebrow" style={{ margin: "28px 0 14px" }}>Sin momento incómodo</p>
-            <h1 className="hero"><span className="dim">La cuenta</span><br />es de todos.</h1>
+            <h1 className="hero"><span className="dim">La boleta</span><br />es de todos.</h1>
             <p className="lede" style={{ marginTop: 16 }}>
               Sube una boleta o anota los gastos. Cada persona elige los suyos y ve cuánto debe y a quién.
             </p>
@@ -98,7 +98,7 @@ export function Home({ onSession }: { onSession: (uid: string) => void }) {
         <section className="problem" style={{ marginTop: 56, paddingTop: 40, borderTop: "1px solid var(--line)" }}>
           <div>
             <p className="eyebrow" style={{ marginBottom: 12 }}>El problema</p>
-            <h2 className="sec">Dividir la cuenta no debería ser un trámite.</h2>
+            <h2 className="sec">Dividir la boleta no debería ser un trámite.</h2>
           </div>
           <p className="lede" style={{ marginTop: 14 }}>
             Uno paga, otro calcula y alguien termina poniendo de más. Divider hace las cuentas por el grupo.
@@ -152,7 +152,7 @@ export function Home({ onSession }: { onSession: (uid: string) => void }) {
         </section>
 
         <section className="final-cta" style={{ marginTop: 40, paddingBottom: 32, display: "flex", flexDirection: "column", gap: 12 }}>
-          <h2 className="sec">La próxima cuenta, que sea de todos.</h2>
+          <h2 className="sec">La próxima boleta, que sea de todos.</h2>
           <div><button className="btn btn-primary btn-block" aria-haspopup="dialog" onClick={(e) => start(e.currentTarget)}>Nueva salida</button></div>
           <p className="eyebrow" style={{ textAlign: "center", marginTop: 4 }}>Sin instalar nada · Sin registrarte</p>
         </section>
