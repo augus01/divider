@@ -8,7 +8,7 @@ import { HttpError } from "../http.ts";
 import { SYSTEM, TOOL } from "./prompt.ts";
 
 export const imageLimit = Math.floor(3.5 * 1024 * 1024);
-const DEFAULT_BEDROCK_MODEL_ID = "us.anthropic.claude-haiku-5-5";
+const DEFAULT_BEDROCK_MODEL_ID = "global.anthropic.claude-haiku-4-5-20251001-v1:0";
 export type Format = "jpeg" | "png" | "webp";
 export type ReceiptServices = {
   put: (key: string, bytes: Uint8Array, format: Format) => Promise<void>;

@@ -3,7 +3,7 @@ import { backend } from "./auth/backend.ts";
 import { getSession, startGuest } from "./auth/session.ts";
 import { isDataRoute, sendData } from "./data.ts";
 import { logRequestError } from "./error-log.ts";
-import { enforceOrigin, HttpError, json } from "./http.ts";
+import { enforceOrigin, HttpError, json, showsErrorDetail } from "./http.ts";
 import { receiptLogPath, sendReceipt } from "./receipts/routes.ts";
 
 export async function handle(req: IncomingMessage, res: ServerResponse) {
@@ -30,7 +30,7 @@ export async function handle(req: IncomingMessage, res: ServerResponse) {
       json(res, 404, { error: "Ruta no disponible." });
     }
   } catch (error) {
-    if (!(error instanceof HttpError)) logRequestError("api.unhandled", req.method, path, error);
+    const detail = error instanceof HttpError ? undefined : logRequestError("api.unhandled", req.method, path, error);
     if (res.headersSent) {
       res.destroy();
       return;
@@ -39,7 +39,10 @@ export async function handle(req: IncomingMessage, res: ServerResponse) {
       if (error.status === 429) res.setHeader("Retry-After", "60");
       json(res, error.status, { error: error.message });
     } else {
-      json(res, 502, { error: "No pudimos completar la solicitud. Intenta de nuevo." });
+      json(res, 502, {
+        error: "No pudimos completar la solicitud. Intenta de nuevo.",
+        ...(showsErrorDetail() ? { detail } : {}),
+      });
     }
   }
 }

@@ -25,7 +25,7 @@ vi.mock("@aws-sdk/client-bedrock-runtime", async (original) => ({
 const config = { url: "https://backend.example", key: "publishable" };
 const photo = new Uint8Array([1, 2, 3]);
 const draft = { items: [{ name: "Café", line_total: "2000" }] };
-const profileId = "us.anthropic.claude-haiku-5-5";
+const profileId = "global.anthropic.claude-haiku-4-5-20251001-v1:0";
 const transcript = { output: { message: { content: [{ toolUse: { name: "record_receipt", input: draft } }] } } };
 
 beforeEach(() => {
@@ -51,7 +51,7 @@ it("uses the injected S3 name and Region for private receipt writes and reads", 
   expect(mocks.s3.send.mock.calls.map(([command]) => command.input.Bucket)).toEqual(["divider-receipts", "divider-receipts"]);
 });
 
-it("uses the injected Haiku 5.5 profile ahead of the configured fallback", async () => {
+it("uses the injected BEDROCK_MODEL_ID ahead of the configured fallback", async () => {
   vi.stubEnv("BEDROCK_MODEL_ID", profileId);
   vi.stubEnv("AI_MODEL_ID", "other-model");
   await expect(receiptServices(config).transcribe(photo, "jpeg")).resolves.toEqual(draft);

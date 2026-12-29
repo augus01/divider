@@ -55,7 +55,10 @@ beforeEach(() => {
     path === "token" ? payload({ token: "user-jwt" }) : payload({ user: { id: "guest" } }));
 });
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+});
 
 describe("sesión invitada", () => {
   it("usa el cliente verificado por Hosting y no el prefijo que envía el cliente", () => {
@@ -164,6 +167,41 @@ describe("API de datos y boletas", () => {
     expect(JSON.parse(String(options?.body))).toMatchObject({
       p_bill_id: bill, p_receipt: { total: 12000, parse_ok: true },
     });
+  });
+
+  it("registra la causa de un error inesperado sin la clave de Bedrock", async () => {
+    vi.stubEnv("AWS_BEARER_TOKEN_BEDROCK", "clave-secreta");
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    mocks.data.mockImplementation(async () => payload([{ host_id: "guest", status: "open" }]));
+    mocks.get.mockResolvedValue(jpg);
+    mocks.transcribe.mockRejectedValue(Object.assign(new Error("Access Denied: token clave-secreta rechazado"), {
+      name: "AccessDeniedException", $metadata: { httpStatusCode: 403, requestId: "aws-request-123" },
+    }));
+    const photoId = "bab94eb8-91bf-4a8b-bfe3-dd6b6c6818ab";
+
+    vi.stubEnv("AMPLIFY_ENVIRONMENT_NAME", "");
+    const parsed = await fetch(`${origin}${receipt}/${photoId}/parse`, { method: "POST", headers: { origin, cookie: session } });
+
+    expect(parsed.status).toBe(502);
+    expect(await parsed.json()).toEqual({ error: "No pudimos completar la solicitud. Intenta de nuevo." });
+    for (const name of ["production", "", "staging"]) {
+      vi.stubEnv("AMPLIFY_ENVIRONMENT_NAME", name);
+      const hidden = await fetch(`${origin}${receipt}/${photoId}/parse`, { method: "POST", headers: { origin, cookie: session } });
+      expect(hidden.status).toBe(502);
+      expect(await hidden.json()).toEqual({ error: "No pudimos completar la solicitud. Intenta de nuevo." });
+    }
+    for (const name of ["preview", "preview-pr-50"]) {
+      vi.stubEnv("AMPLIFY_ENVIRONMENT_NAME", name);
+      const shown = await fetch(`${origin}${receipt}/${photoId}/parse`, { method: "POST", headers: { origin, cookie: session } });
+      const text = await shown.text();
+      expect(text).not.toContain("clave-secreta");
+      expect(JSON.parse(text).detail).toMatchObject({ name: "AccessDeniedException", message: "Access Denied", httpStatusCode: 403 });
+    }
+    expect(JSON.stringify(log.mock.calls)).not.toContain("clave-secreta");
+    expect(log.mock.calls[0]).toEqual(["api.unhandled", {
+      method: "POST", path: "/api/receipts/:billId/:slot/:photoId/parse", name: "AccessDeniedException",
+      message: "Access Denied", httpStatusCode: 403, requestId: "aws-request-123",
+    }]);
   });
 });
 

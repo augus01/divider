@@ -23,5 +23,7 @@ export function logRequestError(event: "api.unhandled" | "receipt.get", method: 
   const httpStatusCode = typeof status === "number" && Number.isInteger(status) && status >= 100 && status <= 599 ? status : undefined;
   const requestId = typeof id === "string" && /^[A-Za-z0-9-]{8,64}$/.test(id) ? id : undefined;
 
-  console.error(event, { method, path, name, message, httpStatusCode, requestId });
+  const detail = { method, path, name, message, httpStatusCode, requestId };
+  console.error(event, detail);
+  return detail;
 }
