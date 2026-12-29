@@ -932,24 +932,6 @@ test("explains a photo that is not a receipt and an unreadable HEIC", async ({ p
   await expect(page.getByRole("alert")).toHaveText("No pudimos abrir esa foto. Si es HEIC, guárdala como JPG o súbela como captura de pantalla.");
 });
 
-test("asks before a new photo erases claimed items", async ({ page }) => {
-  await createBill(page);
-  const claimed = "44444444-4444-4444-8444-444444444444";
-  const bodies: string[] = [];
-  await page.route("**/api/receipts/**/parse", (route) => {
-    bodies.push(route.request().postData() ?? "");
-    return bodies.length === 1
-      ? route.fulfill({ status: 409, json: { code: "PT409", message: "receipt claims require confirmation", details: JSON.stringify([claimed]) } })
-      : route.fulfill({ status: 200, json: { ok: true } });
-  });
-  await page.locator('input[type="file"]').setInputFiles(picture);
-  await expect(page.getByRole("heading", { name: "¿Reemplazar la boleta?" })).toBeVisible();
-  expect(bodies).toHaveLength(1);
-  await page.getByRole("button", { name: "Reemplazar boleta" }).click();
-  await expect.poll(() => bodies.length).toBe(2);
-  expect(JSON.parse(bodies[1])).toEqual({ confirmedItemIds: [claimed] });
-});
-
 test("creates games, plays multiplayer rounds and persists leaderboards", async ({ page, browser, baseURL }) => {
   await createBill(page);
   await page.getByRole("link", { name: "Anotar a mano" }).click();

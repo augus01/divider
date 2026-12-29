@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canSaveReview, claimedItemIds } from "./review";
+import { canSaveReview, keepReading, mergeReading, takeReading, type Reading } from "./review";
 
 describe("canSaveReview", () => {
   const pizza = { kind: "item", name: "Pizza", amount: "8000" } as const;
@@ -28,16 +28,31 @@ describe("canSaveReview", () => {
   });
 });
 
-describe("claimedItemIds", () => {
-  const table = {
-    receipts: [{ id: "r1" }, { id: "r2" }],
-    items: [{ id: "a", receipt_id: "r1" }, { id: "b", receipt_id: "r1" }, { id: "c", receipt_id: "r2" }],
-    claims: [{ item_id: "a" }, { item_id: "c" }],
-  } as Parameters<typeof claimedItemIds>[0];
+describe("mergeReading", () => {
+  const current = [
+    { id: "a", kind: "item", name: "Pizza", line_total: 8000 },
+    { id: "b", kind: "item", name: "Jugo", line_total: 2000 },
+  ] as const;
+  const reading = (items: Reading["items"]): Reading => ({ merchant: null, total: 0, tip_pct: 0, items });
 
-  it("devuelve solo los ítems marcados de la boleta que se reemplaza", () => {
-    expect(claimedItemIds(table)).toEqual(["a"]);
-    expect(claimedItemIds(table, "r2")).toEqual(["c"]);
-    expect(claimedItemIds({ ...table, claims: [] })).toEqual([]);
+  it("conserva el id de lo que no cambia y marca lo nuevo y lo que ya no está", () => {
+    const { rows, gone } = mergeReading([...current], reading([
+      { kind: "item", name: "pizza ", qty: 1, line_total: 8000 },
+      { kind: "item", name: "Jugo", qty: 1, line_total: 2500 },
+      { kind: "discount", name: "Promo", qty: 1, line_total: -500 },
+    ]));
+    expect(rows.map((r) => [r.id, r.fresh, r.amount])).toEqual([["a", false, "8000"], [undefined, true, "2500"], [undefined, true, "500"]]);
+    expect(gone).toEqual(["Jugo"]);
+  });
+
+  it("no reutiliza el mismo ítem guardado para dos líneas iguales", () => {
+    const twice = { kind: "item", name: "Pizza", qty: 1, line_total: 8000 } as const;
+    expect(mergeReading([...current], reading([twice, twice])).rows.map((r) => r.id)).toEqual(["a", undefined]);
+  });
+
+  it("entrega la lectura pendiente una sola vez", () => {
+    keepReading("r1", reading([]));
+    expect(takeReading("r1")).toBeDefined();
+    expect(takeReading("r1")).toBeUndefined();
   });
 });

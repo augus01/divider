@@ -1,5 +1,6 @@
 import { api, photo, rpc } from "@/infrastructure/http";
 import type { Item, Receipt } from "@/features/cuenta";
+import type { Reading } from "../domain/review";
 import { failureMessage } from "@/shared/errors";
 
 type ReceiptDraft = {
@@ -46,14 +47,16 @@ export async function uploadReceiptPhoto({ image, ...slot }: ReceiptSlot & { ima
   return data.photoId;
 }
 
-/** Lee la foto y reemplaza la boleta. Con `claimedItemIds`, hay ítems marcados que el anfitrión debe aceptar borrar. */
-export async function readReceiptPhoto({ photoId, confirmedItemIds = [], ...slot }: ReceiptSlot & { photoId: string; confirmedItemIds?: string[] }): Promise<{ claimedItemIds?: string[] }> {
-  const { error } = await api(`${receiptPath(slot)}/${encodeURIComponent(photoId)}/parse`, {
-    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ confirmedItemIds }),
+/**
+ * Lee la foto. Sin `preview` guarda la lectura en la boleta. Con `preview`, o si la boleta ya tiene ítems elegidos,
+ * devuelve la lectura sin guardar nada para que el anfitrión la revise primero.
+ */
+export async function readReceiptPhoto({ photoId, preview = false, ...slot }: ReceiptSlot & { photoId: string; preview?: boolean }): Promise<Reading | null> {
+  const { data, error } = await api<{ reading?: Reading }>(`${receiptPath(slot)}/${encodeURIComponent(photoId)}/parse`, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ preview }),
   });
-  if (!error) return {};
-  const claimedItemIds = claimedIds(error);
-  if (claimedItemIds) return { claimedItemIds };
+  if (!error) return data?.reading ?? null;
+  if (!preview && claimedIds(error)) return readReceiptPhoto({ photoId, preview: true, ...slot });
   throw new Error(error.code === "not_receipt"
     ? "Esto no parece una boleta. Prueba con otra foto o anótala a mano."
     : failureMessage(error, "No pudimos leer la boleta. Prueba con otra foto o anótala a mano."));

@@ -4,14 +4,14 @@ import { prefetchRounds } from "@/features/minijuegos";
 import { money } from "@/shared/format";
 import { errorMessage, MAX_AMOUNT_MESSAGE } from "@/shared/errors";
 import { saveReceipt } from "../api/receipts";
-import { canSaveReview, exceedsMaxAmount, isMissingReviewAmount, niceName } from "../domain/review";
+import { canSaveReview, exceedsMaxAmount, isMissingReviewAmount, mergeReading, niceName, takeReading, type Reading, type ReadingRow } from "../domain/review";
 import { parseAmount } from "@/shared/receipt";
 import { go } from "@/shared/navigation";
 import { LogoLoader } from "@/components/LogoLoader";
 import { TipPicker } from "@/components/TipPicker";
 import { ModalSheet } from "@/components/ModalSheet";
 
-type Row = { key: string; id?: string; kind: "item" | "discount"; name: string; qty: number; amount: string };
+type Row = ReadingRow;
 
 const toRow = (it: Item): Row => ({
   key: it.id, id: it.id, kind: it.kind, name: it.name, qty: it.qty, amount: String(Math.abs(it.line_total)),
@@ -44,7 +44,9 @@ export function Review({ billId, receiptId, equal: startEqual }: { billId: strin
   const [error, setError] = useState<string | null>(null);
   const [warning, setWarning] = useState<{ trigger: HTMLButtonElement; itemIds: string[] } | null>(null);
 
+  const [gone, setGone] = useState<string[] | null>(null);
   const touched = useRef(false);
+  const pending = useRef<Reading | undefined | null>(null);
 
   // Lo que ya conocemos de la mesa se muestra de inmediato; lo que llega después no pisa lo que se está editando.
   useLayoutEffect(() => {
@@ -59,7 +61,16 @@ export function Review({ billId, receiptId, equal: startEqual }: { billId: strin
       setTotalText(current?.total != null ? String(current.total) : "");
       setTipPct(current?.tip_pct ?? 0);
       const list = items.filter((i) => i.receipt_id === current?.id);
-      if (list.length) { setRows(list.map(toRow)); setEditing(null); }
+      if (current && pending.current === null) pending.current = takeReading(current.id);
+      const reading = pending.current;
+      if (reading) {
+        // Foto nueva sobre una boleta ya guardada: se muestra la lectura y nada cambia hasta guardar.
+        const merged = mergeReading(list, reading);
+        touched.current = true;
+        setRows(merged.rows); setGone(merged.gone); setEditing(null);
+        setTotalText(reading.total != null ? String(reading.total) : "");
+        setTipPct(reading.tip_pct);
+      } else if (list.length) { setRows(list.map(toRow)); setEditing(null); }
       else { const k = newKey(); setRows([{ key: k, kind: "item", name: "", qty: 1, amount: "" }]); setEditing(k); }
       setLoading(false);
     };
@@ -177,6 +188,13 @@ export function Review({ billId, receiptId, equal: startEqual }: { billId: strin
         </div>
       </div>
 
+      {gone && (
+        <p className="check-box" role="status" style={{ fontSize: 14, lineHeight: 1.4 }}>
+          Esta es la lectura de la foto nueva. {gone.length ? `Ya no están: ${gone.join(", ")}. ` : ""}
+          La boleta no cambia hasta que guardes, y lo que no cambió conserva a quienes lo eligieron.
+        </p>
+      )}
+
       <label className="field-label">
         <span className="eyebrow">{extra ? "Nombre de la boleta" : "Nombre de la salida"}</span>
         <input className="field" style={{ height: 48, borderRadius: 12 }} value={title} maxLength={60}
@@ -237,7 +255,7 @@ export function Review({ billId, receiptId, equal: startEqual }: { billId: strin
                 aria-label={`Editar ${r.name || "ítem sin nombre"}`} aria-describedby={missing ? warningId : undefined}>
                 <span className="read-line">
                   <span style={{ fontSize: 15, fontWeight: 500, color: r.kind === "discount" ? "var(--menta-ink)" : undefined }}>
-                    {r.name || "Sin nombre"}{r.qty > 1 && <span className="muted" style={{ fontWeight: 400 }}> ×{r.qty}</span>}
+                    {r.name || "Sin nombre"}{r.fresh && <span className="chip chip-indigo" style={{ marginLeft: 8, height: 22, fontSize: 12 }}>Nuevo</span>}{r.qty > 1 && <span className="muted" style={{ fontWeight: 400 }}> ×{r.qty}</span>}
                   </span>
                   <span className="row num" style={{ gap: 10, fontSize: 15, color: r.kind === "discount" ? "var(--menta-ink)" : undefined }}>
                     {!v ? "—" : `${r.kind === "discount" ? "−" : ""}${money(v, currency)}`}{PEN(missing ? "#c2370a" : "#9a9aa2")}

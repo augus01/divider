@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, type ReactNode } from "react";
 
 type Props = {
   labelledBy: string;
-  trigger: HTMLElement;
+  trigger: HTMLButtonElement;
   onDismiss: () => void;
   dismissible?: boolean;
   children: ReactNode;
