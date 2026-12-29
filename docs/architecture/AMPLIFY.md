@@ -2,7 +2,7 @@
 
 El proyecto usa la app existente **divider**. [`amplify.jsonc`](../../amplify.jsonc) configura el frontend y el backend en Amplify Gen 3, sin archivos ni CLI de Gen 2.
 
-La infraestructura, el esquema y la API se prepararon primero. Después se cambiaron las pantallas y pruebas para usar esa API, sin SDK de Supabase en la SPA. El cambio de código no hace un corte de producción ni transfiere datos históricos.
+La infraestructura, el esquema y la API se prepararon primero. Después se cambiaron las pantallas y pruebas para usar la API del mismo origen. Las migraciones crean el esquema, pero no transfieren datos históricos.
 
 ## Componentes
 
@@ -15,12 +15,12 @@ La infraestructura, el esquema y la API se prepararon primero. Después se cambi
 | Bedrock | Converse transcribe la imagen con Amazon Nova Pro. El servidor normaliza el resultado con el mismo código que el frontend y lo guarda por el procedimiento `replace_receipt`, que mantiene sus controles de autorización y concurrencia. |
 | Sincronización | La mesa consulta datos cada 5 s y los juegos cada 4 s. El lobby envía un heartbeat cada 3 s y al cambiar de estado; la presencia caduca en 15 s y solo se muestra a miembros. Se aplican solo los cambios detectados, las consultas se cancelan al salir y el polling aumenta la espera si falla, respetando `Retry-After` cuando recibe un 429. Los cambios locales se refrescan sin esperar el próximo ciclo. Para las lecturas, cada instancia del servidor comparte las solicitudes de token de una misma sesión y lo reutiliza hasta 30 s, sin superar su vencimiento. |
 
-El navegador solo necesita el origen de la aplicación. Las rutas con cambios comprueban el origen y la cookie no se guarda en `localStorage`. No se captura una contraseña del invitado ni se crea sesión al visitar la portada. Si se pierde la cookie no se recupera automáticamente la identidad anterior. No hay copia automática de mesas o fotos históricas de Supabase.
+El navegador solo necesita el origen de la aplicación. Las rutas con cambios comprueban el origen y la cookie no se guarda en `localStorage`. No se captura una contraseña del invitado ni se crea sesión al visitar la portada. Si se pierde la cookie no se recupera automáticamente la identidad anterior.
 
 ## Trazabilidad del cambio
 
 1. La [skill oficial de AWS](../AMPLIFY_SKILL_PROOF.md) guio la configuración de Hosting y el empaquetado de Vite y Node en `amplify.jsonc`.
-2. `migrations/` trasladó el esquema de Supabase a Postgres administrado y añadió el heartbeat del lobby y los límites de intentos. `server/auth/` emite y comprueba la sesión invitada.
+2. `migrations/` trasladó el esquema anterior a Postgres administrado y añadió el heartbeat del lobby y los límites de intentos. `server/auth/` emite y comprueba la sesión invitada.
 3. `src/infrastructure/http.ts` conecta la SPA a `/api` sin exponer credenciales de AWS. `server/receipts/services.ts` concentra el acceso a S3 y Bedrock y ofrece un modo local sin AWS.
 
 ## Qué se puede hacer sin conectar una cuenta AWS

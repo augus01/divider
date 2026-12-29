@@ -2,8 +2,6 @@
 
 **La cuenta es de la mesa.** Fotografía la boleta, comparte el link y cada uno toca lo que consumió.
 
-Construido en el Supabase Builder Day Santiago (90 min, desde cero).
-
 ## Cómo funciona
 1. El anfitrión fotografía la boleta. El navegador comprime la foto y la API la guarda en un bucket S3 privado.
 2. La API pide a Amazon Nova Pro en Bedrock que la transcriba con Converse. El modelo **solo transcribe**.
@@ -17,7 +15,7 @@ Vite · React · TypeScript · Amplify Gen 3 (Hosting, Node, Auth, Postgres y Da
 
 ## Estructura
 
-El código de la SPA se organiza por dominio en `src/features/`. Las rutas de la API están en `server/` y el esquema de Amplify en `migrations/`. Consulta la [arquitectura de Amplify](docs/architecture/AMPLIFY.md), [las reglas del repo](AGENTS.md) y [sus motivos](docs/architecture/decisions/README.md). El directorio `supabase/` conserva la referencia histórica y sus pruebas de normalización; no se instala ni se ejecuta Supabase para usar la app.
+El código de la SPA se organiza por dominio en `src/features/`. Las rutas de la API están en `server/` y el esquema de Amplify en `migrations/`. Consulta la [arquitectura de Amplify](docs/architecture/AMPLIFY.md), [las reglas del repo](AGENTS.md) y [sus motivos](docs/architecture/decisions/README.md).
 
 ## Desarrollo
 
