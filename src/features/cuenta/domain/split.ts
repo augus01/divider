@@ -1,21 +1,23 @@
 import { add, frac, mul, roundTogether, ZERO, type Frac } from "./fairRounding";
 import type { Claim, Item, Member, Receipt } from "./types";
 
-/** Reparte `total` (entero) según `weights` con el método del mayor resto. */
-export function largestRemainder(total: number, weights: number[]): number[] {
+/** Reparte `total` (entero) según `weights` con el método del mayor resto. Entre restos iguales va primero quien tenga menor `tie`. */
+export function largestRemainder(total: number, weights: number[], tie: number[] = []): number[] {
   const sum = weights.reduce((a, b) => a + b, 0);
   if (sum <= 0 || total === 0) return weights.map(() => 0);
   const raw = weights.map((w) => (total * w) / sum);
   const out = raw.map(Math.floor);
   let left = total - out.reduce((a, b) => a + b, 0);
-  const order = raw.map((r, i) => [r - Math.floor(r), i] as const).sort((a, b) => b[0] - a[0]);
+  const order = raw.map((r, i) => [r - Math.floor(r), i] as const)
+    .sort((a, b) => (Math.abs(b[0] - a[0]) > 1e-9 ? b[0] - a[0] : (tie[a[1]] ?? 0) - (tie[b[1]] ?? 0)));
   for (let k = 0; left > 0; k = (k + 1) % order.length, left--) out[order[k][1]]++;
   return out;
 }
 
-export function itemShares(total: number, claims: Pick<Claim, "user_id" | "shares">[]) {
+/** `balance` dice cuánto lleva de más cada persona en otros redondeos: el peso sobrante va a quien lleva menos. */
+export function itemShares(total: number, claims: Pick<Claim, "user_id" | "shares">[], balance: Record<string, number> = {}) {
   const sorted = [...claims].sort((a, b) => a.user_id.localeCompare(b.user_id));
-  const parts = largestRemainder(total, sorted.map((c) => c.shares));
+  const parts = largestRemainder(total, sorted.map((c) => c.shares), sorted.map((c) => balance[c.user_id] ?? 0));
   const totalShares = sorted.reduce((sum, c) => sum + c.shares, 0);
   return sorted.map((c, i) => ({ userId: c.user_id, amount: parts[i], fraction: c.shares / totalShares }));
 }
@@ -68,6 +70,7 @@ export function computeSplit(items: Item[], claims: Claim[], members: Member[], 
   const exactTips: Frac[] = [...uids.map(() => ZERO), ZERO];
   const lines: Split["lines"] = Object.fromEntries(uids.map((u) => [u, []]));
   const byItem: Split["byItem"] = {};
+  const claimed: { item: Item; claims: Claim[] }[] = [];
   let tableTotal = 0;
   let itemCount = 0;
   let ownedCount = 0;
@@ -98,11 +101,10 @@ export function computeSplit(items: Item[], claims: Claim[], members: Member[], 
       const cs = claimsByItem.get(it.id);
       if (!cs) { sub[uids.length] = add(sub[uids.length], frac(it.line_total)); continue; }
       ownedCount++;
-      const parts = itemShares(it.line_total, cs);
-      byItem[it.id] = parts;
-      for (const { userId, fraction } of parts) lines[userId].push({ name: it.name, fraction });
+      claimed.push({ item: it, claims: cs });
       const shares = cs.reduce((total, c) => total + c.shares, 0);
       for (const c of cs) {
+        lines[c.user_id].push({ name: it.name, fraction: c.shares / shares });
         const i = index.get(c.user_id) ?? uids.length;
         sub[i] = add(sub[i], frac(it.line_total * c.shares, shares));
       }
@@ -123,6 +125,29 @@ export function computeSplit(items: Item[], claims: Claim[], members: Member[], 
   const rounded = roundTogether([...uids, ""], exactOwed, exactTips);
   const owed: Record<string, number> = Object.fromEntries(uids.map((u, i) => [u, rounded[i].owed]));
   const tips: Record<string, number> = Object.fromEntries(uids.map((u, i) => [u, rounded[i].tip]));
+  // El peso sobrante de cada ítem va a quien quedó redondeado hacia arriba en su monto, para que ambos coincidan.
+  const balance: Record<string, number> = Object.fromEntries(uids.map((u, i) => [u, Number(exactOwed[i][0]) / Number(exactOwed[i][1]) - owed[u]]));
+  for (const { item, claims: cs } of claimed) {
+    const parts = itemShares(item.line_total, cs, balance);
+    byItem[item.id] = parts;
+    for (const part of parts) balance[part.userId] += part.amount - item.line_total * part.fraction;
+  }
+  // Si aun así alguien quedó con un peso de más y otra persona con uno de menos, se lo pasa en un ítem que comparten.
+  const drift = (u: string) => Math.round(balance[u]);
+  for (let moved = true; moved;) {
+    moved = false;
+    for (const { item } of claimed) {
+      const parts = byItem[item.id];
+      const from = parts.find((part) => drift(part.userId) > 0 && part.amount > Math.floor(item.line_total * part.fraction + 1e-9));
+      const to = parts.find((part) => drift(part.userId) < 0 && part.amount < Math.ceil(item.line_total * part.fraction - 1e-9));
+      if (!from || !to) continue;
+      from.amount--;
+      to.amount++;
+      balance[from.userId]--;
+      balance[to.userId]++;
+      moved = true;
+    }
+  }
   const assigned = uids.reduce((a, u) => a + owed[u], 0);
   return {
     owed, tips, lines, byItem, tableTotal, assigned, missing: Math.max(0, tableTotal - assigned), itemCount, ownedCount,
