@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { PAYOUT_DAYS } from "@/shared/retention";
 import { incoming, isPaid, transferSentence } from "./payments";
 import { checkPayout, EMPTY_PAYOUT, payoutExpired, transferText } from "./payout";
 import { formatRut, parseRut } from "./rut";
@@ -36,8 +37,10 @@ describe("datos de transferencia", () => {
     });
   });
 
-  it("pide todos los campos", () => {
-    expect(Object.keys(checkPayout(EMPTY_PAYOUT).errors)).toEqual(Object.keys(EMPTY_PAYOUT));
+  it("pide todos los campos salvo el RUT", () => {
+    expect(Object.keys(checkPayout(EMPTY_PAYOUT).errors)).toEqual(Object.keys(EMPTY_PAYOUT).filter((key) => key !== "rut"));
+    expect(checkPayout({ ...valid, rut: " " })).toMatchObject({ value: { rut: null }, errors: {} });
+    expect(checkPayout({ ...valid, rut: "12.345.678-9" }).errors.rut).toBe("Revisa el RUT: no es válido.");
   });
 
   it("copia un dato por línea, con el monto al final", () => {
@@ -46,10 +49,19 @@ describe("datos de transferencia", () => {
     );
   });
 
-  it("vencen un día después del cierre", () => {
+  it("omite la línea del RUT si no se guardó", () => {
+    const { value } = checkPayout({ ...valid, rut: "" });
+    expect(transferText(value, "$12.400")).toBe(
+      "Pedro Soto\nBanco de Chile\nCuenta corriente\n001234567\npedro@correo.cl\n$12.400",
+    );
+    expect(transferText({ ...value, rut: "" }, "$12.400")).toBe(transferText(value, "$12.400"));
+  });
+
+  it("vence al cumplirse el plazo de conservación", () => {
     const closed = "2026-12-29T20:00:00Z";
-    expect(payoutExpired(closed, Date.parse("2026-12-30T19:59:59Z"))).toBe(false);
-    expect(payoutExpired(closed, Date.parse("2026-12-30T20:00:00Z"))).toBe(true);
+    const expires = Date.parse(closed) + PAYOUT_DAYS * 86_400_000;
+    expect(payoutExpired(closed, expires - 1)).toBe(false);
+    expect(payoutExpired(closed, expires)).toBe(true);
     expect(payoutExpired(null)).toBe(false);
   });
 });

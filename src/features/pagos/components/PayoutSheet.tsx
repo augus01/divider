@@ -1,7 +1,8 @@
 import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { ModalSheet } from "@/components/ModalSheet";
 import { SheetClose } from "@/components/SheetClose";
-import { ACCOUNT_TYPES, BANKS, checkPayout, EMPTY_PAYOUT, type PayoutDetails, type PayoutErrors } from "../domain/payout";
+import { PAYOUT_FORM_NOTICE } from "@/shared/retention";
+import { ACCOUNT_TYPES, BANKS, checkPayout, EMPTY_PAYOUT, type PayoutDetails, type PayoutErrors, type PayoutForm } from "../domain/payout";
 import { formatRut } from "../domain/rut";
 
 type Props = {
@@ -29,8 +30,8 @@ function Options({ values, placeholder }: { values: string[]; placeholder: strin
 
 /** Formulario con los datos bancarios de quien recibe las transferencias. */
 export function PayoutSheet({ trigger, initial = EMPTY_PAYOUT, onSave, onDismiss }: Props) {
-  const [form, setForm] = useState<PayoutDetails>(() => ({
-    holder_name: initial.holder_name, rut: formatRut(initial.rut), bank: initial.bank,
+  const [form, setForm] = useState<PayoutForm>(() => ({
+    holder_name: initial.holder_name, rut: formatRut(initial.rut ?? ""), bank: initial.bank,
     account_type: initial.account_type, account_number: initial.account_number, email: initial.email,
   }));
   const [errors, setErrors] = useState<PayoutErrors>({});
@@ -69,11 +70,10 @@ export function PayoutSheet({ trigger, initial = EMPTY_PAYOUT, onSave, onDismiss
           <h2 id="payout-title">Tus datos de transferencia</h2>
           <SheetClose onClick={onDismiss} />
         </div>
-        <p className="ink-2">Los ve solo tu grupo y se borran un día después de cerrar la cuenta.</p>
         <Field label="Nombre del titular" error={errors.holder_name}>
           {(a) => <input {...a} {...bind("holder_name")} className="field" data-sheet-focus maxLength={80} autoComplete="name" />}
         </Field>
-        <Field label="RUT" error={errors.rut}>
+        <Field label="RUT (opcional)" error={errors.rut}>
           {(a) => <input {...a} {...bind("rut")} className="field" maxLength={14} placeholder="12.345.678-5" autoComplete="off"
             onBlur={() => setForm((f) => ({ ...f, rut: formatRut(f.rut) }))} />}
         </Field>
@@ -93,6 +93,7 @@ export function PayoutSheet({ trigger, initial = EMPTY_PAYOUT, onSave, onDismiss
         <button type="submit" className="btn btn-primary btn-block" disabled={saving}>
           {saving && <span className="spinner" />} Guardar datos
         </button>
+        <p className="ink-2">{PAYOUT_FORM_NOTICE}</p>
       </form>
     </ModalSheet>
   );

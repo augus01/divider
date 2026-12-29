@@ -45,15 +45,17 @@ test("the payer leaves bank details once, friends copy them and the payer sees w
 
     await card(pedro).getByRole("button", { name: "Agregar datos" }).click();
     const form = pedro.getByRole("dialog");
+    const rut = form.getByLabel("RUT (opcional)", { exact: true });
+    await rut.fill("12.345.678-9");
     await form.getByRole("button", { name: "Guardar datos" }).click();
     await expect(form.getByText("Revisa el RUT: no es válido.")).toBeVisible();
     await expect(form.getByLabel("Nombre del titular")).toBeFocused();
     await form.getByLabel("Nombre del titular").fill("Pedro Soto");
-    await form.getByLabel("RUT", { exact: true }).fill("123456785");
-    await form.getByLabel("RUT", { exact: true }).press("Tab");
+    await rut.fill("123456785");
+    await rut.press("Tab");
     await form.getByLabel("Banco").selectOption("Banco de Chile");
     await form.getByLabel("Tipo de cuenta").selectOption("Cuenta corriente");
-    await expect(form.getByLabel("RUT", { exact: true })).toHaveValue("12.345.678-5");
+    await expect(rut).toHaveValue("12.345.678-5");
     await form.getByLabel("Número de cuenta").fill("00-123-4567");
     await form.getByLabel("Correo").fill("pedro@correo.cl");
     await pedro.screenshot({ path: testInfo.outputPath("payer-form.png") });
@@ -102,6 +104,10 @@ test("the payer leaves bank details once, friends copy them and the payer sees w
     await mine.getByRole("button", { name: "Ya pagué" }).click();
     await page.getByRole("button", { name: "Ya pagué" }).click();
     await expect(transfers(pedro).getByText("Ya te pagaron todos")).toBeVisible();
+    await expect(card(pedro)).toHaveCount(0);
+    await mine.getByRole("button", { name: "Deshacer" }).click();
+    await expect(card(pedro)).toContainText("Ingresa tus datos de transferencia para que puedan pagarte.");
+    await expect(mine.getByRole("button", { name: "Copiar" })).toHaveCount(0);
 
     // Alguien de fuera no lee los datos, y quien no pagó no puede dejar los suyos.
     const save = await saving;

@@ -99,7 +99,7 @@ export function Resumen({ mesa, pagos }: { mesa: MesaModel; pagos: PagosModel })
       {members.length > 1 && payers.size > 0 && (
         <section className="resumen-card"><Settlement mesa={mesa} pagos={pagos} actions /></section>
       )}
-      {receivesMoney && <PayoutCard pagos={pagos} uid={uid} />}
+      {receivesMoney && <PayoutCard pagos={pagos} uid={uid} closed={closed} />}
       {!closed && <CloseCard mesa={mesa} />}
     </>
   );
