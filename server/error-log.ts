@@ -40,7 +40,7 @@ function sanitizeAwsMessage(raw: string) {
     .replace(/[\s\p{Cc}\p{Cf}]+/gu, " ").trim().slice(0, 300);
 }
 
-export function logRequestError(event: "api.unhandled" | "receipt.get", method: string | undefined, path: string, error: unknown) {
+export function logRequestError(event: "api.unhandled" | "receipt.get" | "receipt.photo", method: string | undefined, path: string, error: unknown) {
   const bedrock = error instanceof BedrockError ? error : undefined;
   if (bedrock) error = bedrock.cause;
   const name = error instanceof Error && /^[A-Za-z][A-Za-z0-9]{0,63}$/.test(error.name) ? error.name : "UnknownError";

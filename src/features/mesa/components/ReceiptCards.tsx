@@ -3,6 +3,7 @@ import { equalShares, receiptTip, type Receipt } from "@/features/cuenta";
 import { money } from "@/shared/format";
 import type { MesaModel } from "../hooks/useMesa";
 import { ItemList } from "./ItemList";
+import { ReceiptPhoto } from "./ReceiptPhoto";
 
 type CardProps = { mesa: MesaModel; receipt: Receipt };
 
@@ -73,6 +74,7 @@ export function ReceiptDetail({ mesa, receipt: r }: CardProps) {
       <div className="receipt-facts">
         <PayerLine mesa={mesa} receipt={r} />
         <TipLine mesa={mesa} receipt={r} />
+        {r.photo_path && <ReceiptPhoto billId={billId} receiptId={r.id} name={receiptName(r)} />}
         <section className="num" aria-label="Tu parte">
           <p><span>{closed ? "Pagaste en total" : "Tu parte de la salida"}</span> <strong>{money(finalOf(uid), cur)}</strong></p>
           {breakdown && <p className="muted">{breakdown}</p>}

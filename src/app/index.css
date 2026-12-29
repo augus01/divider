@@ -563,6 +563,10 @@ button.cam-shutter { appearance: none; background: none; padding: 0; }
 .receipt-facts > section { padding: 14px 16px; }
 .receipt-facts > section p:first-child { display: flex; justify-content: space-between; gap: 12px; }
 .receipt-facts > section p + p { margin-top: 4px; font-size: 13px; text-align: right; }
+.receipt-facts > .receipt-photo { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.photo-sheet { max-width: 480px; max-height: calc(100dvh - 32px); }
+.photo-sheet img { width: 100%; min-height: 0; flex: 1; object-fit: contain; border-radius: var(--r-md); background: var(--surface); }
+.photo-sheet .spinner { margin: 48px auto; }
 .receipt-facts strong { font-weight: 600; color: var(--ink); }
 
 /* elegir cómo se divide, después de leer la boleta */

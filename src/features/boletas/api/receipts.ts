@@ -1,4 +1,4 @@
-import { api, photo, rpc } from "@/infrastructure/http";
+import { api, rpc } from "@/infrastructure/http";
 import type { Item, Receipt } from "@/features/cuenta";
 import { failureMessage } from "@/shared/errors";
 
@@ -57,8 +57,4 @@ export async function readReceiptPhoto({ photoId, confirmedItemIds = [], ...slot
   throw new Error(error.code === "not_receipt"
     ? "Esto no parece una boleta. Prueba con otra foto o anótala a mano."
     : failureMessage(error, "No pudimos leer la boleta. Prueba con otra foto o anótala a mano."));
-}
-
-export function fetchReceiptPhoto({ photoId, ...slot }: ReceiptSlot & { photoId: string }) {
-  return photo(`${receiptPath(slot)}/${encodeURIComponent(photoId)}`);
 }

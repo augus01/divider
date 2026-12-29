@@ -206,16 +206,16 @@ describe("API de datos y boletas", () => {
     const parsed = await fetch(`${origin}${receipt}/${photoId}/parse`, { method: "POST", headers: { origin, cookie: session } });
     expect(parsed.status).toBe(200);
     expect(mocks.transcribe).toHaveBeenCalledWith(jpg, "jpeg");
-    const [, options] = mocks.data.mock.lastCall ?? [];
-    expect(JSON.parse(String(options?.body))).toMatchObject({
-      p_bill_id: bill, p_receipt: { total: 12000, parse_ok: true },
-    });
+    const lastBody = (rpc: string) =>
+      JSON.parse(String(mocks.data.mock.calls.findLast(([path]) => String(path).endsWith(`rpc/${rpc}`))?.[1]?.body));
+    expect(lastBody("replace_receipt")).toMatchObject({ p_bill_id: bill, p_receipt: { total: 12000, parse_ok: true } });
+    expect(lastBody("set_receipt_photo")).toEqual({ p_bill_id: bill, p_receipt_id: null, p_photo_path: key });
 
     const item = "44444444-4444-4444-8444-444444444444";
     await fetch(`${origin}${receipt}/${photoId}/parse`, {
       method: "POST", headers: { origin, cookie: session, "content-type": "application/json" }, body: JSON.stringify({ confirmedItemIds: [item] }),
     });
-    expect(JSON.parse(String(mocks.data.mock.lastCall?.[1]?.body))).toMatchObject({ p_confirmed_item_ids: [item] });
+    expect(lastBody("replace_receipt")).toMatchObject({ p_confirmed_item_ids: [item] });
 
     const saved = () => mocks.data.mock.calls.filter(([path]) => String(path).includes("replace_receipt")).length;
     const calls = saved();
@@ -224,6 +224,37 @@ describe("API de datos y boletas", () => {
     expect(wall.status).toBe(422);
     expect(await wall.json()).toMatchObject({ code: "not_receipt", error: "Esto no parece una boleta." });
     expect(saved()).toBe(calls);
+  });
+
+  it("muestra la foto guardada a quien la base le entrega la boleta, y lee igual si no puede guardarla", async () => {
+    const receiptId = "5d0a5b0e-6f0e-4a35-9d0c-1f2f0b7f6a11";
+    const key = `receipts/${bill}/first/530fe247-1b61-45b2-b1b3-f9db2c36bf85`;
+    const view = `${origin}/api/receipts/${bill}/${receiptId}/photo`;
+    mocks.get.mockResolvedValue(jpg);
+
+    mocks.data.mockImplementation(async () => payload([{ photo_path: key }]));
+    const shown = await fetch(view, { headers: { cookie: session } });
+    expect(shown.headers.get("content-type")).toBe("image/jpeg");
+    expect(Buffer.from(await shown.arrayBuffer())).toEqual(jpg);
+    expect(mocks.get).toHaveBeenCalledWith(key);
+    expect(String(mocks.data.mock.lastCall?.[0])).toContain(`receipts?id=eq.${receiptId}&bill_id=eq.${bill}&select=photo_path`);
+
+    mocks.get.mockClear();
+    for (const rows of [[], [{ photo_path: null }], [{ photo_path: "receipts/otra-salida/first/foto" }]]) {
+      mocks.data.mockImplementation(async () => payload(rows));
+      expect((await fetch(view, { headers: { cookie: session } })).status).toBe(404);
+    }
+    expect((await fetch(view)).status).toBe(401);
+    expect(mocks.get).not.toHaveBeenCalled();
+
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    mocks.transcribe.mockResolvedValue({ items: [{ name: "Pizza", line_total: "12.000" }], total: "12.000" });
+    mocks.data.mockImplementation(async (url) => String(url).endsWith("rpc/set_receipt_photo")
+      ? new Response(null, { status: 404 })
+      : String(url).endsWith("rpc/replace_receipt") ? new Response(null, { status: 204 }) : payload([{ host_id: "guest", status: "open" }]));
+    const parsed = await fetch(`${origin}${receipt}/530fe247-1b61-45b2-b1b3-f9db2c36bf85/parse`, { method: "POST", headers: { origin, cookie: session } });
+    expect(parsed.status).toBe(200);
+    expect(log).toHaveBeenCalled();
   });
 
   it("registra la causa de un error inesperado sin la clave de Bedrock", async () => {

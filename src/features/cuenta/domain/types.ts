@@ -39,6 +39,8 @@ export type Receipt = {
   tip_pct: number;
   /** Miembro que la pagó; sin valor, el anfitrión. */
   paid_by?: string | null;
+  /** Llave de la foto con la que se leyó; sin valor, se anotó a mano. */
+  photo_path?: string | null;
 };
 
 export type Claim = { item_id: string; user_id: string; bill_id: string; shares: number };
