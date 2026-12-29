@@ -34,7 +34,7 @@ export function Invitar({ billId, uid, fromMesa }: { billId: string; uid: string
   const sorted = [...members.filter((m) => m.user_id === uid), ...members.filter((m) => m.user_id !== uid)];
 
   const screen = (
-    <main className="app" style={{ paddingTop: 16 }}>
+    <main className="app invite" style={{ paddingTop: 16 }}>
       {!fromMesa && (
         <header className="step-top">
           <a href={`#/b/${billId}/revision`} className="icon-44" aria-label="Volver a revisar la boleta">{BACK}</a>
@@ -51,7 +51,7 @@ export function Invitar({ billId, uid, fromMesa }: { billId: string; uid: string
 
       <div className="qr-card"><Qr value={url} label={`Código QR para entrar a ${title}`} /></div>
       <p className="qr-code">{bill.code}</p>
-      <p className="ink-2" style={{ textAlign: "center", fontSize: 14, lineHeight: 1.45, padding: "0 20px" }}>
+      <p className="ink-2 qr-hint" style={{ textAlign: "center", fontSize: 14, lineHeight: 1.45, padding: "0 20px" }}>
         Comparte el QR o el código con tu grupo.
       </p>
 
@@ -77,8 +77,8 @@ export function Invitar({ billId, uid, fromMesa }: { billId: string; uid: string
       </div>
 
       {!fromMesa && (
-        <div className="sticky-cta">
-          <button className="btn btn-primary btn-block" onClick={() => go(`/b/${billId}`)}>Ir a la cuenta</button>
+        <div className="end-cta">
+          <button className="btn btn-primary btn-block" onClick={() => go(`/b/${billId}`)}>Ir a la salida</button>
         </div>
       )}
     </main>

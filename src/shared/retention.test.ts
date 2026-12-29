@@ -14,5 +14,5 @@ it("mantiene los plazos de retención de la app y de SQL alineados", () => {
 });
 
 it("incluye el plazo de transferencia en el aviso para el formulario", () => {
-  expect(PAYOUT_FORM_NOTICE).toBe(`Solo las personas de esta mesa verán estos datos. Se borran cuando todos te paguen, o ${PAYOUT_DAYS} días después de cerrar la cuenta.`);
+  expect(PAYOUT_FORM_NOTICE).toBe(`Solo las personas de esta salida verán estos datos. Se borran cuando todos te paguen, o ${PAYOUT_DAYS} días después de cerrar la salida.`);
 });

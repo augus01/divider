@@ -3,7 +3,7 @@ import { ensureSession, prefetchTable } from "@/features/cuenta";
 import { errorMessage } from "@/shared/errors";
 import { prefetchRounds } from "@/features/minijuegos";
 import { storedName } from "@/shared/storedName";
-import { joinBill } from "../api/mesa";
+import { joinBill, viewClosedBill } from "../api/mesa";
 import { joinErrorMessage } from "../domain/errors";
 import { go } from "@/shared/navigation";
 import { Brand } from "@/components/Logo";
@@ -25,7 +25,13 @@ export function Join({ code: inviteCode, onSession }: { code?: string; onSession
     try {
       onSession(await ensureSession());
       const { billId, error } = await joinBill(c, n);
-      if (error) return setError(joinErrorMessage(error));
+      if (error) {
+        // A una salida cerrada ya no entra nadie: quien llega con el código solo ve su resumen.
+        const closedId = error.message.includes("not found") ? await viewClosedBill(c) : null;
+        if (!closedId) return setError(joinErrorMessage(error));
+        await prefetchTable(closedId);
+        return go(`/b/${closedId}/resumen`);
+      }
       await Promise.all([prefetchTable(billId), prefetchRounds(billId)]);
       go(`/b/${billId}`);
     } catch (error) {

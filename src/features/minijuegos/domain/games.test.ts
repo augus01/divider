@@ -55,6 +55,19 @@ describe("plausible", () => {
 describe("computeLeaderboard", () => {
   const members = [member("u1", "Cata", true), member("u2", "Pablo"), member("u3", "Sofi")];
 
+  it("no espera ni cuenta a quien no estaba en la sala cuando partió la ronda", () => {
+    const r = round({ player_ids: ["u1", "u2"] });
+    const scores = [
+      score("r1", "u1", 250, "2026-12-19T20:01:01Z"),
+      score("r1", "u2", 300, "2026-12-19T20:01:02Z"),
+      score("r1", "u3", 200, "2026-12-19T20:01:03Z"),
+    ];
+    const board = computeLeaderboard(r, scores, members);
+    expect(board.allDone).toBe(true);
+    expect(board.done.map((d) => d.uid)).toEqual(["u1", "u2"]);
+    expect(computeLeaderboard(r, scores.slice(0, 1), members).pending.map((p) => p.uid)).toEqual(["u2"]);
+  });
+
   it("ranks players ascending by score_ms with tie handling", () => {
     const r = round();
     const scores = [

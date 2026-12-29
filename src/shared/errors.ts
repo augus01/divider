@@ -9,9 +9,9 @@ type Failure = { message: string; code?: string };
 
 const KNOWN: [RegExp, string][] = [
   [/out of range|amount_limit/, MAX_AMOUNT_MESSAGE],
-  [/bill closed/, "La cuenta ya está cerrada."],
+  [/bill closed/, "La salida ya está cerrada."],
   [/not payer/, "El anfitrión cambió quién pagó. Recarga la página."],
-  [/bill not closed/, "La cuenta todavía no está cerrada."],
+  [/bill not closed/, "La salida todavía no está cerrada."],
   [/payout details expired/, "Venció el plazo para guardar los datos de transferencia."],
   [/no pending transfers/, "Ya no quedan transferencias pendientes para ti."],
   [/not host/, "Solo el anfitrión puede hacer este cambio."],

@@ -3,15 +3,15 @@ import type { LobbyRow } from "../domain/lobby";
 const SUB: Record<LobbyRow["state"], string> = {
   ready: "En sala y listo",
   present: "Conectado, falta que confirme",
-  away: "Todavía no entra a la mesa",
+  away: "Fuera de la sala, no cuenta para partir",
 };
 
 /** Integrantes de la mesa con su estado en la sala, en vivo. */
-export function LobbyPlayers({ rows, readyCount, uid }: { rows: LobbyRow[]; readyCount: number; uid: string }) {
+export function LobbyPlayers({ rows, readyCount, total, uid }: { rows: LobbyRow[]; readyCount: number; total: number; uid: string }) {
   return (
     <section className="lobby-players" aria-label="Integrantes en la sala">
       <div className="lobby-players-head">
-        <p className="eyebrow">Integrantes ({readyCount}/{rows.length})</p>
+        <p className="eyebrow">Integrantes ({readyCount}/{total})</p>
         <span className="muted" style={{ fontSize: 12 }}>En vivo</span>
       </div>
       <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
@@ -28,7 +28,7 @@ export function LobbyPlayers({ rows, readyCount, uid }: { rows: LobbyRow[]; read
               </div>
               <span className={`pill ${ready ? "pill-menta" : "pill-gray"}`} style={{ gap: 6 }}>
                 <span className={`lobby-dot ${ready ? "ready" : "wait"}`} aria-hidden="true" />
-                {ready ? "Listo" : "Esperando"}
+                {ready ? "Listo" : p.state === "away" ? "Fuera" : "Esperando"}
               </span>
             </li>
           );

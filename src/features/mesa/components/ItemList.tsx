@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { itemShares } from "@/features/cuenta";
 import { money } from "@/shared/format";
 import { joinNames } from "../domain/tableView";
@@ -9,6 +10,10 @@ export function ItemList({ mesa, receiptId }: { mesa: MesaModel; receiptId: stri
     items, members, split, uid, cur, nameOf, closed, busy, canEditSplit, draft, splitError, expandedShares,
     toggle, editSplit, toggleShares, saveSplit,
   } = mesa;
+  const editor = useRef<HTMLDivElement>(null);
+  const editingId = canEditSplit ? draft?.itemId : undefined;
+  // Al abrir la división, sus botones quedan a la vista sobre la barra inferior.
+  useEffect(() => { editor.current?.scrollIntoView({ block: "nearest" }); }, [editingId]);
   return (
     <div className="list">
       {items.filter((i) => i.kind === "item" && i.receipt_id === receiptId).map((it) => {
@@ -90,7 +95,7 @@ export function ItemList({ mesa, receiptId }: { mesa: MesaModel; receiptId: stri
                   );
                 })}
                 {splitError && <div className="error" role="alert">{splitError}</div>}
-                <div className="split-actions">
+                <div ref={editor} className="split-actions">
                   <button className="btn btn-primary btn-sm" disabled={!draft.users.length} onClick={() => void saveSplit()}>Guardar división</button>
                   <button className="btn btn-ghost btn-sm" onClick={() => editSplit(null)}>Cancelar</button>
                 </div>

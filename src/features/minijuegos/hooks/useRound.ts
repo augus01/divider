@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createRound, joinLobby, loadRoundResults, submitRoundScore } from "../api/rounds";
-import { GAMES, wasMemberAtRound, type CastigoKind, type GameKind, type GameRound, type GameScore } from "../domain/games";
+import { GAMES, playsRound, type CastigoKind, type GameKind, type GameRound, type GameScore } from "../domain/games";
 import { lobbyKey } from "../domain/lobby";
 import { failureMessage } from "@/shared/errors";
 import { poll, pollFailure } from "@/shared/poll";
@@ -32,8 +32,9 @@ export async function prefetchRounds(billId: string) {
 /**
  * Estado persistente de rondas y puntajes por mesa (Postgres + consultas periódicas),
  * más presencia ligera para la sala de espera antes de iniciar.
+ * Con `inLobby` en falso solo lee: quien mira una salida cerrada sin ser integrante no entra a la sala.
  */
-export function useRound(billId: string, uid: string, name: string) {
+export function useRound(billId: string, uid: string, name: string, inLobby = true) {
   const [rounds, setRounds] = useState<GameRound[]>(() => cache.get(billId)?.rounds ?? []);
   const [scores, setScores] = useState<GameScore[]>(() => cache.get(billId)?.scores ?? []);
   const [loading, setLoading] = useState(() => !cache.has(billId));
@@ -71,13 +72,14 @@ export function useRound(billId: string, uid: string, name: string) {
   }, [load]);
 
   useEffect(() => {
+    if (!inLobby) return;
     const lobby = joinLobby<DraftConfig>(billId, {
       me: () => ({ uid, name, readyFor: stateRef.current.readyFor, draft: stateRef.current.myDraft }),
       onSync: setLobbyPlayers,
     });
     lobbyRef.current = lobby;
     return () => { lobbyRef.current = null; lobby.stop(); };
-  }, [billId, uid, name]);
+  }, [billId, uid, name, inLobby]);
 
   const trackLobby = useCallback((nextReadyFor: string | null, nextDraft: DraftConfig) => {
     stateRef.current = { readyFor: nextReadyFor, myDraft: nextDraft };
@@ -167,6 +169,7 @@ export function useRound(billId: string, uid: string, name: string) {
     game: castigo.game,
     setCastigo,
     readyKey,
+    uid,
     ready: readyFor === readyKey,
     setReady,
     start,
@@ -182,7 +185,7 @@ export function useFollowHost(r: ReturnType<typeof useRound>, billId: string, go
   const latest = r.latestRound;
   const alreadyScored = latest ? r.myScore(latest.id) != null : false;
   useEffect(() => {
-    if (!enabled || !latest || alreadyScored || !wasMemberAtRound(joinedAt, latest)) return;
+    if (!enabled || !latest || alreadyScored || !playsRound(r.uid, joinedAt, latest)) return;
     const seen = getSeenRoundId(billId);
     if (seen === latest.id) return;
     const ageMs = Date.now() - Date.parse(latest.created_at);
@@ -190,5 +193,5 @@ export function useFollowHost(r: ReturnType<typeof useRound>, billId: string, go
       markRoundSeen(billId, latest.id);
       go(`/b/${billId}/reflejos`);
     }
-  }, [enabled, latest, alreadyScored, joinedAt, billId, go]);
+  }, [enabled, latest, alreadyScored, r.uid, joinedAt, billId, go]);
 }

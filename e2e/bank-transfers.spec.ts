@@ -26,7 +26,7 @@ test("the payer leaves bank details once, friends copy them and the payer sees w
   await page.getByLabel("Total de la boleta").fill("37200");
   await page.getByRole("button", { name: /crear la salida/ }).click();
   const code = await page.locator(".qr-code").textContent() ?? "";
-  await page.getByRole("button", { name: "Ir a la cuenta" }).click();
+  await page.getByRole("button", { name: "Ir a la salida" }).click();
 
   const contexts = await Promise.all(["Pedro", "Ana"].map(() => browser.newContext({ baseURL, viewport: { width: 390, height: 844 }, permissions: ["clipboard-read", "clipboard-write"] })));
   try {
@@ -79,7 +79,7 @@ test("the payer leaves bank details once, friends copy them and the payer sees w
     await expect(ana.getByRole("button", { name: "Ya pagué" })).toHaveCount(0);
 
     await nav(page, "Resumen");
-    await page.getByRole("button", { name: "Cerrar cuenta" }).click();
+    await page.getByRole("button", { name: "Cerrar salida" }).click();
     await page.getByRole("dialog").getByRole("button", { name: /^Sí, / }).click();
     await nav(pedro, "Resumen");
     await expect(transfers(pedro).getByText(/^Faltan por pagarte: /)).toBeVisible();

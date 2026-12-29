@@ -23,7 +23,7 @@ test("requests the ranking chunk only when opening the ranking", async ({ page }
 
   try {
     await page.goto("/#/como-funciona");
-    await expect(page.getByRole("heading", { name: /La cuenta es de todos/ })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /La boleta es de todos/ })).toBeVisible();
     expect(requests).toBe(0);
 
     const chunkResponse = page.waitForResponse(rankingChunk);

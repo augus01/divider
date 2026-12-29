@@ -1,8 +1,14 @@
-import { deleteRows, rpc, writeData } from "@/infrastructure/http";
+import { deleteRows, photo, rpc, writeData } from "@/infrastructure/http";
 
 type Result = { error: { message: string } | null };
 
 /** Entra a la mesa con su código. Devuelve el id de la mesa. */
+/** Id de la salida cerrada con ese código, para ver su resumen sin sumarse. `null` si no hay una. */
+export async function viewClosedBill(code: string) {
+  const { data } = await rpc<string | null>("view_closed_bill", { bill_code: code });
+  return data ?? null;
+}
+
 export async function joinBill(code: string, memberName: string) {
   const { data, error } = await rpc<string>("join_bill", { bill_code: code, member_name: memberName });
   return error ? { billId: null, error } : { billId: data, error: null };
@@ -44,4 +50,9 @@ export async function setReceiptPayer(receiptId: string, userId: string): Promis
 
 export async function setReceiptTip(receiptId: string, pct: number): Promise<Result> {
   return rpc("set_receipt_tip", { p_receipt_id: receiptId, p_tip_pct: pct });
+}
+
+/** La foto guardada de una boleta; solo la puede ver el anfitrión. */
+export function fetchReceiptPhoto(billId: string, receiptId: string) {
+  return photo(`receipts/${encodeURIComponent(billId)}/${encodeURIComponent(receiptId)}/photo`);
 }

@@ -1,6 +1,6 @@
 # Divider
 
-**La cuenta es de la mesa.** Fotografía la boleta, comparte el link y cada uno toca lo que consumió.
+**La boleta es de todos.** Fotografía la boleta, comparte el link y cada uno toca lo que consumió.
 
 ## Cómo funciona
 1. El anfitrión fotografía la boleta. El navegador comprime la foto y la API la guarda en un bucket S3 privado.

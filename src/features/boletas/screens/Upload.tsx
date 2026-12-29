@@ -3,10 +3,7 @@ import { go } from "@/shared/navigation";
 import { prefetchTable } from "@/features/cuenta";
 import { prefetchRounds } from "@/features/minijuegos";
 import { loadDemoReceipt } from "../api/demo";
-import { readReceiptPhoto, uploadReceiptPhoto } from "../api/receipts";
-import { compressImage } from "../lib/compressImage";
-
-type Phase = "pick" | "uploading" | "reading";
+import { usePhotoRead, type Phase } from "../hooks/usePhotoRead";
 
 const X = <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>;
 const GALLERY = <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="9" cy="10" r="2" /><path d="M21 16l-5-5-9 9" /></svg>;
@@ -27,39 +24,12 @@ function useIsMobile() {
 
 /** Paso 1 de 3: foto de la boleta. Mobile abre la cámara en vivo; desktop pide subir la imagen. */
 export function Upload({ billId, receiptId }: { billId: string; receiptId?: string }) {
-  const [preview, setPreview] = useState<string | null>(null);
-  const [phase, setPhase] = useState<Phase>("pick");
-  const [error, setError] = useState<string | null>(null);
   const isMobile = useIsMobile();
   const suffix = receiptId ? `/${receiptId}` : "";
   const reviewPath = `/b/${billId}/revision${suffix}`;
+  const { preview, phase, error, read, setPhase, setError } = usePhotoRead(billId, receiptId, `/b/${billId}/division${suffix}`);
 
   useEffect(() => { void prefetchTable(billId); void prefetchRounds(billId); }, [billId]);
-  useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
-
-  async function read(file: Blob | undefined) {
-    if (!file) return;
-    if (file.type && !file.type.startsWith("image/")) { setError("Ese archivo no es una imagen. Elige una foto de la boleta."); return; }
-    setError(null);
-    setPreview(URL.createObjectURL(file));
-    let failure = "No pudimos subir la foto. Revisa tu conexión e intenta de nuevo.";
-    try {
-      setPhase("uploading");
-      const image = await compressImage(file);
-      const photoId = await uploadReceiptPhoto({ billId, receiptId, image });
-
-      setPhase("reading");
-      failure = "No pudimos leer la boleta. Prueba con otra foto o anótala a mano.";
-      await readReceiptPhoto({ billId, receiptId, photoId });
-      await prefetchTable(billId);
-      go(`/b/${billId}/division${suffix}`);
-    } catch (e) {
-      setPhase("pick");
-      setPreview(null);
-      console.error(e);
-      setError(failure);
-    }
-  }
 
   async function demo() {
     setError(null);

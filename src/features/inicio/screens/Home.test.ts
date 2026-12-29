@@ -9,7 +9,7 @@ vi.mock("@/shared/retention", () => ({ BILL_DAYS: 31, PAYOUT_DAYS: 8, RECEIPT_PH
 it("enlaza la política de privacidad y muestra los plazos compartidos", () => {
   const html = renderToStaticMarkup(createElement(Home, { onSession: vi.fn() }));
   expect(html).toContain("Tus datos duran lo que dura la salida.");
-  expect(html).toContain(`o ${PAYOUT_DAYS} días después de cerrar la cuenta.`);
+  expect(html).toContain(`o ${PAYOUT_DAYS} días después de cerrar la salida.`);
   expect(html).toContain(`Las fotos de boletas se borran a los ${RECEIPT_PHOTO_DAYS} días y la salida completa a los ${BILL_DAYS}.`);
   expect(html).toContain('href="#/privacidad">Cómo cuidamos tus datos</a>');
 });

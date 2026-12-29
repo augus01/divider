@@ -7,7 +7,7 @@ import { maybeRunHourlyPurge, photoKeys, removePhotos } from "./maintenance.ts";
 const tables = new Set(["bills", "bill_members", "items", "claims", "receipts", "game_rounds", "game_scores", "lobby_presence",
   "payout_details", "transfer_payments"]);
 const procedures = new Set([
-  "create_bill", "join_bill", "close_bill", "split_item", "replace_receipt", "delete_receipt",
+  "create_bill", "join_bill", "view_closed_bill", "close_bill", "split_item", "replace_receipt", "delete_receipt",
   "set_receipt_payer", "set_receipt_tip", "create_game_round", "submit_game_score", "heartbeat_lobby",
   "delete_bill", "anonymize_my_data",
   "save_payout_details", "set_transfer_paid",
@@ -24,7 +24,7 @@ export async function sendData(config: Backend, req: IncomingMessage, res: Serve
   const method = req.method ?? "";
   if (!isDataRoute(method, path)) throw new HttpError(404, "Ruta no disponible.");
   const token = await getUserToken(config, req, method === "GET");
-  if (path === "rpc/join_bill") await consumeRateLimit(config, "join", rateSubject(req));
+  if (path === "rpc/join_bill" || path === "rpc/view_closed_bill") await consumeRateLimit(config, "join", rateSubject(req));
 
   const headers: Record<string, string> = {};
   const prefer = req.headers.prefer;
@@ -53,7 +53,26 @@ export async function sendData(config: Backend, req: IncomingMessage, res: Serve
   res.writeHead(result.status, {
     "Cache-Control": "no-store",
     ...(retryAfter ? { "Retry-After": retryAfter } : {}),
-    ...(contentType ? { "Content-Type": contentType } : {}),
+    ...(result.ok ? (contentType ? { "Content-Type": contentType } : {}) : { "Content-Type": "application/json" }),
   });
-  res.end(responseBody);
+  res.end(result.ok ? responseBody : JSON.stringify(publicError(result.status, responseBody)));
+}
+
+// La Data API describe tablas, columnas, funciones y permisos en sus errores: al navegador solo llegan
+// los textos fijos que levantan los procedimientos propios y los códigos que la app traduce.
+export function publicError(status: number, text: string) {
+  let body: { code?: unknown; message?: unknown; details?: unknown } = {};
+  try {
+    const parsed: unknown = JSON.parse(text);
+    if (parsed && typeof parsed === "object") body = parsed;
+  } catch { /* cuerpo sin JSON */ }
+  const code = typeof body.code === "string" ? body.code : "";
+  const message = typeof body.message === "string" ? body.message : "";
+  if (status === 401) return { message: "not authenticated" };
+  if (code === "P0001" && message.length <= 80) return { code, message };
+  // Ítems ya elegidos de una boleta que se reemplaza: la app los necesita para pedir confirmación.
+  if (code === "PT409" && typeof body.details === "string") return { code, message, details: body.details };
+  if (code === "22003") return { code, message: "out of range" };
+  if (code === "23514" && message.includes("amount_limit")) return { code, message: "amount_limit" };
+  return { message: "No pudimos completar la solicitud." };
 }

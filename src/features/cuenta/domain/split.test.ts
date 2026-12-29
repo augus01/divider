@@ -15,11 +15,9 @@ describe("computeSplit", () => {
     const claims = ["c", "a", "b"].map((u) => claim("pizza", u));
     const members = ["a", "b", "c"].map(m);
     const s = computeSplit(items, claims, members, [receipt(8000)]);
-    expect(s.byItem.pizza).toEqual([
-      { userId: "a", amount: 2667, fraction: 1 / 3 },
-      { userId: "b", amount: 2667, fraction: 1 / 3 },
-      { userId: "c", amount: 2666, fraction: 1 / 3 },
-    ]);
+    expect(s.byItem.pizza.map((part) => part.amount).sort()).toEqual([2666, 2667, 2667]);
+    // El peso sobrante del ítem lo lleva la misma persona que en el monto final.
+    expect(Object.fromEntries(s.byItem.pizza.map((part) => [part.userId, part.amount]))).toEqual(s.owed);
     expect(Object.values(s.owed).sort()).toEqual([2666, 2667, 2667]);
     expect(s.assigned).toBe(8000);
     expect(computeSplit(items, [...claims].reverse(), members, [receipt(8000)])).toEqual(s);
@@ -47,7 +45,7 @@ describe("computeSplit", () => {
           { userId: "b", amount: 1, fraction: 1 / 4 },
           { userId: "b", amount: 3, fraction: 1 / 2 },
         ],
-        x: [{ userId: "a", amount: 1, fraction: 1 / 2 }, { userId: "b", amount: 0, fraction: 1 / 2 }],
+        x: [{ userId: "a", amount: 0, fraction: 1 / 2 }, { userId: "b", amount: 1, fraction: 1 / 2 }],
       },
       tableTotal: 8,
       assigned: 5,
@@ -56,6 +54,18 @@ describe("computeSplit", () => {
       done: false,
       ownedCount: 2,
     });
+  });
+
+  it("suma por persona lo mismo en los ítems que en su monto, también con varios ítems compartidos", () => {
+    const members = ["a", "b", "c"].map(m);
+    for (const prices of [[1000], [100, 100, 100], [1000, 500, 250, 100], [7, 11, 13, 17, 19]]) {
+      const items = prices.map((price, i) => it_(`i${i}`, price));
+      const claims = items.flatMap((item) => members.map(({ user_id }) => claim(item.id, user_id)));
+      const s = computeSplit(items, claims, members, [receipt(prices.reduce((a, b) => a + b, 0))]);
+      const sums: Record<string, number> = { a: 0, b: 0, c: 0 };
+      for (const parts of Object.values(s.byItem)) for (const part of parts) sums[part.userId] += part.amount;
+      expect(sums).toEqual(s.owed);
+    }
   });
 
   it("reparte igual aunque cambie el orden de los miembros", () => {

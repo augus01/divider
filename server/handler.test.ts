@@ -3,6 +3,8 @@ import { createHash } from "node:crypto";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { rateSubject } from "./auth/session.ts";
 import { handle } from "./handler.ts";
+import { HttpError } from "./http.ts";
+import { publicError } from "./data.ts";
 
 const mocks = vi.hoisted(() => ({
   auth: vi.fn<typeof fetch>(),
@@ -79,6 +81,15 @@ describe("sesión invitada", () => {
     }
   });
 
+  it("responde 429 al pasar el límite de sesiones nuevas", async () => {
+    mocks.auth.mockResolvedValue(new Response(null, { status: 401 }));
+    mocks.limit.mockRejectedValue(new HttpError(429, "Hay demasiados intentos. Espera un minuto e intenta de nuevo."));
+    const res = await fetch(`${origin}/api/session/guest`, { method: "POST", headers: { origin } });
+    expect(res.status).toBe(429);
+    expect(res.headers.get("retry-after")).toBe("60");
+    expect(mocks.create).not.toHaveBeenCalled();
+  });
+
   it("no crea una identidad desde una visita sin cookie", async () => {
     const res = await fetch(`${origin}/api/session`);
     expect(await res.json()).toEqual({ uid: null });
@@ -151,7 +162,7 @@ describe("API de datos y boletas", () => {
     const res = await fetch(origin + "/api/data/items", { headers: { cookie: session } });
     expect(res.status).toBe(429);
     expect(res.headers.get("Retry-After")).toBe("45");
-    expect(await res.json()).toEqual({ code: "THROTTLED" });
+    expect(await res.json()).toEqual({ message: "No pudimos completar la solicitud." });
   });
 
   it("limita los intentos de unión y reenvía solo el token de la sesión", async () => {
@@ -165,6 +176,17 @@ describe("API de datos y boletas", () => {
     expect(mocks.data).toHaveBeenCalledWith(expect.any(URL), expect.objectContaining({
       headers: { "content-type": "application/json", authorization: "Bearer user-jwt" },
     }));
+  });
+
+  it("abrir una salida cerrada por código pasa por el mismo límite de intentos", async () => {
+    mocks.data.mockResolvedValue(payload(bill));
+    mocks.limit.mockClear();
+    const res = await fetch(`${origin}/api/data/rpc/view_closed_bill`, {
+      method: "POST", headers: { origin, cookie: session, "content-type": "application/json" },
+      body: JSON.stringify({ bill_code: "CDDE28" }),
+    });
+    expect(res.status).toBe(200);
+    expect(mocks.limit).toHaveBeenCalledWith(expect.anything(), "join", expect.stringMatching(/^[0-9a-f]{64}$/));
   });
 
   it("no permite que un miembro llame a S3 ni a Bedrock por una boleta ajena", async () => {
@@ -222,10 +244,68 @@ describe("API de datos y boletas", () => {
     const parsed = await fetch(`${origin}${receipt}/${photoId}/parse`, { method: "POST", headers: { origin, cookie: session } });
     expect(parsed.status).toBe(200);
     expect(mocks.transcribe).toHaveBeenCalledWith(jpg, "jpeg");
-    const [, options] = mocks.data.mock.lastCall ?? [];
-    expect(JSON.parse(String(options?.body))).toMatchObject({
-      p_bill_id: bill, p_receipt: { total: 12000, parse_ok: true },
+    const lastBody = (rpc: string) =>
+      JSON.parse(String(mocks.data.mock.calls.findLast(([path]) => String(path).endsWith(`rpc/${rpc}`))?.[1]?.body));
+    expect(lastBody("replace_receipt")).toMatchObject({ p_bill_id: bill, p_receipt: { total: 12000, parse_ok: true } });
+    expect(lastBody("set_receipt_photo")).toEqual({ p_bill_id: bill, p_receipt_id: null, p_photo_path: key });
+
+    const saved = () => mocks.data.mock.calls.filter(([path]) => String(path).includes("replace_receipt")).length;
+    const calls = saved();
+    const preview = await fetch(`${origin}${receipt}/${photoId}/parse`, {
+      method: "POST", headers: { origin, cookie: session, "content-type": "application/json" }, body: JSON.stringify({ preview: true }),
     });
+    expect(await preview.json()).toEqual({ reading: {
+      merchant: null, total: 12000, tip_pct: 0,
+      items: [{ kind: "item", position: 0, name: "Pizza", qty: 1, unit_price: null, line_total: 12000 }],
+    } });
+    expect(saved()).toBe(calls);
+    const linked = () => mocks.data.mock.calls.filter(([path]) => String(path).endsWith("rpc/set_receipt_photo")).length;
+    const links = linked();
+    const kept = await fetch(`${origin}${receipt}/${photoId}/keep`, { method: "POST", headers: { origin, cookie: session } });
+    expect(kept.status).toBe(200);
+    expect(linked()).toBe(links + 1);
+    mocks.transcribe.mockResolvedValue({ items: [{ name: "", line_total: "" }] });
+    const wall = await fetch(`${origin}${receipt}/${photoId}/parse`, { method: "POST", headers: { origin, cookie: session } });
+    expect(wall.status).toBe(422);
+    mocks.transcribe.mockResolvedValue({ is_receipt: false, items: [{ name: "Hamburguesa", line_total: "12.990" }], total: "12.990" });
+    expect((await fetch(`${origin}${receipt}/${photoId}/parse`, { method: "POST", headers: { origin, cookie: session } })).status).toBe(422);
+    expect(await wall.json()).toMatchObject({ code: "not_receipt", error: "Esto no parece una boleta." });
+    expect(saved()).toBe(calls);
+  });
+
+  it("muestra la foto guardada solo al anfitrión, también con la salida cerrada, y lee igual si no puede guardarla", async () => {
+    const receiptId = "5d0a5b0e-6f0e-4a35-9d0c-1f2f0b7f6a11";
+    const key = `receipts/${bill}/first/530fe247-1b61-45b2-b1b3-f9db2c36bf85`;
+    const view = `${origin}/api/receipts/${bill}/${receiptId}/photo`;
+    mocks.get.mockResolvedValue(jpg);
+
+    const answers = (rows: unknown[], host = "guest") => async (url: unknown) =>
+      payload(String(url).includes("bills?") ? [{ host_id: host, status: "closed" }] : rows);
+    mocks.data.mockImplementation(answers([{ photo_path: key }]));
+    const shown = await fetch(view, { headers: { cookie: session } });
+    expect(shown.headers.get("content-type")).toBe("image/jpeg");
+    expect(Buffer.from(await shown.arrayBuffer())).toEqual(jpg);
+    expect(mocks.get).toHaveBeenCalledWith(key);
+    expect(String(mocks.data.mock.lastCall?.[0])).toContain(`receipts?id=eq.${receiptId}&bill_id=eq.${bill}&select=photo_path`);
+
+    mocks.get.mockClear();
+    for (const rows of [[], [{ photo_path: null }], [{ photo_path: "receipts/otra-salida/first/foto" }]]) {
+      mocks.data.mockImplementation(answers(rows));
+      expect((await fetch(view, { headers: { cookie: session } })).status).toBe(404);
+    }
+    mocks.data.mockImplementation(answers([{ photo_path: key }], "someone-else"));
+    expect((await fetch(view, { headers: { cookie: session } })).status).toBe(403);
+    expect((await fetch(view)).status).toBe(401);
+    expect(mocks.get).not.toHaveBeenCalled();
+
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    mocks.transcribe.mockResolvedValue({ items: [{ name: "Pizza", line_total: "12.000" }], total: "12.000" });
+    mocks.data.mockImplementation(async (url) => String(url).endsWith("rpc/set_receipt_photo")
+      ? new Response(null, { status: 404 })
+      : String(url).endsWith("rpc/replace_receipt") ? new Response(null, { status: 204 }) : payload([{ host_id: "guest", status: "open" }]));
+    const parsed = await fetch(`${origin}${receipt}/530fe247-1b61-45b2-b1b3-f9db2c36bf85/parse`, { method: "POST", headers: { origin, cookie: session } });
+    expect(parsed.status).toBe(200);
+    expect(log).toHaveBeenCalled();
   });
 
   it("registra la causa de un error inesperado sin la clave de Bedrock", async () => {
@@ -322,5 +402,31 @@ describe("diagnóstico de errores de boletas", () => {
       method: "POST", path: "/api/receipts/:billId/:slot/:photoId/parse",
       name: "ValidationException", message: "Unrecognized error message omitted", httpStatusCode: 400, requestId: "aws-request-123",
     }]]);
+  });
+});
+
+describe("errores de la Data API", () => {
+  it("no reenvía tablas, columnas, funciones ni permisos", async () => {
+    mocks.data.mockResolvedValue(new Response(JSON.stringify({
+      code: "42501", message: "permission denied for table claims", hint: "Grant the required privileges", details: null,
+    }), { status: 403, headers: { "content-type": "application/json" } }));
+    const res = await fetch(`${origin}/api/data/bills?select=nope`, { headers: { cookie: "amplifygen3.session_token=errores" } });
+    expect(res.status).toBe(403);
+    expect(await res.json()).toEqual({ message: "No pudimos completar la solicitud." });
+  });
+
+  it("conserva solo los textos propios y los códigos que la app traduce", () => {
+    expect(publicError(400, JSON.stringify({ code: "P0001", message: "bill not found", hint: "x" })))
+      .toEqual({ code: "P0001", message: "bill not found" });
+    expect(publicError(409, JSON.stringify({ code: "PT409", message: "receipt claims require confirmation", details: '["a"]', hint: null })))
+      .toEqual({ code: "PT409", message: "receipt claims require confirmation", details: '["a"]' });
+    expect(publicError(400, JSON.stringify({ code: "22003", message: "integer out of range for column total" })))
+      .toEqual({ code: "22003", message: "out of range" });
+    expect(publicError(400, JSON.stringify({ code: "23514", message: 'violates check constraint "items_amount_limit"' })))
+      .toEqual({ code: "23514", message: "amount_limit" });
+    expect(publicError(401, JSON.stringify({ code: "PGRST301", message: "JWT expired" }))).toEqual({ message: "not authenticated" });
+    expect(publicError(404, JSON.stringify({ code: "PGRST202", message: "Could not find the function public.create_bill(wrong)" })))
+      .toEqual({ message: "No pudimos completar la solicitud." });
+    expect(publicError(502, "<html>")).toEqual({ message: "No pudimos completar la solicitud." });
   });
 });

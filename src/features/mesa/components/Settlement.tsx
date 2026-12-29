@@ -50,7 +50,7 @@ export function Settlement({ mesa, pagos, actions = false }: Props) {
       })}
       {!transfers.length && <p className="muted transfer-note"><Hint mesa={mesa} /></p>}
       {actions && transfers.length > 0 && !closed && (
-        <p className="muted transfer-note">Cuando se cierre la cuenta podrás copiar los datos y marcar tu pago.</p>
+        <p className="muted transfer-note">Cuando se cierre la salida podrás copiar los datos y marcar tu pago.</p>
       )}
       {actions && settling && payoutsExpired && <p className="muted transfer-note">El plazo de {PAYOUT_DAYS} días para guardar los datos de transferencia ya venció.</p>}
       {actions && pagos.actionError && <div className="error" role="alert">{pagos.actionError}</div>}

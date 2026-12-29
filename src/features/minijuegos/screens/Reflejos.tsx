@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useTable, type Member } from "@/features/cuenta";
-import { computeLeaderboard, GAMES, plausible, wasMemberAtRound, type GameKind } from "../domain/games";
+import { computeLeaderboard, GAMES, plausible, playsRound, type GameKind } from "../domain/games";
 import { isBoardGame } from "../domain/boards";
 import { BEATS, INSTRUCTIONS, phaseTitle, type Phase } from "../domain/gameCopy";
 import { GameArt, gameColors } from "../components/GameCover";
@@ -32,7 +32,7 @@ function NoGame({ billId, title, text, action }: { billId: string; title: string
       </div>
       <div className="stack" style={{ marginTop: "auto" }}>
         <button className="btn btn-primary btn-block" onClick={() => go(`/b/${billId}/${action.view}`)}>{action.label}</button>
-        <button className="btn btn-ghost btn-block" onClick={() => go(`/b/${billId}`)}>Volver a la cuenta</button>
+        <button className="btn btn-ghost btn-block" onClick={() => go(`/b/${billId}`)}>Volver a la salida</button>
       </div>
     </main>
   );
@@ -104,10 +104,10 @@ function Game({ billId, uid, name, joinedAt, members, isHost }: {
         text={isHost ? "Elige un juego en la sala y parte cuando todos estén listos." : "Entra a la sala, marca que estás listo y espera a que el anfitrión inicie."} />
     );
   }
-  if (!existing && !wasMemberAtRound(joinedAt, round)) {
+  if (!existing && !playsRound(uid, joinedAt, round)) {
     return (
       <NoGame billId={billId} title="Esta ronda ya partió" action={{ label: "Ver ranking", view: isHost ? "ranking" : "minijuegos" }}
-        text="Empezó antes de que entraras a la salida. Puedes jugar la próxima." />
+        text="Empezó sin ti porque no estabas en la sala. Puedes jugar la próxima." />
     );
   }
 
@@ -214,7 +214,7 @@ function Game({ billId, uid, name, joinedAt, members, isHost }: {
   const inverted = !isBoardGame(game) && (phase === "wait" || (game === "reflejos" && (phase === "ready" || phase === "early")));
   const unit = GAMES[game].unit;
   const pulsoClock = elapsed < 1500 ? (elapsed / 1000).toFixed(2) : "?.??";
-  const title = phase === "done" ? `${ms} ms` : game === "pulso" && phase === "go" ? pulsoClock : phaseTitle(game, phase);
+  const title = phase === "done" ? String(ms) : game === "pulso" && phase === "go" ? pulsoClock : phaseTitle(game, phase);
   const sub = phase === "done"
     ? `${unit}${stoppedSec ? ` · Paraste en ${stoppedSec} s` : ""} · Terminaron ${finished} de ${playerCount}.`
     : game === "latido" && phase === "go" ? `Toque ${Math.min(tapCount + 1, BEATS)} de ${BEATS}.` : INSTRUCTIONS[game][phase];

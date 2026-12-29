@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { PayoutCard, type PagosModel } from "@/features/pagos";
 import { money } from "@/shared/format";
 import { closingStatus } from "../domain/tableView";
@@ -63,7 +64,7 @@ function CloseCard({ mesa }: { mesa: MesaModel }) {
   return (
     <section className="close-card" aria-labelledby="close-title">
       <div className="topbar">
-        <h2 id="close-title">Cerrar cuenta</h2>
+        <h2 id="close-title">Cerrar salida</h2>
         <span className={`pill ${ready ? "pill-menta" : "pill-brasa"}`}>{label}</span>
       </div>
       {split.missing === 0 && (
@@ -72,7 +73,7 @@ function CloseCard({ mesa }: { mesa: MesaModel }) {
       {!isHost && <p className="ink-2">La cierra el anfitrión.</p>}
       {isHost && (ready ? (
         <button type="button" className="btn btn-primary btn-block" onClick={(e) => askConfirmation(e.currentTarget)} disabled={busy}>
-          {closing ? "Cerrando…" : "Cerrar cuenta"}
+          {closing ? "Cerrando…" : "Cerrar salida"}
         </button>
       ) : (
         <a href={`#/b/${billId}`} className="btn btn-ghost btn-block">Ir a Boletas</a>
@@ -85,11 +86,17 @@ function CloseCard({ mesa }: { mesa: MesaModel }) {
 export function Resumen({ mesa, pagos }: { mesa: MesaModel; pagos: PagosModel }) {
   const { closed, members, uid, payers, receivesMoney } = mesa;
   const people = [...members].sort((a, b) => Number(b.user_id === uid) - Number(a.user_id === uid));
+  // Al cerrar, la pantalla vuelve arriba para que se vea «Salida cerrada».
+  const wasClosed = useRef(closed);
+  useEffect(() => {
+    if (closed && !wasClosed.current) window.scrollTo(0, 0);
+    wasClosed.current = closed;
+  }, [closed]);
   return (
     <>
       <div className="mesa-head">
         <div>
-          <h1>{closed ? "Cuenta cerrada" : "Resumen"}</h1>
+          <h1>{closed ? "Salida cerrada" : "Resumen"}</h1>
           {closed && <p className="ink-2">Quedó guardada en Mis salidas.</p>}
         </div>
       </div>

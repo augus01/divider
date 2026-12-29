@@ -3,6 +3,7 @@ import { equalShares, receiptTip, type Receipt } from "@/features/cuenta";
 import { money } from "@/shared/format";
 import type { MesaModel } from "../hooks/useMesa";
 import { ItemList } from "./ItemList";
+import { ReceiptPhoto } from "./ReceiptPhoto";
 
 type CardProps = { mesa: MesaModel; receipt: Receipt };
 
@@ -61,6 +62,7 @@ export function ReceiptDetail({ mesa, receipt: r }: CardProps) {
         {isHost && !closed && (
           <div className="receipt-actions">
             <a href={`#/b/${billId}/revision/${r.id}`} className="btn btn-ghost btn-sm" aria-label={`Editar boleta ${receiptName(r)}`}>Editar</a>
+            <a href={`#/b/${billId}/boleta/${r.id}`} className="btn btn-ghost btn-sm" aria-label={`Cambiar foto de la boleta ${receiptName(r)}`}>Cambiar foto</a>
             {ready.length > 1 && (
               <button type="button" className="btn btn-ghost btn-sm" disabled={busy} aria-label={`Quitar boleta ${receiptName(r)}`}
                 onClick={(e) => askConfirmation(e.currentTarget, r)}>Quitar</button>
@@ -73,8 +75,9 @@ export function ReceiptDetail({ mesa, receipt: r }: CardProps) {
       <div className="receipt-facts">
         <PayerLine mesa={mesa} receipt={r} />
         <TipLine mesa={mesa} receipt={r} />
+        {isHost && r.photo_path && <ReceiptPhoto billId={billId} receiptId={r.id} name={receiptName(r)} />}
         <section className="num" aria-label="Tu parte">
-          <p><span>Tu parte de la cuenta</span> <strong>{money(finalOf(uid), cur)}</strong></p>
+          <p><span>Tu parte de la salida</span> <strong>{money(finalOf(uid), cur)}</strong></p>
           {breakdown && <p className="muted">{breakdown}</p>}
         </section>
       </div>
