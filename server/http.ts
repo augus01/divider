@@ -38,28 +38,3 @@ export function enforceOrigin(req: IncomingMessage) {
       req.headers["sec-fetch-site"] !== "cross-site") return;
   throw new HttpError(403, "Origen no permitido.");
 }
-
-// Describe la causa de un error inesperado, sin claves ni contenido de la solicitud.
-export function describeError(req: IncomingMessage, error: unknown) {
-  const e = error instanceof Error ? error : new Error(String(error));
-  const key = process.env.AWS_BEARER_TOKEN_BEDROCK;
-  const message = (key ? e.message.replaceAll(key, "[clave]") : e.message).slice(0, 500);
-  const meta = "$metadata" in e ? e.$metadata as { httpStatusCode?: number; requestId?: string } : undefined;
-  return {
-    method: req.method,
-    path: (req.url ?? "").split("?")[0],
-    name: e.name,
-    message,
-    awsStatus: meta?.httpStatusCode,
-    awsRequestId: meta?.requestId,
-    bedrockModel: process.env.BEDROCK_MODEL_ID || process.env.AI_MODEL_ID || "predeterminado",
-    bedrockRegion: process.env.BEDROCK_REGION || "sin configurar",
-    bedrockKey: key ? "configurada" : "sin configurar",
-  };
-}
-
-// Solo los entornos de prueba de Amplify muestran la causa en la respuesta; producción nunca.
-export function showsErrorDetail() {
-  const name = process.env.AMPLIFY_ENVIRONMENT_NAME ?? "";
-  return name === "preview" || name.startsWith("preview-");
-}
