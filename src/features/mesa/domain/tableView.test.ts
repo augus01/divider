@@ -26,6 +26,20 @@ const score = (round_id: string, user_id: string, score_ms: number): GameScore =
 const betoLost: RoundResults = { rounds: [round("r1", 1)], scores: [score("r1", "ana", 200), score("r1", "beto", 400)] };
 
 describe("tableView", () => {
+  it("pide los datos de transferencia solo a quien recibe plata y hasta un día después del cierre", () => {
+    const receives = (table: TableData) => ["ana", "beto"].map((uid) => tableView(table, uid, noGames).receivesMoney);
+    const open = data("open");
+    expect(tableView(open, "ana", noGames).transfers).toEqual([{ from: "beto", to: "ana", amount: 5_500 }]);
+    expect(receives(open)).toEqual([true, false]);
+    expect(receives({ ...open, receipts: [{ ...open.receipts[0], paid_by: "beto" }] })).toEqual([false, true]);
+    expect(receives({ ...open, members: open.members.slice(0, 1) })).toEqual([false, false]);
+
+    const closed = data("closed");
+    const closedAt = (hours: number) => ({ ...closed, bill: { ...closed.bill, closed_at: new Date(Date.now() - hours * 3_600_000).toISOString() } });
+    expect(receives(closedAt(23))).toEqual([true, false]);
+    expect(receives(closedAt(25))).toEqual([false, false]);
+  });
+
   it("abierta: suma consumo y propina, y solo el anfitrión puede dividir", () => {
     const view = tableView(data("open"), "ana", noGames);
     expect(view.finalOf("beto")).toBe(5_500);

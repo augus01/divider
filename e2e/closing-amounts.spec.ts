@@ -4,7 +4,7 @@ const NAMES = ["Cata", "Gabo", "Ana"];
 const pesos = (text: string) => Number(text.replace(/\D/g, ""));
 
 /** Montos por persona que muestra la lista de Resumen, con el nombre propio en vez de «Tú». */
-async function shownAmounts(page: Page, region: "Cada uno debe" | "Cada uno pagó", me: string) {
+async function shownAmounts(page: Page, region: "Cada uno debe" | "Cada uno paga", me: string) {
   const rows = page.getByRole("region", { name: region }).locator(".debe-row");
   await expect(rows).toHaveCount(NAMES.length);
   const texts = await rows.allInnerTexts();
@@ -75,12 +75,12 @@ test("with leftover pesos, tip and a surcharge, everyone sees before closing exa
     const closing = page.waitForRequest("**/api/data/rpc/close_bill");
     await dialog.getByRole("button", { name: "Sí, cerrar" }).click();
     const { cookie, origin } = await (await closing).allHeaders();
-    await expect(page.getByRole("region", { name: "Cada uno pagó" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Cada uno paga" })).toBeVisible();
     const members = await (await page.request.get(`${rest}/bill_members?bill_id=eq.${id}&select=name,amount_due`, { headers: { cookie, origin } })).json() as { name: string; amount_due: number }[];
     expect(Object.fromEntries(members.map((m) => [m.name, m.amount_due]))).toEqual(before);
     for (const [i, p] of people.entries()) {
-      await expect(p.getByRole("region", { name: "Cada uno pagó" })).toBeVisible();
-      expect(await shownAmounts(p, "Cada uno pagó", NAMES[i])).toEqual(before);
+      await expect(p.getByRole("region", { name: "Cada uno paga" })).toBeVisible();
+      expect(await shownAmounts(p, "Cada uno paga", NAMES[i])).toEqual(before);
     }
   } finally {
     await Promise.all(contexts.map((c) => c.close()));
