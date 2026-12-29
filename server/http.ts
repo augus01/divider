@@ -2,10 +2,13 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 
 export class HttpError extends Error {
   readonly status: number;
+  // TEMPORAL (diagnóstico en preview): causa que solo se muestra en entornos de prueba.
+  readonly detail?: unknown;
 
-  constructor(status: number, message: string) {
+  constructor(status: number, message: string, detail?: unknown) {
     super(message);
     this.status = status;
+    this.detail = detail;
   }
 }
 
