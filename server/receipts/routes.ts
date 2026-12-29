@@ -49,11 +49,14 @@ async function getImage(services: ReceiptServices, key: string, method: string |
   }
 }
 
-async function parse(config: Backend, token: string, services: ReceiptServices, billId: string, slot: string, bytes: Uint8Array) {
+async function parse(
+  config: Backend, token: string, services: ReceiptServices, billId: string, slot: string, bytes: Uint8Array, confirmed: string[],
+) {
   const format = imageFormat(bytes);
   if (!format) throw new HttpError(422, "No pudimos leer la foto.");
   const raw = await services.transcribe(bytes, format);
   const n = normalize(raw);
+  if (n.items.length === 0 && !n.total) return null;
   const items = [
     ...n.items.map((item, position) => ({ kind: "item", position, ...item })),
     ...n.discounts.map((discount, i) => ({
@@ -63,11 +66,21 @@ async function parse(config: Backend, token: string, services: ReceiptServices, 
   return userData(config, token, "rpc/replace_receipt", {
     method: "POST", headers: { "content-type": "application/json" },
     body: JSON.stringify({
-      p_bill_id: billId, p_receipt_id: slot === "first" ? null : slot, p_items: items,
+      p_bill_id: billId, p_receipt_id: slot === "first" ? null : slot, p_items: items, p_confirmed_item_ids: confirmed,
       p_receipt: { status: "review", merchant: n.merchant, currency: n.currency, subtotal: n.subtotal,
         discount_total: n.discount_total, total: n.total, tip_pct: n.tip_pct, parse_ok: n.ok, raw_parse: raw },
     }),
   });
+}
+
+/** Ítems marcados que el anfitrión ya aceptó borrar al reemplazar la boleta. */
+async function confirmedItemIds(req: IncomingMessage) {
+  const text = (await readBody(req, 64 * 1024)).toString("utf8");
+  if (!text) return [];
+  let ids: unknown;
+  try { ids = (JSON.parse(text) as { confirmedItemIds?: unknown }).confirmedItemIds ?? []; } catch { ids = null; }
+  if (!Array.isArray(ids) || !ids.every((id) => typeof id === "string" && uuid.test(id))) throw new HttpError(400, "Solicitud no válida.");
+  return ids as string[];
 }
 
 export async function sendReceipt(
@@ -106,8 +119,9 @@ export async function sendReceipt(
     res.end(bytes);
   } else {
     const bytes = await getImage(services, key, req.method, path);
-    const answer = await parse(config, token, services, billId, slot, bytes);
-    if (answer.ok) json(res, 200, { ok: true });
+    const answer = await parse(config, token, services, billId, slot, bytes, await confirmedItemIds(req));
+    if (!answer) json(res, 422, { error: "Esto no parece una boleta.", code: "not_receipt" });
+    else if (answer.ok) json(res, 200, { ok: true });
     else {
       res.writeHead(answer.status, { "Content-Type": "application/json", "Cache-Control": "no-store" });
       res.end(await answer.text());

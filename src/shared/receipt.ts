@@ -80,13 +80,14 @@ export function normalize(raw: RawReceipt) {
 
   const itemsSum = items.reduce((a, b) => a + b.line_total, 0);
   const discount_total = discounts.reduce((a, b) => a + b.amount, 0); // negativo
-  const total = readAmount(raw.total);
 
-  // Propina ya cobrada en el total: es una línea más y no se vuelve a sumar. Si va aparte, se sugiere 10%.
-  const tip = tipAmount(raw.tip_suggested, itemsSum + discount_total) || read.filter(isTip).reduce((a, b) => a + b.line_total, 0);
-  const tipIncluded = tip > 0 && total === itemsSum + discount_total + tip;
-  if (tipIncluded) items.push({ name: "Propina incluida", qty: 1, unit_price: tip, line_total: tip });
-  const computed = itemsSum + discount_total + (tipIncluded ? tip : 0);
+  // La propina nunca queda como ítem: va solo en tip_pct, así se cobra una sola vez. Si el total impreso ya la trae, se descuenta.
+  const base = itemsSum + discount_total;
+  const tip = tipAmount(raw.tip_suggested, base) || read.filter(isTip).reduce((a, b) => a + b.line_total, 0);
+  const printed = readAmount(raw.total);
+  const total = tip > 0 && printed === base + tip ? base : printed;
+  const tip_pct = tip <= 0 ? 0 : base > 0 ? Math.min(100, Math.max(1, Math.round((tip * 100) / base))) : 10;
+  const computed = base;
 
   return {
     merchant: raw.merchant?.trim() || null,
@@ -97,7 +98,7 @@ export function normalize(raw: RawReceipt) {
     discount_total,
     computed,
     total,
-    tip_pct: tip > 0 && !tipIncluded ? 10 : 0,
+    tip_pct,
     ok: total != null && computed === total && items.length > 0,
   };
 }

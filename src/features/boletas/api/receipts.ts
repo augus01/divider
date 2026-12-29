@@ -16,6 +16,11 @@ type ReceiptDraft = {
 
 type SaveResult = { error: string | null; claimedItemIds?: string[] };
 
+const CLAIMS_CODE = "PT409";
+const claimedIds = (error: { code?: string; message: string; details?: string }) =>
+  error.code === CLAIMS_CODE && error.message === "receipt claims require confirmation" && error.details
+    ? JSON.parse(error.details) as string[] : undefined;
+
 /** Reemplaza una boleta con sus ítems. Con `claimedItemIds`, la base pide confirmar antes de borrar esos reclamos. */
 export async function saveReceipt({ billId, receiptId, items, receipt, confirmedItemIds }: ReceiptDraft): Promise<SaveResult> {
   const { error } = await rpc("replace_receipt", {
@@ -25,9 +30,8 @@ export async function saveReceipt({ billId, receiptId, items, receipt, confirmed
     p_receipt: receipt,
     p_confirmed_item_ids: confirmedItemIds,
   });
-  if (error?.code === "PT409" && error.message === "receipt claims require confirmation" && error.details) {
-    return { error: "Alguien ya eligió ítems de esta boleta. Revísala y vuelve a intentar.", claimedItemIds: JSON.parse(error.details) as string[] };
-  }
+  const claimedItemIds = error ? claimedIds(error) : undefined;
+  if (claimedItemIds) return { error: "Alguien ya eligió ítems de esta boleta. Revísala y vuelve a intentar.", claimedItemIds };
   return { error: error ? failureMessage(error, "No pudimos guardar la boleta. Intenta de nuevo.") : null };
 }
 
@@ -42,9 +46,17 @@ export async function uploadReceiptPhoto({ image, ...slot }: ReceiptSlot & { ima
   return data.photoId;
 }
 
-export async function readReceiptPhoto({ photoId, ...slot }: ReceiptSlot & { photoId: string }) {
-  const { error } = await api(`${receiptPath(slot)}/${encodeURIComponent(photoId)}/parse`, { method: "POST" });
-  if (error) throw new Error(failureMessage(error, "No pudimos leer la boleta. Intenta de nuevo."));
+/** Lee la foto y reemplaza la boleta. Con `claimedItemIds`, hay ítems marcados que el anfitrión debe aceptar borrar. */
+export async function readReceiptPhoto({ photoId, confirmedItemIds = [], ...slot }: ReceiptSlot & { photoId: string; confirmedItemIds?: string[] }): Promise<{ claimedItemIds?: string[] }> {
+  const { error } = await api(`${receiptPath(slot)}/${encodeURIComponent(photoId)}/parse`, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ confirmedItemIds }),
+  });
+  if (!error) return {};
+  const claimedItemIds = claimedIds(error);
+  if (claimedItemIds) return { claimedItemIds };
+  throw new Error(error.code === "not_receipt"
+    ? "Esto no parece una boleta. Prueba con otra foto o anótala a mano."
+    : failureMessage(error, "No pudimos leer la boleta. Prueba con otra foto o anótala a mano."));
 }
 
 export function fetchReceiptPhoto({ photoId, ...slot }: ReceiptSlot & { photoId: string }) {

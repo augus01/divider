@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canSaveReview } from "./review";
+import { canSaveReview, claimedItemIds } from "./review";
 
 describe("canSaveReview", () => {
   const pizza = { kind: "item", name: "Pizza", amount: "8000" } as const;
@@ -25,5 +25,19 @@ describe("canSaveReview", () => {
   it("blocks an amount over 100.000.000 and allows the limit itself", () => {
     expect(canSaveReview([{ kind: "item", name: "Yate", amount: "100000001" }], 0)).toBe(false);
     expect(canSaveReview([{ kind: "item", name: "Yate", amount: "100.000.000" }], 0)).toBe(true);
+  });
+});
+
+describe("claimedItemIds", () => {
+  const table = {
+    receipts: [{ id: "r1" }, { id: "r2" }],
+    items: [{ id: "a", receipt_id: "r1" }, { id: "b", receipt_id: "r1" }, { id: "c", receipt_id: "r2" }],
+    claims: [{ item_id: "a" }, { item_id: "c" }],
+  } as Parameters<typeof claimedItemIds>[0];
+
+  it("devuelve solo los ítems marcados de la boleta que se reemplaza", () => {
+    expect(claimedItemIds(table)).toEqual(["a"]);
+    expect(claimedItemIds(table, "r2")).toEqual(["c"]);
+    expect(claimedItemIds({ ...table, claims: [] })).toEqual([]);
   });
 });

@@ -210,6 +210,20 @@ describe("API de datos y boletas", () => {
     expect(JSON.parse(String(options?.body))).toMatchObject({
       p_bill_id: bill, p_receipt: { total: 12000, parse_ok: true },
     });
+
+    const item = "44444444-4444-4444-8444-444444444444";
+    await fetch(`${origin}${receipt}/${photoId}/parse`, {
+      method: "POST", headers: { origin, cookie: session, "content-type": "application/json" }, body: JSON.stringify({ confirmedItemIds: [item] }),
+    });
+    expect(JSON.parse(String(mocks.data.mock.lastCall?.[1]?.body))).toMatchObject({ p_confirmed_item_ids: [item] });
+
+    const saved = () => mocks.data.mock.calls.filter(([path]) => String(path).includes("replace_receipt")).length;
+    const calls = saved();
+    mocks.transcribe.mockResolvedValue({ items: [{ name: "", line_total: "" }] });
+    const wall = await fetch(`${origin}${receipt}/${photoId}/parse`, { method: "POST", headers: { origin, cookie: session } });
+    expect(wall.status).toBe(422);
+    expect(await wall.json()).toMatchObject({ code: "not_receipt", error: "Esto no parece una boleta." });
+    expect(saved()).toBe(calls);
   });
 
   it("registra la causa de un error inesperado sin la clave de Bedrock", async () => {
