@@ -5,10 +5,11 @@ create table public.payout_details (
   bill_id uuid not null,
   user_id text not null,
   holder_name text not null,
-  rut text not null,
+  document_id text not null,
   bank text not null,
   account_type text not null,
   account_number text not null,
+  -- Vacío si no viene: es opcional.
   email text not null,
   updated_at timestamptz not null default now(),
   primary key (bill_id, user_id),
@@ -74,7 +75,7 @@ create trigger payout_details_purge after insert or update on public.payout_deta
   for each statement execute function private.purge_payout_details();
 
 create function public.save_payout_details(
-  p_bill_id uuid, p_holder_name text, p_rut text, p_bank text, p_account_type text, p_account_number text, p_email text
+  p_bill_id uuid, p_holder_name text, p_document_id text, p_bank text, p_account_type text, p_account_number text, p_email text
 )
 returns void language plpgsql security definer set search_path = '' as $$
 begin
@@ -86,17 +87,17 @@ begin
   -- Se valida aquí y no con un check: su error copiaría la fila, con los datos, al registro de la base.
   if (
     char_length(btrim(p_holder_name)) between 1 and 80
-    and p_rut ~ '^[0-9]{6,8}-[0-9K]$'
+    and p_document_id ~ '^([0-9]{6,8}-[0-9K]|[VEJGPC]-[0-9]{6,9}(-[0-9])?)$'
     and char_length(btrim(p_bank)) between 1 and 60
-    and p_account_type in ('Cuenta corriente', 'Cuenta vista', 'Cuenta RUT', 'Cuenta de ahorro')
+    and char_length(btrim(p_account_type)) between 1 and 40
     and p_account_number ~ '^[0-9]{4,20}$'
-    and char_length(p_email) <= 120 and p_email ~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$'
+    and (p_email = '' or (char_length(p_email) <= 120 and p_email ~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$'))
   ) is not true then raise exception 'invalid payout details'; end if;
 
-  insert into public.payout_details (bill_id, user_id, holder_name, rut, bank, account_type, account_number, email)
-    values (p_bill_id, auth.uid(), btrim(p_holder_name), p_rut, btrim(p_bank), p_account_type, p_account_number, p_email)
+  insert into public.payout_details (bill_id, user_id, holder_name, document_id, bank, account_type, account_number, email)
+    values (p_bill_id, auth.uid(), btrim(p_holder_name), p_document_id, btrim(p_bank), btrim(p_account_type), p_account_number, p_email)
   on conflict (bill_id, user_id) do update
-    set holder_name = excluded.holder_name, rut = excluded.rut, bank = excluded.bank,
+    set holder_name = excluded.holder_name, document_id = excluded.document_id, bank = excluded.bank,
         account_type = excluded.account_type, account_number = excluded.account_number,
         email = excluded.email, updated_at = now();
 end $$;

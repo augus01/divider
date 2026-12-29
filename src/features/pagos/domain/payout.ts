@@ -1,51 +1,52 @@
-import { formatRut, parseRut } from "./rut";
+import { formatDocument, parseDocument } from "./documentId";
 
 export type PayoutDetails = {
   holder_name: string;
-  rut: string;
+  /** RUT, o cédula o RIF. */
+  document_id: string;
   bank: string;
   account_type: string;
   account_number: string;
+  /** Vacío si no viene: sirve solo para el comprobante. */
   email: string;
 };
 export type MemberPayout = PayoutDetails & { user_id: string };
 
-export const EMPTY_PAYOUT: PayoutDetails = { holder_name: "", rut: "", bank: "", account_type: "", account_number: "", email: "" };
-
-export const BANKS = [
-  "BancoEstado", "Banco de Chile", "Banco Santander", "Banco BCI", "Scotiabank", "Banco Itaú", "Banco Falabella", "Banco Ripley",
-  "Banco Security", "Banco BICE", "Banco Consorcio", "Banco Internacional", "Coopeuch", "Mercado Pago", "Tenpo", "MACH",
-  "Prepago Los Héroes", "Tapp Caja Los Andes", "Copec Pay", "Global66",
+export const FIELDS: { field: keyof PayoutDetails; label: string; missing: string }[] = [
+  { field: "holder_name", label: "Titular", missing: "el nombre del titular" },
+  { field: "document_id", label: "RUT", missing: "un RUT válido" },
+  { field: "bank", label: "Banco", missing: "el banco" },
+  { field: "account_type", label: "Tipo de cuenta", missing: "el tipo de cuenta" },
+  { field: "account_number", label: "Número de cuenta", missing: "el número de cuenta" },
+  { field: "email", label: "Correo", missing: "" },
 ];
 
-export const ACCOUNT_TYPES = ["Cuenta corriente", "Cuenta vista", "Cuenta RUT", "Cuenta de ahorro"];
+const VALID: Record<keyof PayoutDetails, (value: string) => boolean> = {
+  holder_name: (v) => v.length > 0 && v.length <= 80,
+  document_id: (v) => parseDocument(v) === v,
+  bank: (v) => v.length > 0 && v.length <= 60,
+  account_type: (v) => v.length > 0 && v.length <= 40,
+  account_number: (v) => /^\d{4,20}$/.test(v),
+  email: (v) => v === "" || (v.length <= 120 && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)),
+};
 
-export type PayoutErrors = Partial<Record<keyof PayoutDetails, string>>;
+/** Los datos que faltan o no son válidos, en el orden en que se muestran. */
+export const missingFields = (details: PayoutDetails) => FIELDS.filter(({ field }) => !VALID[field](details[field]));
 
-/** Revisa el formulario. Sin errores, `value` queda como se guarda. */
-export function checkPayout(form: PayoutDetails): { value: PayoutDetails; errors: PayoutErrors } {
-  const rut = parseRut(form.rut);
-  const value: PayoutDetails = {
-    ...form,
-    holder_name: form.holder_name.trim(),
-    rut: rut ?? form.rut,
-    account_number: form.account_number.replace(/[\s.-]/g, ""),
-    email: form.email.trim(),
-  };
-  const errors: PayoutErrors = {};
-  if (!value.holder_name) errors.holder_name = "Escribe el nombre del titular.";
-  if (!rut) errors.rut = "Revisa el RUT: no es válido.";
-  if (!value.bank) errors.bank = "Elige el banco.";
-  if (!value.account_type) errors.account_type = "Elige el tipo de cuenta.";
-  if (!/^\d{4,20}$/.test(value.account_number)) errors.account_number = "Escribe el número de cuenta, solo con números.";
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(value.email)) errors.email = "Revisa el correo.";
-  return { value, errors };
-}
+const shown = (d: PayoutDetails, field: keyof PayoutDetails) => (field === "document_id" ? formatDocument(d[field]) : d[field]);
+
+/** Los datos leídos, con su nombre, para revisarlos antes de guardar. */
+export const describePayout = (d: PayoutDetails) =>
+  FIELDS.flatMap(({ field, label }) => (d[field]
+    ? [{ field, label: field === "document_id" && /^[A-Z]/.test(d[field]) ? "Cédula o RIF" : label, value: shown(d, field) }]
+    : []));
+
+/** Los datos guardados, otra vez como un texto que se puede editar. */
+export const payoutText = (d: PayoutDetails) => describePayout(d).map(({ label, value }) => `${label}: ${value}`).join("\n");
 
 /** Un dato por línea y sin etiquetas, como se comparten en Chile para pegarlos en la app del banco. */
-export function transferText(d: PayoutDetails, amount: string) {
-  return [d.holder_name, formatRut(d.rut), d.bank, d.account_type, d.account_number, d.email, amount].join("\n");
-}
+export const transferText = (d: PayoutDetails, amount: string) =>
+  [...describePayout(d).map(({ value }) => value), amount].join("\n");
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
