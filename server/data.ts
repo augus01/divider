@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { consumeRateLimit, userData, type Backend } from "./auth/backend.ts";
-import { getUserToken, invalidateUserToken, rateSubjects } from "./auth/session.ts";
+import { getUserToken, invalidateUserToken, rateSubject } from "./auth/session.ts";
 import { HttpError, readBody } from "./http.ts";
 
 const tables = new Set(["bills", "bill_members", "items", "claims", "receipts", "game_rounds", "game_scores", "lobby_presence"]);
@@ -20,7 +20,7 @@ export async function sendData(config: Backend, req: IncomingMessage, res: Serve
   const method = req.method ?? "";
   if (!isDataRoute(method, path)) throw new HttpError(404, "Ruta no disponible.");
   const token = await getUserToken(config, req, method === "GET");
-  if (path === "rpc/join_bill") await consumeRateLimit(config, "join", rateSubjects(req));
+  if (path === "rpc/join_bill" || path === "rpc/view_closed_bill") await consumeRateLimit(config, "join", rateSubject(req));
 
   const headers: Record<string, string> = {};
   const prefer = req.headers.prefer;

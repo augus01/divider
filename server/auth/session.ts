@@ -47,19 +47,13 @@ export function browserCookie(lines: string[], secure: boolean) {
   return null;
 }
 
-const trustedHops = 4;
-const privateAddress = /^(?:10\.|127\.|169\.254\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.|100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|::1$|f[cd]|fe80:)/i;
-
-// Hosting agrega saltos al final de X-Forwarded-For y uno de ellos es la red de quien llama. Se cuenta
-// cada dirección pública de los últimos saltos: un prefijo inventado por el cliente queda fuera y no
-// hace falta saber en qué posición exacta deja Hosting la dirección real.
-export function rateSubjects(req: Pick<IncomingMessage, "headers"> & { socket: { remoteAddress?: string } }) {
+export function rateSubject(req: Pick<IncomingMessage, "headers"> & { socket: { remoteAddress?: string } }) {
   const header = req.headers["x-forwarded-for"];
-  const hops = process.env.AMPLIFY_DEPLOYMENT_ID && typeof header === "string"
-    ? header.split(",").slice(-trustedHops).map((hop) => hop.trim()).filter((hop) => isIP(hop) && !privateAddress.test(hop))
-    : [];
-  const addresses = hops.length ? [...new Set(hops)] : [req.socket.remoteAddress ?? "unknown"];
-  return addresses.map((address) => createHash("sha256").update(address).digest("hex"));
+  const forwarded = process.env.AMPLIFY_DEPLOYMENT_ID && typeof header === "string"
+    ? header.split(",").at(-4)?.trim()
+    : null;
+  const address = forwarded && isIP(forwarded) ? forwarded : req.socket.remoteAddress ?? "unknown";
+  return createHash("sha256").update(address).digest("hex");
 }
 
 export async function getSession(config: Backend, req: IncomingMessage) {
@@ -124,7 +118,7 @@ export async function startGuest(config: Backend, req: IncomingMessage) {
   const existing = await getSession(config, req);
   if (existing) return { uid: existing, cookie: null };
 
-  await consumeRateLimit(config, "create", rateSubjects(req));
+  await consumeRateLimit(config, "create", rateSubject(req));
   const email = `guest-${randomUUID()}@divider.invalid`;
   const password = randomBytes(32).toString("base64url");
   const admin = authAdmin(config);

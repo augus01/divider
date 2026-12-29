@@ -15,13 +15,11 @@ export function authAdmin(config: Backend) {
   return createServerAdmin({ baseUrl: `${config.url}/auth` });
 }
 
-export async function consumeRateLimit(config: Backend, action: "create" | "join", subjects: string[]) {
+export async function consumeRateLimit(config: Backend, action: "create" | "join", subject: string) {
   const admin = createClient(config.url, { awsCredentialsProvider: defaultChainCredentialsProvider("guest rate limit") });
-  for (const subject of subjects) {
-    const { data, error } = await admin.rpc("take_guest_rate_limit", { p_action: action, p_subject: subject });
-    if (error) throw new HttpError(503, "No pudimos validar el límite de intentos.");
-    if (data !== true) throw new HttpError(429, "Hay demasiados intentos. Espera un minuto e intenta de nuevo.");
-  }
+  const { data, error } = await admin.rpc("take_guest_rate_limit", { p_action: action, p_subject: subject });
+  if (error) throw new HttpError(503, "No pudimos validar el límite de intentos.");
+  if (data !== true) throw new HttpError(429, "Hay demasiados intentos. Espera un minuto e intenta de nuevo.");
 }
 
 export function backendAuth(config: Backend, route: string, init: RequestInit = {}) {

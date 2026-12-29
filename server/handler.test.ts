@@ -1,7 +1,7 @@
 import { createServer } from "node:http";
 import { createHash } from "node:crypto";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { rateSubjects } from "./auth/session.ts";
+import { rateSubject } from "./auth/session.ts";
 import { handle } from "./handler.ts";
 import { HttpError } from "./http.ts";
 import { publicError } from "./data.ts";
@@ -63,19 +63,18 @@ afterEach(() => {
 });
 
 describe("sesión invitada", () => {
-  it("cuenta las direcciones públicas de los últimos saltos y no el prefijo que envía el cliente", () => {
+  it("usa el cliente verificado por Hosting y no el prefijo que envía el cliente", () => {
     const req = {
-      headers: { "x-forwarded-for": "192.0.2.99, 203.0.113.7, 198.51.100.2, 10.0.3.4, 198.51.100.2" },
+      headers: { "x-forwarded-for": "192.0.2.99, 192.0.2.1, 192.0.2.2, 192.0.2.3, 192.0.2.4" },
       socket: { remoteAddress: "127.0.0.1" },
     };
     const hash = (address: string) => createHash("sha256").update(address).digest("hex");
     try {
       vi.stubEnv("AMPLIFY_DEPLOYMENT_ID", "test-deployment");
-      expect(rateSubjects(req)).toEqual([hash("203.0.113.7"), hash("198.51.100.2")]);
-      expect(rateSubjects({ ...req, headers: {} })).toEqual([hash("127.0.0.1")]);
-      expect(rateSubjects({ ...req, headers: { "x-forwarded-for": "10.0.0.1, nope" } })).toEqual([hash("127.0.0.1")]);
+      expect(rateSubject(req)).toBe(hash("192.0.2.1"));
+      expect(rateSubject({ ...req, headers: {} })).toBe(hash("127.0.0.1"));
       vi.stubEnv("AMPLIFY_DEPLOYMENT_ID", "");
-      expect(rateSubjects(req)).toEqual([hash("127.0.0.1")]);
+      expect(rateSubject(req)).toBe(hash("127.0.0.1"));
     } finally {
       vi.unstubAllEnvs();
     }
@@ -172,7 +171,7 @@ describe("API de datos y boletas", () => {
       body: JSON.stringify({ bill_code: "CDDE28", member_name: "Invitado" }),
     });
     expect(res.status).toBe(200);
-    expect(mocks.limit).toHaveBeenCalledWith(expect.anything(), "join", [expect.stringMatching(/^[0-9a-f]{64}$/)]);
+    expect(mocks.limit).toHaveBeenCalledWith(expect.anything(), "join", expect.stringMatching(/^[0-9a-f]{64}$/));
     expect(mocks.data).toHaveBeenCalledWith(expect.any(URL), expect.objectContaining({
       headers: { "content-type": "application/json", authorization: "Bearer user-jwt" },
     }));
