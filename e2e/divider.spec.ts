@@ -604,11 +604,11 @@ test("closes with the latest completed surcharge and ignores scores submitted af
     await expect(dialog.getByRole("alert")).toHaveText("Los montos cambiaron por el juego. Revísalos y vuelve a cerrar.");
     await expect(each).toHaveText("Tú − descuento $200$7.800Pablo + recargo $200$2.200");
     await dialog.getByRole("button", { name: "Sí, cerrar" }).click();
-    const paid = page.getByRole("region", { name: "Cada uno pagó" });
+    const paid = page.getByRole("region", { name: "Cada uno paga" });
     await expect(paid.locator(".debe-row").filter({ hasText: "Tú" })).toContainText("$7.800");
     await expect(paid.locator(".debe-row").filter({ hasText: "Pablo" })).toContainText("$2.200");
 
-    await expect(guest.getByRole("region", { name: "Cada uno pagó" })).toBeVisible();
+    await expect(guest.getByRole("region", { name: "Cada uno paga" })).toBeVisible();
     await expect(yourPart(guest)).toContainText("$2.200");
     await guest.goto(ranking);
     await expect.poll(() => payout.innerText()).toBe(before);
@@ -1329,7 +1329,7 @@ test("one table adds up several receipts into a single amount per person", async
     await expect(yourPart(guest)).toContainText("$13.000");
     await expect(yourPart(page)).toContainText("$3.000");
     await expect(guest.getByRole("button", { name: "Agregar otra boleta" })).toHaveCount(0);
-    await expect(guest.getByText("Le transfieren a Cata").filter({ visible: true })).toBeVisible();
+    await expect(guest.getByText("Le debes $13.000 a Cata").filter({ visible: true })).toBeVisible();
 
     // Editar una boleta no toca la otra ni sus reclamos.
     await page.getByRole("link", { name: "Ver boleta Bebidas" }).click();
@@ -1416,13 +1416,13 @@ test("each receipt shows who paid it and the table settles between several payer
       await expect(ten).toBeEnabled();
     }
     // Pablo consumió 13.000 y pagó 6.000; con propina de 10% le debe 7.700 a Cata.
-    await expect(page.getByRole("group", { name: "Transferencias" })).toContainText("Pablo te transfiere$7.700");
-    await expect(guest.getByRole("group", { name: "Transferencias" })).toContainText("Le transfieres a Cata$7.700");
+    await expect(page.getByRole("group", { name: "Transferencias" })).toContainText("Pablo te debe $7.700");
+    await expect(guest.getByRole("group", { name: "Transferencias" })).toContainText("Le debes $7.700 a Cata");
 
     await closeTable(page);
     await openTab(page, "Boletas");
     await expect(guest.getByRole("heading", { name: "Salida cerrada" })).toBeVisible();
-    await expect(guest.getByRole("group", { name: "Transferencias" })).toContainText("Le transfieres a Cata$7.700");
+    await expect(guest.getByRole("group", { name: "Transferencias" })).toContainText("Le debes $7.700 a Cata");
     await expect(page.getByRole("region", { name: "Bebidas" })).toContainText("Pagó Pablo");
     await expect(page.getByRole("combobox")).toHaveCount(0);
   } finally {
@@ -1496,7 +1496,7 @@ test("each receipt keeps its own tip, inferred or edited, and closing shows the 
     await expect(page.getByRole("list").filter({ hasText: "(Tú)" }).getByRole("listitem")).toHaveText(["CCata (Tú)", "PPablo"]);
     const owes = page.getByRole("region", { name: "Cada uno debe" });
     await expect(owes.locator(".debe-row").first()).toContainText("Tú");
-    await expect(page.getByRole("group", { name: "Transferencias" }).getByText("Te transfieren a ti", { exact: true })).toBeVisible();
+    await expect(page.getByRole("group", { name: "Transferencias" }).getByText("Pablo te debe $8.500", { exact: true })).toBeVisible();
     // Cerrar va al final, después de los integrantes y las transferencias.
     await expect(page.locator("main > section").last()).toContainText("Cerrar salida");
     await page.screenshot({ path: testInfo.outputPath("summary-open.png"), fullPage: true });
@@ -1507,7 +1507,7 @@ test("each receipt keeps its own tip, inferred or edited, and closing shows the 
     await expect(breakdown).toContainText("Total a pagar$17.000");
     await page.screenshot({ path: testInfo.outputPath("tip-close.png") });
     await page.getByRole("dialog").getByRole("button", { name: /^Sí, / }).click();
-    const paid = page.getByRole("region", { name: "Cada uno pagó" }).filter({ visible: true });
+    const paid = page.getByRole("region", { name: "Cada uno paga" }).filter({ visible: true });
     await expect(paid.getByText("Incluye $500 de propina").first()).toBeVisible();
     // La parte propia va abierta; la de los demás se abre al tocarla.
     await expect(yourPart(page).getByText("Consumo $8.000 + propina $500")).toBeVisible();

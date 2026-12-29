@@ -1,4 +1,5 @@
-import { closingAmounts, computeSplit, receiptTip, type Member, type Receipt, type Split, type TableData } from "@/features/cuenta";
+import { closingAmounts, computeSplit, receiptTip, settleUp, type Member, type Receipt, type Split, type TableData } from "@/features/cuenta";
+import { payoutExpired } from "@/features/pagos";
 import { applyRoundSurcharge, computeRoundSurcharge, latestCompletedRound, type GameRound, type GameScore } from "@/features/minijuegos";
 import { money } from "@/shared/format";
 
@@ -45,6 +46,10 @@ export function tableView(data: TableData, uid: string, results: RoundResults, r
   /** Monto final de cada persona: el guardado si la cuenta está cerrada; si no, el que se guardará al cerrarla. */
   const amounts = closed ? Object.fromEntries(members.map((m) => [m.user_id, m.amount_due ?? 0])) : amountsToPay(split, members, results);
   const finalOf = (u: string) => amounts[u] ?? 0;
+  const transfers = closed || done ? settleUp(amounts, ready, bill.host_id) : [];
+  const payoutsExpired = payoutExpired(bill.closed_at);
+  /** Si `uid` tiene que dejar sus datos: hasta saber los montos, cualquiera que pagó; después, solo quien recibe. */
+  const receivesMoney = !payoutsExpired && members.length > 1 && (closed || done ? transfers.some((t) => t.to === uid) : payers.has(uid));
   /** Recargo (positivo) o descuento (negativo) de una persona por los juegos. */
   const gameOf = (u: string) => {
     const game = finalOf(u) - (split.owed[u] ?? 0) - (split.tips[u] ?? 0);
@@ -67,6 +72,7 @@ export function tableView(data: TableData, uid: string, results: RoundResults, r
   return {
     billId: bill.id, uid, bill, members, receipts, items, claims, split, me, cur, nameOf, pct, missingItems, done, ready, unfinished,
     hasItems, receiptName, payerOf, payers, detail, closed, isHost, canEditSplit, tipTotal, amounts, finalOf, gameLabel, breakdownOf,
+    transfers, payoutsExpired, receivesMoney,
   };
 }
 

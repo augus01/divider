@@ -77,7 +77,7 @@ export function ReceiptDetail({ mesa, receipt: r }: CardProps) {
         <TipLine mesa={mesa} receipt={r} />
         {r.photo_path && <ReceiptPhoto billId={billId} receiptId={r.id} name={receiptName(r)} />}
         <section className="num" aria-label="Tu parte">
-          <p><span>{closed ? "Pagaste en total" : "Tu parte de la salida"}</span> <strong>{money(finalOf(uid), cur)}</strong></p>
+          <p><span>Tu parte de la salida</span> <strong>{money(finalOf(uid), cur)}</strong></p>
           {breakdown && <p className="muted">{breakdown}</p>}
         </section>
       </div>

@@ -1,8 +1,10 @@
 import { useEffect, useRef } from "react";
+import { PayoutCard, type PagosModel } from "@/features/pagos";
 import { money } from "@/shared/format";
 import { closingStatus } from "../domain/tableView";
 import type { MesaModel } from "../hooks/useMesa";
-import { PersonRow, Settlement } from "./EveryoneOwes";
+import { PersonRow } from "./EveryoneOwes";
+import { Settlement } from "./Settlement";
 
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
@@ -47,8 +49,8 @@ function Participants({ mesa, people }: { mesa: MesaModel; people: MesaModel["me
 
 function Members({ mesa, people }: { mesa: MesaModel; people: MesaModel["members"] }) {
   return (
-    <section className="resumen-card" aria-label={mesa.closed ? "Cada uno pagó" : "Cada uno debe"}>
-      <h2 className="eyebrow">Integrantes ({people.length}) · {mesa.closed ? "cada uno pagó" : "cada uno debe"}</h2>
+    <section className="resumen-card" aria-label={mesa.closed ? "Cada uno paga" : "Cada uno debe"}>
+      <h2 className="eyebrow">Integrantes ({people.length}) · {mesa.closed ? "cada uno paga" : "cada uno debe"}</h2>
       <div style={{ marginTop: 8 }}>
         {people.map((m) => <PersonRow key={m.user_id} mesa={mesa} member={m} featured />)}
       </div>
@@ -81,8 +83,8 @@ function CloseCard({ mesa }: { mesa: MesaModel }) {
 }
 
 /** El total de la salida, quiénes participan, lo que paga cada uno y, al final, el cierre de la cuenta. */
-export function Resumen({ mesa }: { mesa: MesaModel }) {
-  const { closed, members, uid, payers } = mesa;
+export function Resumen({ mesa, pagos }: { mesa: MesaModel; pagos: PagosModel }) {
+  const { closed, members, uid, payers, receivesMoney } = mesa;
   const people = [...members].sort((a, b) => Number(b.user_id === uid) - Number(a.user_id === uid));
   // Al cerrar, la pantalla vuelve arriba para que se vea «Salida cerrada».
   const wasClosed = useRef(closed);
@@ -102,8 +104,9 @@ export function Resumen({ mesa }: { mesa: MesaModel }) {
       <Participants mesa={mesa} people={people} />
       <Members mesa={mesa} people={people} />
       {members.length > 1 && payers.size > 0 && (
-        <section className="resumen-card"><Settlement mesa={mesa} /></section>
+        <section className="resumen-card"><Settlement mesa={mesa} pagos={pagos} actions /></section>
       )}
+      {receivesMoney && <PayoutCard pagos={pagos} uid={uid} />}
       {!closed && <CloseCard mesa={mesa} />}
     </>
   );

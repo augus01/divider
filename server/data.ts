@@ -3,10 +3,12 @@ import { consumeRateLimit, userData, type Backend } from "./auth/backend.ts";
 import { getUserToken, invalidateUserToken, rateSubject } from "./auth/session.ts";
 import { HttpError, readBody } from "./http.ts";
 
-const tables = new Set(["bills", "bill_members", "items", "claims", "receipts", "game_rounds", "game_scores", "lobby_presence"]);
+const tables = new Set(["bills", "bill_members", "items", "claims", "receipts", "game_rounds", "game_scores", "lobby_presence",
+  "payout_details", "transfer_payments"]);
 const procedures = new Set([
   "create_bill", "join_bill", "view_closed_bill", "close_bill", "split_item", "replace_receipt", "delete_receipt",
   "set_receipt_payer", "set_receipt_tip", "create_game_round", "submit_game_score", "heartbeat_lobby",
+  "save_payout_details", "set_transfer_paid",
 ]);
 
 export function isDataRoute(method: string, path: string) {
