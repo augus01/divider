@@ -17,6 +17,6 @@ src/
   shared/           utilidades sin dominio
 ```
 
-- Dominios: `cuenta`, `boletas`, `mesa`, `minijuegos`, `salidas` e `inicio`. Las carpetas técnicas van en inglés y las de dominio, en español.
+- Dominios: `cuenta`, `boletas`, `mesa`, `pagos`, `minijuegos`, `salidas` e `inicio`. Las carpetas técnicas van en inglés y las de dominio, en español.
 - Las pantallas no se exportan en `index.ts`: `app/` las carga por separado para no agrandar el paquete inicial.
 - `npm run deps:check` verifica las direcciones y `test/capas.test.ts` comprueba que cada regla rechaza su caso.

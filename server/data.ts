@@ -4,11 +4,13 @@ import { getUserToken, invalidateUserToken, rateSubject } from "./auth/session.t
 import { HttpError, readBody } from "./http.ts";
 import { maybeRunHourlyPurge, photoKeys, removePhotos } from "./maintenance.ts";
 
-const tables = new Set(["bills", "bill_members", "items", "claims", "receipts", "game_rounds", "game_scores", "lobby_presence"]);
+const tables = new Set(["bills", "bill_members", "items", "claims", "receipts", "game_rounds", "game_scores", "lobby_presence",
+  "payout_details", "transfer_payments"]);
 const procedures = new Set([
   "create_bill", "join_bill", "close_bill", "split_item", "replace_receipt", "delete_receipt",
   "set_receipt_payer", "set_receipt_tip", "create_game_round", "submit_game_score", "heartbeat_lobby",
   "delete_bill", "anonymize_my_data",
+  "save_payout_details", "set_transfer_paid",
 ]);
 
 export function isDataRoute(method: string, path: string) {

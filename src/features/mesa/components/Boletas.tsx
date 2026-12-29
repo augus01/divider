@@ -1,3 +1,4 @@
+import { PayoutCard, type PagosModel } from "@/features/pagos";
 import { money } from "@/shared/format";
 import { go } from "@/shared/navigation";
 import type { MesaModel } from "../hooks/useMesa";
@@ -5,8 +6,8 @@ import { ReceiptDetail, ReceiptRow, UnfinishedReceipt } from "./ReceiptCards";
 import { ReceiptPhoto } from "./ReceiptPhoto";
 
 /** Las boletas de la mesa y, dentro de cada una, sus ítems. */
-export function Boletas({ mesa }: { mesa: MesaModel }) {
-  const { bill, billId, uid, cur, ready, unfinished, hasItems, detail, closed, isHost, finalOf, breakdownOf } = mesa;
+export function Boletas({ mesa, pagos }: { mesa: MesaModel; pagos: PagosModel }) {
+  const { bill, billId, uid, cur, ready, unfinished, hasItems, detail, closed, isHost, finalOf, breakdownOf, receivesMoney } = mesa;
   if (detail) return <ReceiptDetail mesa={mesa} receipt={detail} />;
   const breakdown = breakdownOf(uid);
   return (
@@ -15,7 +16,7 @@ export function Boletas({ mesa }: { mesa: MesaModel }) {
         <div>
           <h2>{ready.length ? `Boletas (${ready.length})` : "Boletas"}</h2>
           <section className="ink-2 num" aria-label="Tu parte">
-            <p>{closed ? "Pagaste" : "Tu parte"} <strong>{money(finalOf(uid), cur)}</strong></p>
+            <p>Tu parte <strong>{money(finalOf(uid), cur)}</strong></p>
             {breakdown && <p style={{ fontSize: 13 }}>{breakdown}</p>}
           </section>
         </div>
@@ -26,6 +27,7 @@ export function Boletas({ mesa }: { mesa: MesaModel }) {
         )}
       </div>
       <ReceiptPhoto billId={billId} path={bill.receipt_path} closed={closed} isHost={isHost} />
+      {receivesMoney && <PayoutCard pagos={pagos} uid={uid} onlyMissing />}
       {!closed && ready.length > 0 && <p className="muted" style={{ fontSize: 13, marginBottom: 12 }}>Abre {ready.length > 1 ? "una" : "la"} boleta para {hasItems ? "elegir tus gastos" : "ver el detalle"}.</p>}
       {ready.length
         ? ready.map((r) => <ReceiptRow key={r.id} mesa={mesa} receipt={r} />)

@@ -1,0 +1,62 @@
+import { incoming, isPaid, TransferActions, transferSentence, type PagosModel } from "@/features/pagos";
+import { money } from "@/shared/format";
+import { joinNames } from "../domain/tableView";
+import type { MesaModel } from "../hooks/useMesa";
+
+type Props = { mesa: MesaModel; pagos: PagosModel; actions?: boolean };
+
+/** A quien recibe plata le dice, en vivo, quiénes todavía no marcan su pago. */
+function Incoming({ mesa: { transfers, uid, nameOf }, pagos }: Props) {
+  const { total, pending } = incoming(transfers, pagos.payments, uid);
+  if (!total) return null;
+  return (
+    <p role="status" className={`incoming${pending.length ? "" : " done"}`}>
+      {pending.length ? `${pending.length === 1 ? "Falta" : "Faltan"} por pagarte: ${joinNames(pending.map(nameOf))}` : total === 1 ? "Ya te pagaron" : "Ya te pagaron todos"}
+    </p>
+  );
+}
+
+function Hint({ mesa: { closed, done, payers, uid, nameOf } }: Pick<Props, "mesa">) {
+  const [onlyPayer] = payers;
+  if (closed || done) return "Nadie le debe a nadie.";
+  if (payers.size > 1) return "Verás las transferencias cuando todo esté asignado.";
+  return onlyPayer === uid ? "Te transfieren a ti" : `Le transfieren a ${nameOf(onlyPayer)}`;
+}
+
+/** Quién le debe a quién. Con `actions` y la cuenta cerrada, cada línea permite copiar los datos y marcar el pago. */
+export function Settlement({ mesa, pagos, actions = false }: Props) {
+  const { members, payers, transfers, closed, payoutsExpired, uid, cur, nameOf, tipTotal } = mesa;
+  if (!payers.size || members.length < 2) return null;
+  const settling = closed && pagos.loaded;
+  return (
+    <div role="group" aria-label="Transferencias" className="settlement">
+      <p className="eyebrow">Transferencias{transfers.length > 0 && tipTotal > 0 ? " · con propina" : ""}</p>
+      {settling && <Incoming mesa={mesa} pagos={pagos} />}
+      {transfers.map((t) => {
+        const paid = settling && isPaid(pagos.payments, t);
+        const amount = money(t.amount, cur);
+        const [before, after] = transferSentence(t, uid, nameOf, paid);
+        return (
+          <div key={`${t.from}-${t.to}`} role="group" aria-label={`${before} ${amount} ${after}`.trim()} className="transfer">
+            <div className="transfer-line">
+              <p>{before} <strong className="num">{amount}</strong> {after}</p>
+              {settling && <span className={`pill ${paid ? "pill-menta" : "pill-brasa"}`}>{paid ? "Pagado" : "Pendiente"}</span>}
+            </div>
+            {actions && settling && <TransferActions pagos={pagos} transfer={t} amount={amount} uid={uid} expired={payoutsExpired} nameOf={nameOf} />}
+          </div>
+        );
+      })}
+      {!transfers.length && <p className="muted transfer-note"><Hint mesa={mesa} /></p>}
+      {actions && transfers.length > 0 && !closed && (
+        <p className="muted transfer-note">Cuando se cierre la cuenta podrás copiar los datos y marcar tu pago.</p>
+      )}
+      {actions && settling && payoutsExpired && <p className="muted transfer-note">Los datos de transferencia se borraron un día después del cierre.</p>}
+      {actions && pagos.actionError && <div className="error" role="alert">{pagos.actionError}</div>}
+      {actions && !pagos.loaded && pagos.loadError && (
+        <div className="error" role="alert">
+          {pagos.loadError} <button type="button" className="btn btn-ghost btn-sm" onClick={() => void pagos.reload()}>Reintentar</button>
+        </div>
+      )}
+    </div>
+  );
+}

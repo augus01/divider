@@ -4,6 +4,7 @@ import { LogoLoader } from "@/components/LogoLoader";
 import { Qr, ShareLink, joinUrl } from "@/components/Qr";
 import { TableShell, useTable } from "@/features/cuenta";
 import { prefetchRounds, useFollowHost, useRound } from "@/features/minijuegos";
+import { usePagos } from "@/features/pagos";
 import { go } from "@/shared/navigation";
 import { Boletas } from "../components/Boletas";
 import { ConfirmSheet } from "../components/ConfirmSheet";
@@ -28,6 +29,7 @@ function MesaView({ summary, ...input }: Omit<Parameters<typeof useMesa>[0], "ro
   const billId = data.bill.id;
   const me = data.members.find((m) => m.user_id === uid);
   const round = useRound(billId, uid, me?.name ?? "");
+  const pagos = usePagos(billId, uid);
   const mesa = useMesa({ ...input, round });
   const { closed, isHost, actionError, confirming } = mesa;
   // Los invitados entran solos al juego cuando el anfitrión lo inicia.
@@ -40,18 +42,18 @@ function MesaView({ summary, ...input }: Omit<Parameters<typeof useMesa>[0], "ro
   return (
     <TableShell data={data} uid={uid} tab={summary ? "resumen" : "boletas"}>
       <main className={`app${summary ? "" : " mesa-page"}`}>
-        {summary ? <><Resumen mesa={mesa} />{alert}</> : (
+        {summary ? <><Resumen mesa={mesa} pagos={pagos} />{alert}</> : (
           <>
             <MesaTitle mesa={mesa} />
             <div className="mesa-grid">
               {!mesa.closed && <InviteCard mesa={mesa} />}
               <div className="mesa-main stack" style={{ gap: 16 }}>
-                <Boletas mesa={mesa} />
+                <Boletas mesa={mesa} pagos={pagos} />
                 {alert}
               </div>
               <aside className="mesa-side">
                 <PendingAmount mesa={mesa} />
-                <EveryoneOwes mesa={mesa} />
+                <EveryoneOwes mesa={mesa} pagos={pagos} />
               </aside>
             </div>
           </>
