@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import { BILL_DAYS, PAYOUT_DAYS, PAYOUT_FORM_NOTICE, RECEIPT_PHOTO_DAYS } from "./retention.ts";
 
 it("mantiene los plazos de retención de la app y de SQL alineados", () => {
-  const [migration] = Object.values(import.meta.glob<string>("../../migrations/20261229100000_privacy_and_retention.sql", {
+  const [migration] = Object.values(import.meta.glob<string>("../../migrations/20261230010000_privacy_and_retention.sql", {
     query: "?raw", import: "default", eager: true,
   }));
   const [, retention] = migration.match(/create function private\.retention\(kind text\)[\s\S]*?\$\$([\s\S]*?)\$\$;/) ?? [];
