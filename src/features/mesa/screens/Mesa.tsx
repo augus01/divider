@@ -27,7 +27,7 @@ function MesaView({ summary, ...input }: Omit<Parameters<typeof useMesa>[0], "ro
   const { data, uid } = input;
   const billId = data.bill.id;
   const me = data.members.find((m) => m.user_id === uid);
-  const round = useRound(billId, uid, me?.name ?? "");
+  const round = useRound(billId, uid, me?.name ?? "", Boolean(me));
   const pagos = usePagos(billId, uid);
   const mesa = useMesa({ ...input, round });
   const { closed, isHost, actionError, confirming } = mesa;

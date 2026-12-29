@@ -24,6 +24,7 @@ export function Ranking({ billId, uid, resultsOnly = false }: { billId: string; 
         uid={uid}
         resultsOnly={resultsOnly}
         name={me?.name ?? ""}
+        isMember={Boolean(me)}
         joinedAt={me?.joined_at}
         members={data.members}
         parts={split.owed}
@@ -34,11 +35,11 @@ export function Ranking({ billId, uid, resultsOnly = false }: { billId: string; 
   );
 }
 
-function View({ billId, uid, resultsOnly, name, joinedAt, members, parts, closedAt, currency }: {
-  billId: string; uid: string; resultsOnly: boolean; name: string; joinedAt?: string;
+function View({ billId, uid, resultsOnly, name, isMember, joinedAt, members, parts, closedAt, currency }: {
+  billId: string; uid: string; resultsOnly: boolean; name: string; isMember: boolean; joinedAt?: string;
   members: Member[]; parts: Record<string, number>; closedAt?: string | null; currency: string;
 }) {
-  const r = useRound(billId, uid, name);
+  const r = useRound(billId, uid, name, isMember);
   const [tab, setTab] = useState<Tab>("round");
   const [selectedRoundId, setSelectedRoundId] = useState<string | null>(null);
 

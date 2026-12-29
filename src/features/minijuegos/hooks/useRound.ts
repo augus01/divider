@@ -32,8 +32,9 @@ export async function prefetchRounds(billId: string) {
 /**
  * Estado persistente de rondas y puntajes por mesa (Postgres + consultas periódicas),
  * más presencia ligera para la sala de espera antes de iniciar.
+ * Con `inLobby` en falso solo lee: quien mira una salida cerrada sin ser integrante no entra a la sala.
  */
-export function useRound(billId: string, uid: string, name: string) {
+export function useRound(billId: string, uid: string, name: string, inLobby = true) {
   const [rounds, setRounds] = useState<GameRound[]>(() => cache.get(billId)?.rounds ?? []);
   const [scores, setScores] = useState<GameScore[]>(() => cache.get(billId)?.scores ?? []);
   const [loading, setLoading] = useState(() => !cache.has(billId));
@@ -71,13 +72,14 @@ export function useRound(billId: string, uid: string, name: string) {
   }, [load]);
 
   useEffect(() => {
+    if (!inLobby) return;
     const lobby = joinLobby<DraftConfig>(billId, {
       me: () => ({ uid, name, readyFor: stateRef.current.readyFor, draft: stateRef.current.myDraft }),
       onSync: setLobbyPlayers,
     });
     lobbyRef.current = lobby;
     return () => { lobbyRef.current = null; lobby.stop(); };
-  }, [billId, uid, name]);
+  }, [billId, uid, name, inLobby]);
 
   const trackLobby = useCallback((nextReadyFor: string | null, nextDraft: DraftConfig) => {
     stateRef.current = { readyFor: nextReadyFor, myDraft: nextDraft };
