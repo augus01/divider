@@ -5,7 +5,7 @@ import { HttpError, readBody } from "./http.ts";
 
 const tables = new Set(["bills", "bill_members", "items", "claims", "receipts", "game_rounds", "game_scores", "lobby_presence"]);
 const procedures = new Set([
-  "create_bill", "join_bill", "close_bill", "split_item", "replace_receipt", "delete_receipt",
+  "create_bill", "join_bill", "view_closed_bill", "close_bill", "split_item", "replace_receipt", "delete_receipt",
   "set_receipt_payer", "set_receipt_tip", "create_game_round", "submit_game_score", "heartbeat_lobby",
 ]);
 

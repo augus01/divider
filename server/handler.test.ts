@@ -177,6 +177,17 @@ describe("API de datos y boletas", () => {
     }));
   });
 
+  it("abrir una salida cerrada por código pasa por el mismo límite de intentos", async () => {
+    mocks.data.mockResolvedValue(payload(bill));
+    mocks.limit.mockClear();
+    const res = await fetch(`${origin}/api/data/rpc/view_closed_bill`, {
+      method: "POST", headers: { origin, cookie: session, "content-type": "application/json" },
+      body: JSON.stringify({ bill_code: "CDDE28" }),
+    });
+    expect(res.status).toBe(200);
+    expect(mocks.limit).toHaveBeenCalledWith(expect.anything(), "join", expect.stringMatching(/^[0-9a-f]{64}$/));
+  });
+
   it("no permite que un miembro llame a S3 ni a Bedrock por una boleta ajena", async () => {
     mocks.data.mockResolvedValue(payload([{ host_id: "someone-else", status: "open" }]));
     const res = await fetch(`${origin}${receipt}`, {
