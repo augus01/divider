@@ -8,6 +8,7 @@ import { HttpError } from "../http.ts";
 import { SYSTEM, TOOL } from "./prompt.ts";
 
 export const imageLimit = Math.floor(3.5 * 1024 * 1024);
+const DEFAULT_BEDROCK_MODEL_ID = "us.anthropic.claude-haiku-5-5";
 export type Format = "jpeg" | "png" | "webp";
 export type ReceiptServices = {
   put: (key: string, bytes: Uint8Array, format: Format) => Promise<void>;
@@ -39,7 +40,7 @@ export function receiptServices(config: Backend): ReceiptServices {
   const bucket = process.env.BUCKET_NAME;
   const bucketRegion = process.env.BUCKET_REGION;
   const bedrockRegion = process.env.BEDROCK_REGION;
-  const model = process.env.BEDROCK_MODEL_ID || process.env.AI_MODEL_ID;
+  const model = process.env.BEDROCK_MODEL_ID || process.env.AI_MODEL_ID || DEFAULT_BEDROCK_MODEL_ID;
   if (!bucket || !bucketRegion) throw new HttpError(503, "Falta conectar el almacenamiento de boletas.");
   const s3 = new S3Client({ region: bucketRegion });
   return {
@@ -58,7 +59,7 @@ export function receiptServices(config: Backend): ReceiptServices {
       return Body.transformToByteArray();
     },
     async transcribe(bytes, format) {
-      if (!bedrockRegion || !model) throw new HttpError(503, "Falta conectar el modelo de lectura de boletas.");
+      if (!bedrockRegion) throw new HttpError(503, "Falta conectar el modelo de lectura de boletas.");
       const bedrock = new BedrockRuntimeClient({ region: bedrockRegion });
       const result = await bedrock.send(new ConverseCommand({
         modelId: model,
@@ -67,7 +68,7 @@ export function receiptServices(config: Backend): ReceiptServices {
           { image: { format, source: { bytes } } },
           { text: "Transcribe esta boleta." },
         ] }],
-        inferenceConfig: { maxTokens: 4096, temperature: 0 },
+        inferenceConfig: { maxTokens: 4096 },
         toolConfig: { tools: [TOOL], toolChoice: { tool: { name: "record_receipt" } } },
       }), { abortSignal: AbortSignal.timeout(25000) });
       const draft = result.output?.message?.content?.find((block) => block.toolUse?.name === "record_receipt")?.toolUse?.input;
