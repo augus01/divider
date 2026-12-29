@@ -60,7 +60,7 @@ it("uses the injected BEDROCK_MODEL_ID ahead of the configured fallback", async 
   expect(command.input).toMatchObject({
     modelId: profileId,
     inferenceConfig: { maxTokens: 4096 },
-    toolConfig: { toolChoice: { tool: { name: "record_receipt" } } },
+    toolConfig: { tools: [{ toolSpec: { name: "record_receipt" } }], toolChoice: { any: {} } },
   });
   expect(command.input.inferenceConfig).not.toHaveProperty("temperature");
 });
