@@ -6,7 +6,7 @@ Construido en el Supabase Builder Day Santiago (90 min, desde cero).
 
 ## Cómo funciona
 1. El anfitrión fotografía la boleta. El navegador comprime la foto y la API la guarda en un bucket S3 privado.
-2. La API pide a Claude Haiku 4.5 en Amazon Bedrock que la transcriba con Converse. El modelo **solo transcribe**.
+2. La API pide a Amazon Nova Pro en Bedrock que la transcriba con Converse. El modelo **solo transcribe**.
 3. El código normaliza los montos y valida que ítems − descuentos = total. Si no cuadra, se ajusta a mano.
 4. Los datos viven en Postgres con RLS: solo los miembros de la cuenta pueden leerla.
 5. Una mesa puede tener varias boletas, cada una por ítem o en partes iguales. Todas suman a un solo monto por persona. El anfitrión marca quién pagó cada una y la mesa calcula quién le transfiere a quién.
@@ -46,4 +46,4 @@ Ejecuta el lint de base y Playwright con el stack local activo. Playwright sirve
 
 ## Despliegue
 
-Usa la app de Amplify Gen 3 existente, **divider**. La [guía de consola](docs/architecture/AMPLIFY.md#configuración-en-la-cuenta-para-desplegar) explica cómo revisar el bucket privado `divider-receipts` y el acceso de Bedrock a Haiku 4.5. Prueba una boleta real y el flujo con dos invitados en `preview` antes de promover a producción. Las migraciones no transfieren mesas, identidades ni fotos históricas de Supabase.
+Usa la app de Amplify Gen 3 existente, **divider**. La [guía de consola](docs/architecture/AMPLIFY.md#configuración-en-la-cuenta-para-desplegar) explica cómo revisar el bucket privado `divider-receipts` y el acceso de Bedrock a Amazon Nova Pro. Prueba una boleta real y el flujo con dos invitados en `preview` antes de promover a producción. Las migraciones no transfieren mesas, identidades ni fotos históricas de Supabase.
