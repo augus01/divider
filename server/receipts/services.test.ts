@@ -27,6 +27,7 @@ const photo = new Uint8Array([1, 2, 3]);
 const draft = { items: [{ name: "Café", line_total: "2000" }] };
 const profileId = "global.anthropic.claude-haiku-4-5-20251001-v1:0";
 const novaId = "us.amazon.nova-pro-v1:0";
+const novaArn = "arn:aws:bedrock:us-east-2:000000000000:inference-profile/" + novaId;
 const transcript = { output: { message: { content: [{ toolUse: { name: "record_receipt", input: draft } }] } } };
 
 beforeEach(() => {
@@ -36,6 +37,7 @@ beforeEach(() => {
   vi.stubEnv("BEDROCK_REGION", "us-east-1");
   vi.stubEnv("BEDROCK_MODEL_ID", undefined);
   vi.stubEnv("AI_MODEL_ID", undefined);
+  vi.stubEnv("RESOURCE_ARN", undefined);
   mocks.bedrock.send.mockResolvedValue(transcript);
 });
 afterEach(() => vi.unstubAllEnvs());
@@ -76,16 +78,49 @@ it.each([["", novaId], ["configured-model", "configured-model"]])(
   },
 );
 
-it.each(["amazon.nova-pro-v1:0", novaId, "arn:aws:bedrock:us-east-1:000000000000:inference-profile/" + novaId])(
+it.each([["amazon.nova-pro-v1:0", novaId], [novaId, novaId], [novaArn, novaArn]])(
   "requests the named receipt tool for Nova Pro (%s)",
-  async (modelId) => {
-    vi.stubEnv("BEDROCK_MODEL_ID", modelId);
+  async (configured, modelId) => {
+    vi.stubEnv("BEDROCK_MODEL_ID", configured);
     await expect(receiptServices(config).transcribe(photo, "png")).resolves.toEqual(draft);
     const { input } = mocks.bedrock.send.mock.calls[0][0];
     expect(input).toMatchObject({ modelId, toolConfig: { toolChoice: { tool: { name: "record_receipt" } } } });
     expect(Object.keys(input.toolConfig.tools[0].toolSpec.inputSchema.json)).toEqual(["type", "properties", "required"]);
   },
 );
+
+it.each([undefined, "amazon.nova-pro-v1:0"])("uses the custom inference profile and its region with pin %s", async (pin) => {
+  vi.stubEnv("BEDROCK_MODEL_ID", pin);
+  vi.stubEnv("BEDROCK_REGION", undefined);
+  vi.stubEnv("RESOURCE_ARN", novaArn);
+  vi.stubEnv("AI_MODEL_ID", "configured-model");
+  await expect(receiptServices(config).transcribe(photo, "png")).resolves.toEqual(draft);
+  expect(mocks.bedrock.create).toHaveBeenCalledWith({ region: "us-east-2" });
+  expect(mocks.bedrock.send.mock.calls[0][0].input.modelId).toBe(novaArn);
+});
+
+it("keeps the explicit model and region ahead of the custom integration", async () => {
+  vi.stubEnv("BEDROCK_MODEL_ID", profileId);
+  vi.stubEnv("RESOURCE_ARN", novaArn);
+  await receiptServices(config).transcribe(photo, "png");
+  expect(mocks.bedrock.create).toHaveBeenCalledWith({ region: "us-east-1" });
+  expect(mocks.bedrock.send.mock.calls[0][0].input.modelId).toBe(profileId);
+});
+
+it.each(["amazon.nova-pro-v1:0", "amazon.nova-lite-v1:0"])("normalizes the bare catalog model %s in a US region", async (modelId) => {
+  vi.stubEnv("BEDROCK_MODEL_ID", modelId);
+  vi.stubEnv("BEDROCK_REGION", "us-east-2");
+  await receiptServices(config).transcribe(photo, "png");
+  expect(mocks.bedrock.create).toHaveBeenCalledWith({ region: "us-east-2" });
+  expect(mocks.bedrock.send.mock.calls[0][0].input.modelId).toBe("us." + modelId);
+});
+
+it("does not rewrite a bare model to a US profile in a non-US region", async () => {
+  vi.stubEnv("BEDROCK_MODEL_ID", "amazon.nova-pro-v1:0");
+  vi.stubEnv("BEDROCK_REGION", "eu-west-1");
+  await receiptServices(config).transcribe(photo, "png");
+  expect(mocks.bedrock.send.mock.calls[0][0].input.modelId).toBe("amazon.nova-pro-v1:0");
+});
 
 it("preserves Bedrock failure context for server logging", async () => {
   const cause = new Error("Invalid tool schema");
@@ -97,6 +132,7 @@ it("preserves Bedrock failure context for server logging", async () => {
 
 it("fails without storage or Bedrock connection settings instead of using an arbitrary Region", async () => {
   vi.stubEnv("BEDROCK_REGION", "");
+  vi.stubEnv("RESOURCE_ARN", "arn:aws:sqs:us-east-2:000000000000:unrelated");
   await expect(receiptServices(config).transcribe(photo, "jpeg")).rejects.toMatchObject({ status: 503 });
   expect(mocks.bedrock.create).not.toHaveBeenCalled();
   vi.stubEnv("BUCKET_NAME", "");
