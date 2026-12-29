@@ -87,9 +87,11 @@ test("the payer leaves bank details once, friends copy them and the payer sees w
     await mine.getByRole("button", { name: "Copiar" }).click();
     await expect(mine.getByRole("status")).toHaveText("Datos copiados");
     expect(await ana.evaluate(() => navigator.clipboard.readText())).toBe(
-      "Pedro Soto\n12.345.678-5\nBanco de Chile\nCuenta corriente\n001234567\npedro@correo.cl\n$12.400",
+      "Pedro Soto\n12.345.678-5\nBanco de Chile\nCuenta corriente\n001234567\npedro@correo.cl",
     );
-    await expect(line(ana, "Cata le debe $12.400 a Pedro").getByRole("button", { name: "Ya pagué" })).toHaveCount(0);
+    // Quien solo debe ve su transferencia, no la de otra persona.
+    await expect(transfers(ana).getByRole("group")).toHaveCount(1);
+    await expect(transfers(ana)).not.toContainText("Cata");
 
     await transfers(ana).screenshot({ path: testInfo.outputPath("debtor-lines.png") });
 
@@ -98,7 +100,7 @@ test("the payer leaves bank details once, friends copy them and the payer sees w
       Object.defineProperty(navigator, "share", { configurable: true, value: (d: ShareData) => { document.title = d.text ?? ""; return Promise.resolve(); } });
     });
     await mine.getByRole("button", { name: "Compartir" }).click();
-    await expect(ana).toHaveTitle(/^Pedro Soto .*\$12\.400$/);
+    await expect(ana).toHaveTitle(/^Pedro Soto .*pedro@correo\.cl$/);
 
     const paying = ana.waitForRequest("**/api/data/rpc/set_transfer_paid");
     await mine.getByRole("button", { name: "Ya pagué" }).click();

@@ -5,6 +5,10 @@ export type Payment = { from_user: string; to_user: string };
 export const isPaid = (payments: Payment[], { from, to }: Pick<Transfer, "from" | "to">) =>
   payments.some((p) => p.from_user === from && p.to_user === to);
 
+/** Las transferencias que ve `uid`: las que debe y las que le deben, no las de otras personas entre sí. */
+export const ownTransfers = <T extends Pick<Transfer, "from" | "to">>(transfers: T[], uid: string) =>
+  transfers.filter((t) => t.from === uid || t.to === uid);
+
 /** Quiénes le transfieren a `uid` y quiénes de ellos todavía no marcan su pago. */
 export function incoming(transfers: Transfer[], payments: Payment[], uid: string) {
   const mine = transfers.filter((t) => t.to === uid);

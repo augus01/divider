@@ -99,6 +99,15 @@ export function ItemList({ mesa, receiptId }: { mesa: MesaModel; receiptId: stri
           </div>
         );
       })}
+      {items.filter((i) => i.kind === "discount" && i.receipt_id === receiptId).map((it) => (
+        <div key={it.id} className="list-row" style={{ color: "var(--menta-ink)" }}>
+          <div>
+            <p className="name">{it.name}</p>
+            <p className="sub">Se reparte según lo que consumió cada persona.</p>
+          </div>
+          <span className="num" style={{ fontSize: 15, fontWeight: 500 }}>−{money(Math.abs(it.line_total), cur)}</span>
+        </div>
+      ))}
     </div>
   );
 }
