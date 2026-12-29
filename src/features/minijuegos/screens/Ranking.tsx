@@ -14,7 +14,8 @@ export function Ranking({ billId, uid, resultsOnly = false }: { billId: string; 
   const { data, error, reload } = useTable(billId);
   const me = data?.members.find((m) => m.user_id === uid);
   if (!data && error) return <LoadError what="la salida" onRetry={() => void reload()} />;
-  if (!data || !me) return <LogoLoader label="Cargando…" />;
+  // Quien solo mira una salida cerrada no es integrante y ve los resultados igual.
+  if (!data || (!me && data.bill.status !== "closed")) return <LogoLoader label="Cargando…" />;
   const split = computeSplit(data.items, data.claims, data.members, data.receipts);
   return (
     <TableShell data={data} uid={uid} tab="juegos">
@@ -22,8 +23,8 @@ export function Ranking({ billId, uid, resultsOnly = false }: { billId: string; 
         billId={billId}
         uid={uid}
         resultsOnly={resultsOnly}
-        name={me.name}
-        joinedAt={me.joined_at}
+        name={me?.name ?? ""}
+        joinedAt={me?.joined_at}
         members={data.members}
         parts={split.owed}
         closedAt={data.bill.closed_at}
