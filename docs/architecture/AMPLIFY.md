@@ -38,6 +38,7 @@ No hay que crear otra app Amplify. En **divider**, la integración `divider-rece
 
 1. **S3:** selecciona el bucket privado y cifrado `divider-receipts` y acota el permiso a las fotos de Divider. Amplify inyecta `BUCKET_NAME` y `BUCKET_REGION` sin prefijo personalizado. La API no fija el bucket ni la región en el código.
 2. **Bedrock:** Divider llama a Converse con Claude Haiku 4.5 (`global.anthropic.claude-haiku-4-5-20251001-v1:0`) por defecto. `BEDROCK_MODEL_ID` tiene prioridad, luego `AI_MODEL_ID`; `BEDROCK_REGION` es obligatoria. Las variables pueden venir de una integración de Bedrock o configurarse a mano en el entorno; sin integración, el SDK de AWS usa la clave de `AWS_BEARER_TOKEN_BEDROCK`. Si el primer uso requiere activar acceso al modelo en la consola de Bedrock, hazlo antes de probar la app.
+   Si la lectura falla con un error inesperado, la API escribe en los registros del entorno una línea que empieza con `DIVIDER_ERROR`, con la ruta, el nombre y el mensaje del error, y el modelo y la región usados. Nunca incluye la clave ni la foto.
 3. Verifica una boleta real y el flujo con dos invitados en `preview` antes de promover. Las claves nunca van en el repo ni en variables de Vite.
 
 El nombre de una integración no cambia los nombres de sus variables; solo lo hace un prefijo configurado explícitamente. Si tienes dudas, verifica los nombres efectivos con `aws amplifygen3 integration get --name divider-receipts` desde tu cuenta. Las pruebas locales sustituyen AWS y no confirman los permisos ni la primera invocación del modelo en esa cuenta.

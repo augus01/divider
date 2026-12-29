@@ -163,4 +163,29 @@ describe("API de datos y boletas", () => {
       p_bill_id: bill, p_receipt: { total: 12000, parse_ok: true },
     });
   });
+
+  it("registra la causa de un error inesperado sin la clave de Bedrock", async () => {
+    vi.stubEnv("AWS_BEARER_TOKEN_BEDROCK", "clave-secreta");
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    mocks.data.mockImplementation(async () => payload([{ host_id: "guest", status: "open" }]));
+    mocks.get.mockResolvedValue(jpg);
+    mocks.transcribe.mockRejectedValue(Object.assign(new Error("Token clave-secreta rechazado"), {
+      name: "AccessDeniedException", $metadata: { httpStatusCode: 403, requestId: "req-1" },
+    }));
+    const photoId = "bab94eb8-91bf-4a8b-bfe3-dd6b6c6818ab";
+
+    const parsed = await fetch(`${origin}${receipt}/${photoId}/parse`, { method: "POST", headers: { origin, cookie: session } });
+
+    expect(parsed.status).toBe(502);
+    expect(await parsed.json()).toEqual({ error: "No pudimos completar la solicitud. Intenta de nuevo." });
+    const [line] = log.mock.calls[0];
+    expect(line).toMatch(/^DIVIDER_ERROR /);
+    expect(line).not.toContain("clave-secreta");
+    expect(JSON.parse(String(line).slice("DIVIDER_ERROR ".length))).toMatchObject({
+      method: "POST", path: `${receipt}/${photoId}/parse`, name: "AccessDeniedException",
+      message: "Token [clave] rechazado", awsStatus: 403, awsRequestId: "req-1", bedrockKey: "configurada",
+    });
+    vi.unstubAllEnvs();
+    log.mockRestore();
+  });
 });

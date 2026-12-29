@@ -2,7 +2,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { backend } from "./auth/backend.ts";
 import { getSession, startGuest } from "./auth/session.ts";
 import { sendData } from "./data.ts";
-import { enforceOrigin, HttpError, json } from "./http.ts";
+import { enforceOrigin, HttpError, json, logError } from "./http.ts";
 import { sendReceipt } from "./receipts/routes.ts";
 
 export async function handle(req: IncomingMessage, res: ServerResponse) {
@@ -24,6 +24,7 @@ export async function handle(req: IncomingMessage, res: ServerResponse) {
       json(res, 404, { error: "Ruta no disponible." });
     }
   } catch (error) {
+    if (!(error instanceof HttpError)) logError(req, error);
     if (res.headersSent) {
       res.destroy();
       return;
