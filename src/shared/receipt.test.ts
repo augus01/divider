@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normalize } from "./normalize.ts";
+import { normalize } from "./receipt.ts";
 
 describe("normalize currency", () => {
   it.each([
@@ -46,7 +46,7 @@ describe("normalize tip", () => {
 describe("normalize amount limit", () => {
   it("trata como no leído un monto sobre 100.000.000", () => {
     const n = normalize({
-      items: [{ name: "Pizza", line_total: "8000" }, { name: "Mal leído", line_total: "65000000000000" }, { name: "Vino", qty: "99999", unit_price: "9000" }],
+      items: [{ name: "Pizza", line_total: "8000" }, { name: "Mal leído", line_total: "65000000000000" }, { name: "Vino", qty: "99999", unit_price: "9000", line_total: "" }],
       total: "65000000000000",
     });
     expect(n.items.map((it) => it.name)).toEqual(["Pizza", "Vino"]);

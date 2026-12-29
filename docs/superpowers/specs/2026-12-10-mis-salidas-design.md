@@ -1,5 +1,7 @@
 # Mis salidas (pagos) — diseño corto
 
+> Diseño histórico anterior a la [migración a Amplify](../../architecture/AMPLIFY.md). Las rutas y la configuración de Supabase descritas aquí ya no se usan.
+
 Fecha: 2026-12-10 · Tamaño: cambio pequeño · Juegos/puntajes: fuera de alcance (siguiente paso)
 
 ## Intención

@@ -1,5 +1,7 @@
 # Mis salidas (pagos) Implementation Plan
 
+> Plan histórico anterior a la [migración a Amplify](../../architecture/AMPLIFY.md). Las rutas y los comandos de Supabase de este plan ya no se usan.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Que cada persona vea en `Home` sus salidas anteriores, en orden, con lo que pagó, fijado al cerrar la mesa.

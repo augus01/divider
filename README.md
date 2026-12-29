@@ -17,7 +17,7 @@ Vite · React · TypeScript · Amplify Gen 3 (Hosting, Node, Auth, Postgres y Da
 
 ## Estructura
 
-El código de la SPA se organiza por dominio en `src/features/`. Las rutas de la API están en `server/` y el esquema de Amplify en `migrations/`. Consulta la [arquitectura de Amplify](docs/architecture/AMPLIFY.md), [las reglas del repo](AGENTS.md) y [sus motivos](docs/architecture/decisions/README.md). El directorio `supabase/` conserva la referencia histórica y sus pruebas de normalización; no se instala ni se ejecuta Supabase para usar la app.
+El código de la SPA se organiza por dominio en `src/features/`. Las rutas de la API están en `server/` y el esquema de Amplify en `migrations/`. Consulta la [arquitectura de Amplify](docs/architecture/AMPLIFY.md), [las reglas del repo](AGENTS.md) y [sus motivos](docs/architecture/decisions/README.md).
 
 ## Desarrollo
 

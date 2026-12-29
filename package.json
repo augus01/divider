@@ -11,7 +11,7 @@
     "build:server": "esbuild server/index.ts --bundle --platform=node --format=esm --packages=external --outfile=server-dist/index.js",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test": "vitest run src server supabase test",
+    "test": "vitest run src server test",
     "test:e2e": "playwright test",
     "typecheck": "tsc -b",
     "deps:check": "depcruise src --config .dependency-cruiser.cjs",
