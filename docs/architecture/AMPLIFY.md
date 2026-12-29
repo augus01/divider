@@ -12,10 +12,16 @@ La infraestructura, el esquema y la API se prepararon primero. Después se cambi
 | Amplify Gen 3 Auth | El servidor crea una identidad invitada al iniciar o unirse a una mesa, sin registro visible. El navegador recibe una cookie de sesión `HttpOnly`, `SameSite=Lax` y `Secure` en HTTPS; el token para datos no sale del servidor. Una visita que solo consulta la sesión no crea una identidad. |
 | Postgres administrado y Data API | [`migrations/`](../../migrations/) crea el esquema, los permisos explícitos y las políticas RLS. Las operaciones de negocio usan la identidad de la sesión, incluidas las que invocan procedimientos de la base. La identidad de servicio solo provisiona invitados y registra los intentos en un límite atómico de creación y unión. |
 | S3 | Guarda fotos en un bucket privado. El servidor verifica que quien sube o lee una foto sea el anfitrión y construye la llave del objeto. No se expone el bucket directamente al navegador. |
-| Bedrock | Converse transcribe la imagen con un modelo de visión. El servidor normaliza el resultado con el mismo código que el frontend y lo guarda por el procedimiento `replace_receipt`, que mantiene sus controles de autorización y concurrencia. |
+| Bedrock | Converse transcribe la imagen con Claude Haiku 5.5. El servidor normaliza el resultado con el mismo código que el frontend y lo guarda por el procedimiento `replace_receipt`, que mantiene sus controles de autorización y concurrencia. |
 | Sincronización | La mesa y los juegos consultan datos por la API cada 1,5 s, aplican solo cambios detectados, reintentan con mayor espera si hay fallas y liberan las consultas al salir. Los cambios locales se refrescan sin esperar el próximo ciclo. El lobby envía un heartbeat cada 2 s y al cambiar de estado; la presencia caduca en 15 s y solo se muestra a miembros. |
 
 El navegador solo necesita el origen de la aplicación. Las rutas con cambios comprueban el origen y la cookie no se guarda en `localStorage`. No se captura una contraseña del invitado ni se crea sesión al visitar la portada. Si se pierde la cookie no se recupera automáticamente la identidad anterior. No hay copia automática de mesas o fotos históricas de Supabase.
+
+## Trazabilidad del cambio
+
+1. La [skill oficial de AWS](../AMPLIFY_SKILL_PROOF.md) guio la configuración de Hosting y el empaquetado de Vite y Node en `amplify.jsonc`.
+2. `migrations/` trasladó el esquema de Supabase a Postgres administrado y añadió el heartbeat del lobby y los límites de intentos. `server/auth/` emite y comprueba la sesión invitada.
+3. `src/infrastructure/http.ts` conecta la SPA a `/api` sin exponer credenciales de AWS. `server/receipts/services.ts` concentra el acceso a S3 y Bedrock y ofrece un modo local sin AWS.
 
 ## Qué se puede hacer sin conectar una cuenta AWS
 
@@ -28,10 +34,12 @@ Se puede escribir y compilar el frontend y la API, probar rutas con dobles y lev
 
 ## Configuración en la cuenta para desplegar
 
-No hay que crear otra app Amplify. En la app **divider** conectada al repositorio, prepara primero un entorno de prueba:
+No hay que crear otra app Amplify. En **divider**, las integraciones `divider-receipts` y `us-anthropic-claude-haiku-5-5` ya se asociaron a `preview` y `production` según la configuración reportada. Esta es la referencia para revisar esa conexión desde **Integrations** o repetirla una sola vez si creas otro entorno:
 
-1. En la consola de Amplify Gen 3, selecciona la app **divider**, abre el entorno de prueba y en **Integrations** agrega **S3**. Selecciona un bucket existente, privado y cifrado, y acota el permiso a las fotos de Divider. La integración inyecta `BUCKET_NAME` y `BUCKET_REGION`.
-2. En el mismo entorno, agrega **Bedrock** en **Integrations** y elige el ARN del modelo de visión o perfil de inferencia. Revisa que esté habilitado para la cuenta; el primer uso o la suscripción de un modelo puede requerir un paso en la consola de Bedrock. La integración aporta `BEDROCK_REGION` y, si se acotó al ARN del modelo o perfil, `BEDROCK_MODEL_ID`. Si no se acota, configura `AI_MODEL_ID`.
-3. Verifica un flujo real de boleta y dos invitados en un despliegue de prueba. Mantén los permisos del rol acotados; la API usa la cadena de credenciales del runtime, no claves en el repo ni variables de Vite. Conecta las integraciones al entorno de producción antes de promoverlo.
+1. **S3:** selecciona el bucket privado y cifrado `divider-receipts` y acota el permiso a las fotos de Divider. Amplify inyecta `BUCKET_NAME` y `BUCKET_REGION` sin prefijo personalizado. La API no fija el bucket ni la región en el código.
+2. **Bedrock:** elige el ARN del perfil de inferencia de EE. UU. de [Claude Haiku 5.5](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-haiku-5-5.html). La integración se llama `us-anthropic-claude-haiku-5-5`; el ID que recibe Converse es `us.anthropic.claude-haiku-5-5`. Amplify aporta `BEDROCK_REGION` y, si se fijó el ARN, `BEDROCK_MODEL_ID`. Si no hay ID inyectado, Divider usa `AI_MODEL_ID` si se configuró, o el perfil de EE. UU. de Haiku 5.5 por defecto. Si el primer uso requiere activar acceso al modelo en la consola de Bedrock, hazlo antes de probar la app.
+3. Verifica una boleta real y el flujo con dos invitados en `preview` antes de promover. La API invoca S3 y Bedrock con el rol del entorno, sin claves en el repo ni variables de Vite.
+
+El nombre de una integración no cambia los nombres de sus variables; solo lo hace un prefijo configurado explícitamente. Si tienes dudas, verifica los nombres efectivos con `aws amplifygen3 integration get --name divider-receipts` y `aws amplifygen3 integration get --name us-anthropic-claude-haiku-5-5` desde tu cuenta. Las pruebas locales sustituyen AWS y no confirman los permisos ni la primera invocación del modelo en esa cuenta.
 
 Consulta [la evidencia de la skill y su versión fijada](../AMPLIFY_SKILL_PROOF.md) para rastrear las decisiones a la documentación de AWS.
