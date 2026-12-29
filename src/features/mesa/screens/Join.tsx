@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { prefetchTable } from "@/features/cuenta";
+import { ensureSession, prefetchTable } from "@/features/cuenta";
+import { errorMessage } from "@/shared/errors";
 import { prefetchRounds } from "@/features/minijuegos";
 import { storedName } from "@/shared/storedName";
 import { joinBill } from "../api/mesa";
@@ -8,7 +9,7 @@ import { go } from "@/shared/navigation";
 import { Brand } from "@/components/Logo";
 
 /** Entrar a una mesa con el código (o desde el QR, que trae el código en el link). */
-export function Join({ code: inviteCode }: { code?: string }) {
+export function Join({ code: inviteCode, onSession }: { code?: string; onSession: (uid: string) => void }) {
   const [manualCode, setManualCode] = useState("");
   const [name, setName] = useState(storedName.get());
   const [busy, setBusy] = useState(false);
@@ -21,11 +22,17 @@ export function Join({ code: inviteCode }: { code?: string }) {
     if (!n) return setError("Escribe tu nombre.");
     setBusy(true); setError(null);
     storedName.set(n);
-    const { billId, error } = await joinBill(c, n);
-    if (!error) await Promise.all([prefetchTable(billId), prefetchRounds(billId)]);
-    setBusy(false);
-    if (error) return setError(joinErrorMessage(error));
-    go(`/b/${billId}`);
+    try {
+      onSession(await ensureSession());
+      const { billId, error } = await joinBill(c, n);
+      if (error) return setError(joinErrorMessage(error));
+      await Promise.all([prefetchTable(billId), prefetchRounds(billId)]);
+      go(`/b/${billId}`);
+    } catch (error) {
+      setError(errorMessage(error));
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (

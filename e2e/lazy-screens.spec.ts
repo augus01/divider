@@ -3,15 +3,14 @@ import { expect, test } from "@playwright/test";
 test("requests the ranking chunk only when opening the ranking", async ({ page }) => {
   const user = { id: "fixture-host", aud: "authenticated", app_metadata: {}, user_metadata: {} };
   const bill = { id: "fixture-bill", code: "ABC123", host_id: user.id, status: "open", currency: "CLP", total: 0 };
-  await page.route("**/auth/v1/signup", (route) => route.fulfill({
-    json: { user, access_token: "fixture", refresh_token: "fixture", expires_in: 3600, token_type: "bearer" },
+  await page.route("**/api/session", (route) => route.fulfill({
+    json: { uid: user.id },
   }));
-  await page.route("**/rest/v1/**", (route) => {
+  await page.route("**/api/data/**", (route) => {
     const table = new URL(route.request().url()).pathname.split("/").at(-1);
-    const rows = table === "bills" ? bill : table === "bill_members" ? [{ user_id: user.id, name: "Cata" }] : [];
+    const rows = table === "bills" ? [bill] : table === "bill_members" ? [{ user_id: user.id, name: "Cata" }] : [];
     return route.fulfill({ json: rows });
   });
-  await page.routeWebSocket("**/realtime/v1/websocket?*", () => {});
 
   const rankingChunk = /\/assets\/Ranking-[^/]+\.js$/;
   const release = Promise.withResolvers<void>();
@@ -45,15 +44,14 @@ test("a failed table load says so and can be retried on every table screen", asy
   const user = { id: "fixture-host", aud: "authenticated", app_metadata: {}, user_metadata: {} };
   const bill = { id: "fixture-bill", code: "ABC123", host_id: user.id, status: "open", currency: "CLP", total: 0 };
   let failing = true;
-  await page.route("**/auth/v1/signup", (route) => route.fulfill({
-    json: { user, access_token: "fixture", refresh_token: "fixture", expires_in: 3600, token_type: "bearer" },
+  await page.route("**/api/session", (route) => route.fulfill({
+    json: { uid: user.id },
   }));
-  await page.route("**/rest/v1/**", (route) => {
+  await page.route("**/api/data/**", (route) => {
     if (failing) return route.fulfill({ status: 400, json: { message: "offline" } });
     const table = new URL(route.request().url()).pathname.split("/").at(-1);
-    return route.fulfill({ json: table === "bills" ? bill : table === "bill_members" ? [{ user_id: user.id, name: "Cata" }] : [] });
+    return route.fulfill({ json: table === "bills" ? [bill] : table === "bill_members" ? [{ user_id: user.id, name: "Cata" }] : [] });
   });
-  await page.routeWebSocket("**/realtime/v1/websocket?*", () => {});
 
   await page.goto("/");
   for (const path of ["", "/qr", "/ronda", "/reflejos", "/ranking"]) {

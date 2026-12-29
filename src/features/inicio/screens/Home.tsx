@@ -27,7 +27,7 @@ const SCREENS = [
 const scrollTo = (id: string) => (e: MouseEvent) => { e.preventDefault(); document.getElementById(id)?.scrollIntoView({ behavior: "smooth" }); };
 
 /** Presentación de Divider, en /como-funciona. */
-export function Home() {
+export function Home({ onSession }: { onSession: (uid: string) => void }) {
   const [ask, setAsk] = useState<{ trigger: HTMLButtonElement; demo: boolean } | null>(null);
   const start = (trigger: HTMLButtonElement, demo = false) => setAsk({ trigger, demo });
 
@@ -158,7 +158,7 @@ export function Home() {
         </section>
       </div>
 
-      {ask && <NewBillSheet trigger={ask.trigger} demo={ask.demo} onDismiss={() => setAsk(null)} />}
+      {ask && <NewBillSheet trigger={ask.trigger} demo={ask.demo} onSession={onSession} onDismiss={() => setAsk(null)} />}
     </div>
   );
 }

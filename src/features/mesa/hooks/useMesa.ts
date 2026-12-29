@@ -82,8 +82,8 @@ export function useMesa({ data, setData, reload, uid, receiptId, round }: MesaIn
         claims: previous ? [...otherClaims(d.claims), previous] : otherClaims(d.claims),
       });
       setActionError(claimErrorMessage(res.error));
-      await reload();
     }
+    await reload();
     setClaimPending(false);
   }
 

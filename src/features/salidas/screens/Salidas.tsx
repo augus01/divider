@@ -19,9 +19,9 @@ function shortDate(iso: string) {
 const people = (n: number) => `${n} ${n === 1 ? "persona" : "personas"}`;
 const title = (s: Salida) => s.merchant?.trim() || "Salida sin nombre";
 
-export function Salidas({ uid }: { uid: string }) {
+export function Salidas({ uid, onSession }: { uid: string | null; onSession: (uid: string) => void }) {
   const { salidas, loading, error: loadError, retry } = useSalidas(uid);
-  const { busy, error, create } = useNewBill();
+  const { busy, error, create } = useNewBill(onSession);
   const [ask, setAsk] = useState<{ trigger: HTMLButtonElement; demo: boolean } | null>(null);
   const open = salidas.filter((s) => s.status !== "closed");
   const past = salidas.filter((s) => s.status === "closed");
@@ -118,7 +118,7 @@ export function Salidas({ uid }: { uid: string }) {
         <p className="salidas-help muted">¿Primera vez? <a href="#/como-funciona">Cómo funciona</a></p>
       </div>
     </div>
-    {ask && <NewBillSheet trigger={ask.trigger} demo={ask.demo} onDismiss={() => setAsk(null)} />}
+    {ask && <NewBillSheet trigger={ask.trigger} demo={ask.demo} onSession={onSession} onDismiss={() => setAsk(null)} />}
     </>
   );
 }

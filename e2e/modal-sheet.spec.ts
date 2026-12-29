@@ -1,16 +1,12 @@
 import { expect, test } from "@playwright/test";
 
-const user = { id: "fixture-host", aud: "authenticated", app_metadata: {}, user_metadata: {} };
-
 test.beforeEach(async ({ page }) => {
-  await page.route("**/auth/v1/signup", (route) => route.fulfill({
-    json: { user, access_token: "fixture", refresh_token: "fixture", expires_in: 3600, token_type: "bearer" },
-  }));
+  await page.route("**/api/session/guest", (route) => route.fulfill({ json: { uid: "fixture-host" } }));
 });
 
 test("Home focuses the name field and restores the exact opener without dismissing a pending submission", async ({ page }) => {
   const response = Promise.withResolvers<void>();
-  await page.route("**/rest/v1/rpc/create_bill", async (route) => {
+  await page.route("**/api/data/rpc/create_bill", async (route) => {
     await response.promise;
     await route.fulfill({ status: 400, json: { message: "No se pudo crear la salida." } });
   });

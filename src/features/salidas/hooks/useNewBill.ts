@@ -5,16 +5,17 @@ import { errorMessage } from "@/shared/errors";
 import { go } from "@/shared/navigation";
 
 /** Crea una mesa y abre su primera boleta; con `demo`, carga una de ejemplo. */
-export function useNewBill() {
+export function useNewBill(onSession: (uid: string) => void) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function create(name: string, demo: boolean) {
     setBusy(true); setError(null);
     try {
-      await ensureSession();
+      const uid = await ensureSession();
       const id = await createBill(name);
       if (demo) await loadDemoReceipt(id);
+      onSession(uid);
       go(`/b/${id}/${demo ? "division" : "boleta"}`);
     } catch (e) {
       setError(errorMessage(e));

@@ -1,18 +1,20 @@
 import { failureMessage } from "@/shared/errors";
-import { envMissing, supabase } from "@/infrastructure/supabase";
+import { api } from "@/infrastructure/http";
 
-/** Garantiza una sesión anónima. Devuelve el user id. */
-export async function ensureSession(): Promise<string> {
-  if (envMissing) throw new Error("La app no está conectada a Supabase todavía. Intenta de nuevo en un momento.");
-  const { data } = await supabase.auth.getSession();
-  if (data.session) return data.session.user.id;
-  const { data: anon, error } = await supabase.auth.signInAnonymously();
-  if (error || !anon.user) {
-    throw new Error(
-      error?.message?.includes("Anonymous")
-        ? "El login anónimo está desactivado en Supabase (Authentication → Sign In / Providers)."
-        : failureMessage(error ?? { message: "" }, "No pudimos iniciar tu sesión. Intenta de nuevo."),
-    );
-  }
-  return anon.user.id;
+export async function checkSession(): Promise<string | null> {
+  const { data, error } = await api<{ uid: string | null }>("session");
+  if (error) throw new Error(failureMessage(error, "No pudimos revisar tu sesión. Intenta de nuevo."));
+  return data.uid;
+}
+
+let starting: Promise<string> | undefined;
+
+export function ensureSession(): Promise<string> {
+  starting ??= api<{ uid: string }>("session/guest", { method: "POST" }).then(({ data, error }) => {
+    if (error) throw new Error(error.status === 429
+      ? "Hubo demasiados intentos. Espera un minuto e intenta de nuevo."
+      : failureMessage(error, "No pudimos iniciar tu sesión. Intenta de nuevo."));
+    return data.uid;
+  }).finally(() => { starting = undefined; });
+  return starting;
 }

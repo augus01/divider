@@ -1,23 +1,30 @@
-import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { defineConfig, devices } from "@playwright/test";
 
 const baseURL = "http://127.0.0.1:4173";
-const local = JSON.parse(execFileSync("supabase", ["status", "-o", "json"], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }));
-const apiURL = new URL(local.API_URL);
+const config = new URL("./amplify.local.json", import.meta.url);
+const readEndpoint = () => {
+  try { return (JSON.parse(readFileSync(config, "utf8")) as { local?: { endpoint?: string } }).local?.endpoint; }
+  catch { return undefined; }
+};
+const apiURL = new URL(process.env.AMPLIFY_BACKEND_URL ?? readEndpoint() ?? "http://127.0.0.1:3001");
 if (!["localhost", "127.0.0.1"].includes(apiURL.hostname)) {
-  throw new Error("Playwright requires a local Supabase stack.");
+  throw new Error("Playwright requires a local Amplify Gen 3 stack.");
 }
-const key = local.PUBLISHABLE_KEY || local.ANON_KEY;
-if (!key) throw new Error("Missing the local Supabase public API key.");
 
 export default defineConfig({
   testDir: "./e2e",
+  workers: 1,
   forbidOnly: !!process.env.CI,
-  use: { baseURL, trace: "retain-on-failure" },
+  use: {
+    baseURL,
+    trace: "retain-on-failure",
+    launchOptions: { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH },
+  },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
     command: "npm run build && npm run preview -- --host 127.0.0.1 --port 4173 --strictPort",
     url: baseURL,
-    env: { VITE_SUPABASE_URL: apiURL.href, VITE_SUPABASE_PUBLISHABLE_KEY: key },
+    env: { AMPLIFY_BACKEND_URL: apiURL.href, AMPLIFY_BACKEND_PUBLISHABLE_KEY: "hpk_v1.local", DIVIDER_LOCAL_RECEIPTS: "1" },
   },
 });

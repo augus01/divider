@@ -1,5 +1,6 @@
-import { lazy, startTransition, Suspense, useEffect, useLayoutEffect, useState } from "react";
-import { ensureSession } from "@/features/cuenta";
+import { lazy, startTransition, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { checkSession } from "@/features/cuenta";
+import { errorMessage } from "@/shared/errors";
 import { Brand } from "@/components/Logo";
 import { LogoLoader } from "@/components/LogoLoader";
 import { Salidas } from "@/features/salidas/screens/Salidas";
@@ -50,13 +51,25 @@ function parseHash(): Route {
 
 export function App() {
   const [route, setRoute] = useState<Route>(parseHash);
-  const [uid, setUid] = useState<string | null>(null);
+  const [uid, setUid] = useState<string | null | undefined>(undefined);
   const [authError, setAuthError] = useState<string | null>(null);
+  const sessionVersion = useRef(0);
 
-  const connect = () => {
+  const connect = useCallback(() => {
+    const version = ++sessionVersion.current;
     setAuthError(null);
-    ensureSession().then(setUid).catch((e) => setAuthError(e.message));
-  };
+    void checkSession().then((id) => {
+      if (version === sessionVersion.current) setUid(id);
+    }).catch((error) => {
+      if (version === sessionVersion.current) setAuthError(errorMessage(error));
+    });
+  }, []);
+
+  function onSession(id: string) {
+    sessionVersion.current++;
+    setUid(id);
+    setAuthError(null);
+  }
 
   useEffect(() => {
     // Con la transición se sigue viendo la pantalla actual hasta que la nueva está lista.
@@ -64,16 +77,16 @@ export function App() {
     window.addEventListener("hashchange", onHash);
     connect();
     return () => window.removeEventListener("hashchange", onHash);
-  }, []);
+  }, [connect]);
 
   useLayoutEffect(() => { window.scrollTo(0, 0); }, [route]);
 
-  const inApp = route.name !== "landing" && uid !== null;
+  const inApp = route.name !== "landing" && uid != null;
   useEffect(() => {
     if (inApp) for (const load of Object.values(screens)) load().catch(() => { /* se reintenta al abrirla */ });
   }, [inApp]);
 
-  if (route.name === "landing") return <Suspense key="landing" fallback={<LogoLoader label="Cargando pantalla…" />}><Home /></Suspense>;
+  if (route.name === "landing") return <Suspense key="landing" fallback={<LogoLoader label="Cargando pantalla…" />}><Home onSession={onSession} /></Suspense>;
 
   if (authError) {
     return (
@@ -86,20 +99,28 @@ export function App() {
     );
   }
   const label = route.name === "salidas" ? "Cargando tus salidas…" : "Cargando pantalla…";
-  if (!uid) return <LogoLoader label={label} />;
+  if (uid === undefined) return <LogoLoader label={label} />;
 
   return (
     <Suspense fallback={<LogoLoader label={label} />}>
-      {renderScreen(route, uid)}
+      {route.name === "salidas" ? <Salidas uid={uid} onSession={onSession} />
+        : route.name === "join" ? <Join code={route.code} onSession={onSession} />
+        : uid ? renderScreen(route, uid) : (
+          <main className="app">
+            <header className="topbar"><Brand /></header>
+            <p className="error" role="alert">No tienes una sesión para esta salida. Pide el código para volver a unirte.</p>
+            <a href="#/unirse" className="btn btn-primary btn-block">Tengo un código</a>
+          </main>
+        )}
     </Suspense>
   );
 }
 
-function renderScreen(route: Exclude<Route, { name: "landing" }>, uid: string) {
+type TableRoute = Exclude<Route, { name: "landing" | "salidas" | "join" }>;
+
+function renderScreen(route: TableRoute, uid: string) {
   switch (route.name) {
-    case "salidas": return <Salidas uid={uid} />;
-    case "join": return <Join code={route.code} />;
-    case "upload": return <Upload key={route.arg} billId={route.billId} uid={uid} receiptId={route.arg} />;
+    case "upload": return <Upload key={route.arg} billId={route.billId} receiptId={route.arg} />;
     case "choose": return <Dividir key={route.arg} billId={route.billId} receiptId={route.arg} />;
     case "review": return <Review key={route.arg} billId={route.billId} receiptId={route.arg} />;
     case "items":

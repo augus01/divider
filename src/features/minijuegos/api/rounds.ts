@@ -1,54 +1,68 @@
-import { supabase } from "@/infrastructure/supabase";
+import { readRows, rpc } from "@/infrastructure/http";
+import { poll } from "@/shared/poll";
 import type { CastigoKind, GameKind, GameRound, GameScore } from "../domain/games";
 
-export async function loadRoundResults(billId: string) {
+export async function loadRoundResults(billId: string, signal?: AbortSignal) {
+  const bill_id = `eq.${billId}`;
   const [rounds, scores] = await Promise.all([
-    supabase.from("game_rounds").select("*").eq("bill_id", billId).order("created_at", { ascending: false }),
-    supabase.from("game_scores").select("*").eq("bill_id", billId).order("created_at", { ascending: true }),
+    readRows<GameRound>("game_rounds", { bill_id, order: "created_at.desc,id" }, signal),
+    readRows<GameScore>("game_scores", { bill_id, order: "created_at,round_id,user_id" }, signal),
   ]);
   return {
-    rounds: (rounds.data ?? []) as GameRound[],
-    scores: (scores.data ?? []) as GameScore[],
+    rounds: rounds.data ?? [],
+    scores: scores.data ?? [],
     error: rounds.error ?? scores.error,
   };
 }
 
-/** Avisa cuando cambian las rondas o los puntajes. Devuelve la función que cierra el canal. */
-export function subscribeToRounds(billId: string, onChange: () => void) {
-  const filter = `bill_id=eq.${billId}`;
-  const channel = supabase
-    .channel(`games:${billId}`, { config: { postgres_changes_options: { wait: true } } })
-    .on("postgres_changes", { event: "*", schema: "public", table: "game_rounds", filter }, onChange)
-    .on("postgres_changes", { event: "*", schema: "public", table: "game_scores", filter }, onChange)
-    .subscribe((status) => { if (status === "SUBSCRIBED") onChange(); });
-  return () => { void supabase.removeChannel(channel); };
-}
+type Presence<Draft> = { uid: string; name: string; readyFor: string | null; draft: Draft };
+type PresenceRow<Draft> = { user_id: string; ready_for: string | null; draft: Draft; member: { name: string } | null };
 
-/** Presencia de la mesa antes de iniciar: `me` da el estado propio al conectar y `onSync` recibe el de todos. */
-export function joinLobby<Player extends Record<string, unknown>>(
-  billId: string, uid: string, { me, onSync }: { me: () => Player; onSync: (players: Player[]) => void },
+export function joinLobby<Draft>(
+  billId: string, { me, onSync }: { me: () => Presence<Draft>; onSync: (players: Presence<Draft>[]) => void },
 ) {
-  const channel = supabase.channel(`ronda:${billId}`, { config: { presence: { key: uid } } });
-  channel.on("presence", { event: "sync" }, () => {
-    const state = channel.presenceState<Player>();
-    onSync(Object.values(state).flatMap((metas) => metas.slice(-1)));
-  }).subscribe((status) => {
-    if (status === "SUBSCRIBED") void channel.track(me());
-  });
-  return {
-    track: (player: Player) => { void channel.track(player); },
-    leave: () => { void supabase.removeChannel(channel); },
-  };
+  let previous = "";
+  function clearPresence() {
+    if (!previous) return;
+    previous = "";
+    onSync([]);
+  }
+
+  return poll(async (signal) => {
+    const { readyFor, draft } = me();
+    const beat = await rpc("heartbeat_lobby", { p_bill_id: billId, p_ready_for: readyFor, p_draft: draft }, signal);
+    if (signal.aborted) return false;
+    if (beat.error) {
+      clearPresence();
+      return false;
+    }
+    const presence = await readRows<PresenceRow<Draft>>("lobby_presence", {
+      select: "user_id,ready_for,draft,member:bill_members(name)", bill_id: `eq.${billId}`, order: "user_id",
+    }, signal);
+    if (signal.aborted) return false;
+    if (presence.error) {
+      clearPresence();
+      return false;
+    }
+    const snapshot = JSON.stringify(presence.data);
+    if (snapshot !== previous) {
+      previous = snapshot;
+      onSync(presence.data.flatMap(({ member, user_id, ready_for, draft }) =>
+        member ? [{ uid: user_id, name: member.name, readyFor: ready_for, draft }] : [],
+      ));
+    }
+    return true;
+  }, 2000);
 }
 
 export async function createRound(billId: string, { game, kind, pct }: { game: GameKind; kind: CastigoKind; pct: number }) {
-  const { data, error } = await supabase.rpc("create_game_round", {
+  const { data, error } = await rpc<GameRound>("create_game_round", {
     p_bill_id: billId, p_game: game, p_castigo_kind: kind, p_castigo_pct: pct,
   });
-  return { round: data as GameRound | null, error };
+  return { round: data, error };
 }
 
 export async function submitRoundScore(roundId: string, ms: number) {
-  const { data, error } = await supabase.rpc("submit_game_score", { p_round_id: roundId, p_score_ms: ms });
-  return { score: data as GameScore | null, error };
+  const { data, error } = await rpc<GameScore>("submit_game_score", { p_round_id: roundId, p_score_ms: ms });
+  return { score: data, error };
 }

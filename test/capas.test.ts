@@ -6,7 +6,7 @@ import { cruise, type IConfiguration } from "dependency-cruiser";
 import { afterEach, expect, it } from "vitest";
 
 const { forbidden } = createRequire(import.meta.url)("../.dependency-cruiser.cjs") as IConfiguration;
-const supabase = "src/infrastructure/supabase.ts";
+const http = "src/infrastructure/http.ts";
 let root: string | undefined;
 
 afterEach(() => {
@@ -38,19 +38,19 @@ it("acepta el camino permitido", async () => {
     "src/app/App.tsx": ["src/features/mesa/screens/Mesa.tsx", "src/features/cuenta/index.ts"],
     "src/features/mesa/screens/Mesa.tsx": ["src/components/Logo.tsx", "src/features/cuenta/index.ts", "src/shared/format.ts"],
     "src/features/cuenta/index.ts": ["src/features/cuenta/api/bills.ts"],
-    "src/features/cuenta/api/bills.ts": [supabase],
+    "src/features/cuenta/api/bills.ts": [http],
   })).toEqual([]);
 });
 
 it.each([
   ["shared-sin-dependencias-internas", "src/shared/a.ts", "src/components/b.tsx"],
-  ["infraestructura-no-sube", supabase, "src/features/mesa/index.ts"],
+  ["infraestructura-no-sube", http, "src/features/mesa/index.ts"],
   ["components-sin-dominio", "src/components/a.tsx", "src/features/mesa/index.ts"],
   ["features-no-importan-app", "src/features/mesa/screens/a.tsx", "src/app/App.tsx"],
   ["features-solo-por-index", "src/features/mesa/screens/a.tsx", "src/features/cuenta/domain/split.ts"],
   ["app-solo-pantallas", "src/app/App.tsx", "src/features/cuenta/domain/split.ts"],
   ["index-sin-pantallas", "src/features/mesa/index.ts", "src/features/mesa/screens/Mesa.tsx"],
-  ["supabase-solo-en-api", "src/features/mesa/screens/Mesa.tsx", supabase],
+  ["http-solo-en-api", "src/features/mesa/screens/Mesa.tsx", http],
   ["domain-puro", "src/features/mesa/domain/a.ts", "src/features/mesa/hooks/useMesa.ts"],
 ])("%s rechaza su importación prohibida", async (rule, from, to) => {
   expect(await violations({ [from]: [to] })).toContain(rule);

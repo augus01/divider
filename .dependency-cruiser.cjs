@@ -22,7 +22,7 @@ module.exports = {
     },
     {
       name: "components-sin-dominio",
-      comment: "components/ es interfaz reutilizable: recibe todo por props, sin features ni Supabase (ADR 01).",
+      comment: "components/ es interfaz reutilizable: recibe todo por props, sin features ni la API (ADR 01).",
       severity: "error",
       from: { path: "^src/components/" },
       to: { path: "^src/(app|features|infrastructure)/" },
@@ -56,11 +56,11 @@ module.exports = {
       to: { path: "/screens/" },
     },
     {
-      name: "supabase-solo-en-api",
-      comment: "Solo features/*/api/ habla con Supabase. Crea ahí la función y llámala desde el hook o la pantalla (ADR 02).",
+      name: "http-solo-en-api",
+      comment: "Solo features/*/api/ habla con la API. Crea ahí la función y llámala desde el hook o la pantalla (ADR 02).",
       severity: "error",
       from: { path: "^src/", pathNot: "^src/(infrastructure/|features/[^/]+/api/|.*\\.test\\.tsx?$)" },
-      to: { path: "^src/infrastructure/supabase|node_modules/@supabase/" },
+      to: { path: "^src/infrastructure/http" },
     },
     {
       name: "domain-puro",

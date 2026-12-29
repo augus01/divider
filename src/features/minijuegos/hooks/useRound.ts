@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { createRound, joinLobby, loadRoundResults, submitRoundScore, subscribeToRounds } from "../api/rounds";
+import { createRound, joinLobby, loadRoundResults, submitRoundScore } from "../api/rounds";
 import { GAMES, wasMemberAtRound, type CastigoKind, type GameKind, type GameRound, type GameScore } from "../domain/games";
 import { lobbyKey } from "../domain/lobby";
 import { failureMessage } from "@/shared/errors";
+import { poll } from "@/shared/poll";
 
 export type DraftConfig = { game: GameKind; kind: CastigoKind; pct: number; ts: number };
 /** `readyFor` guarda para qué partida confirmó: vacío mientras no marca listo. */
@@ -29,7 +30,7 @@ export async function prefetchRounds(billId: string) {
 }
 
 /**
- * Estado persistente de rondas y puntajes por mesa (Postgres + Realtime),
+ * Estado persistente de rondas y puntajes por mesa (Postgres + consultas periódicas),
  * más presencia ligera para la sala de espera antes de iniciar.
  */
 export function useRound(billId: string, uid: string, name: string) {
@@ -42,42 +43,46 @@ export function useRound(billId: string, uid: string, name: string) {
   const [myDraft, setMyDraft] = useState<DraftConfig>(DEFAULT_DRAFT);
   const [lobbyPlayers, setLobbyPlayers] = useState<LobbyPlayer[]>([]);
 
-  const lobbyRef = useRef<ReturnType<typeof joinLobby<LobbyPlayer>> | null>(null);
+  const lobbyRef = useRef<ReturnType<typeof joinLobby<DraftConfig>> | null>(null);
+  const version = useRef(0);
   const stateRef = useRef({ readyFor, myDraft });
   stateRef.current = { readyFor, myDraft };
 
-  const load = useCallback(async () => {
-    const { rounds, scores, error } = await loadRoundResults(billId);
+  const load = useCallback(async (signal?: AbortSignal) => {
+    const requestVersion = ++version.current;
+    const { rounds, scores, error } = await loadRoundResults(billId, signal);
+    if (signal?.aborted || requestVersion !== version.current) return true;
     if (error) {
       setError(failureMessage(error, "No pudimos cargar los juegos. Intenta de nuevo."));
       setLoading(false);
-      return;
+      return false;
     }
     cache.set(billId, { rounds, scores });
     setError(null);
-    setRounds(rounds);
-    setScores(scores);
+    setRounds((prev) => JSON.stringify(prev) === JSON.stringify(rounds) ? prev : rounds);
+    setScores((prev) => JSON.stringify(prev) === JSON.stringify(scores) ? prev : scores);
     setLoading(false);
+    return true;
   }, [billId]);
 
   useEffect(() => {
-    void load();
-    return subscribeToRounds(billId, () => void load());
-  }, [billId, load]);
+    const polling = poll(load, 1500);
+    return () => { version.current++; polling.stop(); };
+  }, [load]);
 
   useEffect(() => {
-    const lobby = joinLobby<LobbyPlayer>(billId, uid, {
+    const lobby = joinLobby<DraftConfig>(billId, {
       me: () => ({ uid, name, readyFor: stateRef.current.readyFor, draft: stateRef.current.myDraft }),
       onSync: setLobbyPlayers,
     });
     lobbyRef.current = lobby;
-    return () => { lobbyRef.current = null; lobby.leave(); };
+    return () => { lobbyRef.current = null; lobby.stop(); };
   }, [billId, uid, name]);
 
   const trackLobby = useCallback((nextReadyFor: string | null, nextDraft: DraftConfig) => {
     stateRef.current = { readyFor: nextReadyFor, myDraft: nextDraft };
-    lobbyRef.current?.track({ uid, name, readyFor: nextReadyFor, draft: nextDraft });
-  }, [uid, name]);
+    lobbyRef.current?.refresh();
+  }, []);
 
   const latestRound = rounds[0] ?? null;
   const readyKey = lobbyKey(latestRound?.id);
@@ -121,8 +126,9 @@ export function useRound(billId: string, uid: string, name: string) {
     const known = cache.get(billId);
     if (known && !known.rounds.some((x) => x.id === created.id)) cache.set(billId, { ...known, rounds: [created, ...known.rounds] });
     setRounds((prev) => (prev.some((x) => x.id === created.id) ? prev : [created, ...prev]));
+    void load();
     return { round: created, error: null as string | null };
-  }, [billId, castigo]);
+  }, [billId, castigo, load]);
 
   const submitScore = useCallback(async (roundId: string, ms: number) => {
     const { score: saved, error } = await submitRoundScore(roundId, ms);
@@ -140,8 +146,9 @@ export function useRound(billId: string, uid: string, name: string) {
       }
       return [...prev, saved];
     });
+    void load();
     return { score: saved, error: null as string | null };
-  }, [billId]);
+  }, [billId, load]);
 
   const myScore = useCallback(
     (roundId: string | null | undefined) => (roundId ? scores.find((s) => s.round_id === roundId && s.user_id === uid) ?? null : null),

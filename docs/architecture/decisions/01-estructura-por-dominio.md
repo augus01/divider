@@ -8,12 +8,12 @@ El código se agrupa por lo que hace el producto, no por tipo de archivo.
 src/
   app/              rutas y estilos globales
   features/<dominio>/
-    api/            llamadas a Supabase
+    api/            llamadas a la API del mismo origen
     domain/         tipos y cálculos puros
     hooks/  components/  screens/  lib/
     index.ts        lo único que otro feature puede importar
   components/       interfaz reutilizable, recibe todo por props
-  infrastructure/   cliente de Supabase
+  infrastructure/   cliente HTTP compartido
   shared/           utilidades sin dominio
 ```
 

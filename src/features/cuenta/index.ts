@@ -1,5 +1,5 @@
 export { createBill } from "./api/bills";
-export { ensureSession } from "./api/session";
+export { checkSession, ensureSession } from "./api/session";
 export { TableShell } from "./components/TableShell";
 export * from "./domain/split";
 export type { Bill, Claim, Item, Member, Receipt, TableData } from "./domain/types";

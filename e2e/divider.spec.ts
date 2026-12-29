@@ -100,14 +100,14 @@ test("amounts stop at 100.000.000 and a database error never reaches the screen"
 
   // Si la base rechaza igual un monto, se explica el límite; cualquier otro rechazo da un texto fijo.
   let failure = { code: "22003", message: 'value "65000000000000" is out of range for type integer' };
-  await page.route("**/rest/v1/rpc/replace_receipt", (route) => route.fulfill({ status: 400, json: failure }));
+  await page.route("**/api/data/rpc/replace_receipt", (route) => route.fulfill({ status: 400, json: failure }));
   await save.click();
   await expect(page.locator(".error")).toHaveText(limit);
   failure = { code: "23502", message: 'null value in column "name" of relation "items" violates not-null constraint' };
   await save.click();
   await expect(page.locator(".error")).toHaveText("No pudimos guardar la boleta. Intenta de nuevo.");
 
-  await page.unroute("**/rest/v1/rpc/replace_receipt");
+  await page.unroute("**/api/data/rpc/replace_receipt");
   await save.click();
   await page.getByRole("button", { name: "Ir a la cuenta" }).click();
   await expect(yourPart(page)).toContainText("$100.000.000");
@@ -184,7 +184,7 @@ test("manual bill, live claims between two people, closure and persistent histor
 
     const guestPizza = item(guest, "Pizza");
     const hostPizza = item(page, "Pizza");
-    await guest.route("**/rest/v1/claims**", async (route) => {
+    await guest.route("**/api/data/claims**", async (route) => {
       if (route.request().method() !== "POST") return route.continue();
       await route.fulfill({ status: 400, json: { message: "No se pudo guardar" } });
     });
@@ -192,7 +192,7 @@ test("manual bill, live claims between two people, closure and persistent histor
     await expect(guest.getByText("No pudimos guardar el cambio. Intenta de nuevo.")).toBeVisible();
     await expect(guestPizza.getByRole("button", { name: "Es mío" })).toBeEnabled();
     await expect(hostPizza.getByText("Sin asignar")).toBeVisible();
-    await guest.unroute("**/rest/v1/claims**");
+    await guest.unroute("**/api/data/claims**");
 
     await guestPizza.getByRole("button", { name: "Es mío" }).click();
     await expect(hostPizza.getByRole("button", { name: "Sumarme a Pizza, que tiene Pablo" })).toBeVisible();
@@ -248,7 +248,7 @@ test("receipt edits preserve claims and require confirmation to remove a claimed
     await guest.getByRole("button", { name: "Entrar", exact: true }).click();
     await openReceipt(guest);
     const claim = async (name: string) => {
-      const saved = guest.waitForResponse((res) => res.request().method() === "POST" && res.url().includes("/rest/v1/claims"));
+      const saved = guest.waitForResponse((res) => res.request().method() === "POST" && res.url().includes("/api/data/claims"));
       await item(guest, name).getByRole("button", { name: "Es mío" }).click();
       expect((await saved).ok()).toBeTruthy();
     };
@@ -329,8 +329,8 @@ for (const ordering of ["close first", "unclaim sole owner first", "unclaim shar
       const unclaim = guestPizza.getByRole("button", { name: "Quitar mi parte de Pizza" });
       const close = page.getByRole("button", { name: "Cerrar cuenta" });
       const closeFirst = ordering === "close first";
-      const claimsURL = "**/rest/v1/claims**";
-      const closeURL = "**/rest/v1/rpc/close_bill";
+      const claimsURL = "**/api/data/claims**";
+      const closeURL = "**/api/data/rpc/close_bill";
       await (closeFirst ? guest : page).route(closeFirst ? claimsURL : closeURL, async (route) => {
         if (route.request().method() === (closeFirst ? "DELETE" : "POST")) {
           held.resolve();
@@ -338,7 +338,7 @@ for (const ordering of ["close first", "unclaim sole owner first", "unclaim shar
         }
         await route.continue();
       });
-      const unclaimResponse = guest.waitForResponse((res) => res.url().includes("/rest/v1/claims?") && res.request().method() === "DELETE");
+      const unclaimResponse = guest.waitForResponse((res) => res.url().includes("/api/data/claims?") && res.request().method() === "DELETE");
       const closeResponse = page.waitForResponse(closeURL);
       if (closeFirst) {
         await unclaim.click();
@@ -404,7 +404,7 @@ test("the host can close a table in a browser that blocks native dialogs", async
   await expect(sheet).toHaveCount(0);
   await expect(close).toBeFocused();
 
-  await page.route("**/rest/v1/rpc/close_bill", (route) => route.fulfill({ status: 400, json: { message: "claims changed" } }), { times: 1 });
+  await page.route("**/api/data/rpc/close_bill", (route) => route.fulfill({ status: 400, json: { message: "claims changed" } }), { times: 1 });
   await close.click();
   await sheet.getByRole("button", { name: "Sí, cerrar" }).click();
   await expect(sheet.getByRole("alert")).toHaveText("Alguien cambió sus gastos. Revisa los montos y vuelve a cerrar.");
@@ -415,20 +415,20 @@ test("the host can close a table in a browser that blocks native dialogs", async
 });
 
 test("cannot close an open bill with no items", async ({ page, request }) => {
-  const created = page.waitForResponse("**/rest/v1/rpc/create_bill");
+  const created = page.waitForResponse("**/api/data/rpc/create_bill");
   await createBill(page);
   const response = await created;
   const { id, host_id } = await response.json();
-  const { authorization, apikey } = await response.request().allHeaders();
-  const headers = { authorization, apikey };
-  const receiptURL = new URL("/rest/v1/rpc/replace_receipt", response.url());
+  const { cookie, origin } = await response.request().allHeaders();
+  const headers = { cookie, origin };
+  const receiptURL = new URL("/api/data/rpc/replace_receipt", response.url());
   const opened = await request.post(receiptURL.href, {
     headers,
     data: { p_bill_id: id, p_items: [], p_receipt: { status: "open", currency: "CLP", discount_total: 0, total: 0 } },
   });
   expect(opened.ok()).toBe(true);
 
-  const closeURL = new URL("/rest/v1/rpc/close_bill", receiptURL);
+  const closeURL = new URL("/api/data/rpc/close_bill", receiptURL);
   const closed = await request.post(closeURL.href, {
     headers,
     data: { b: id, amounts: { [host_id]: 0 }, claim_snapshot: {} },
@@ -541,13 +541,14 @@ test("closes with the latest completed surcharge and ignores scores submitted af
 
   async function rpcAs(p: Page) {
     const [req] = await Promise.all([
-      p.waitForRequest((r) => r.url().includes("/rest/v1/game_scores")),
+      p.waitForRequest((r) => r.url().includes("/api/data/game_scores")),
       p.goto(ranking),
     ]);
-    const { authorization, apikey } = await req.allHeaders();
+    const { cookie } = await req.allHeaders();
+    const origin = new URL(req.url()).origin;
     return async (name: string, data: object) => {
-      const url = new URL(`/rest/v1/rpc/${name}`, req.url()).href;
-      const res = await p.request.post(url, { data, headers: { authorization, apikey } });
+      const url = new URL(`/api/data/rpc/${name}`, req.url()).href;
+      const res = await p.request.post(url, { data, headers: { cookie, origin } });
       expect(res.ok()).toBe(true);
       return res.json();
     };
@@ -598,7 +599,7 @@ test("closes with the latest completed surcharge and ignores scores submitted af
     await expect(each).toHaveText("Tú − descuento $200$7.800Pablo + recargo $200$2.200");
 
     // Si las rondas cambian sin que el aviso haya llegado, no se guarda un monto que nadie vio.
-    await page.route("**/rest/v1/game_rounds?**", (route) => route.fulfill({ json: [] }), { times: 1 });
+    await page.route("**/api/data/game_rounds?**", (route) => route.fulfill({ json: [] }), { times: 1 });
     await dialog.getByRole("button", { name: "Sí, cerrar" }).click();
     await expect(dialog.getByRole("alert")).toHaveText("Los montos cambiaron por el juego. Revísalos y vuelve a cerrar.");
     await expect(each).toHaveText("Tú − descuento $200$7.800Pablo + recargo $200$2.200");
@@ -626,7 +627,8 @@ test("closes with the latest completed surcharge and ignores scores submitted af
 
 test("outing history shows a load error and can be retried", async ({ page }) => {
   let attempts = 0;
-  await page.route("**/rest/v1/bill_members?**", async (route) => {
+  await page.route("**/api/session", (route) => route.fulfill({ json: { uid: "fixture-host" } }));
+  await page.route("**/api/data/bill_members?**", async (route) => {
     if (!new URL(route.request().url()).searchParams.has("user_id")) return route.continue();
     attempts += 1;
     if (attempts === 1) {
@@ -637,7 +639,7 @@ test("outing history shows a load error and can be retried", async ({ page }) =>
       bill: {
         id: "00000000-0000-0000-0000-000000000001", code: "ABCDEF", merchant: "Cena de prueba",
         status: "closed", total: 8000, currency: "CLP", tip_pct: 0,
-        created_at: "2025-01-01T11:00:00Z", closed_at: "2025-01-01T12:00:00Z", members: [{ count: 1 }],
+        created_at: "2025-01-01T11:00:00Z", closed_at: "2025-01-01T12:00:00Z", members: [{ user_id: "fixture-host" }],
       },
     }] });
   });
@@ -655,11 +657,11 @@ test("outing history shows a load error and can be retried", async ({ page }) =>
 
 test("a failed session can be retried and the presentation stays reachable", async ({ page }) => {
   let failing = true;
-  await page.route("**/auth/v1/signup", (route) => failing
+  await page.route("**/api/session", (route) => failing
     ? route.fulfill({ status: 400, json: { message: "No se pudo iniciar sesión" } })
     : route.continue());
   await page.goto("/");
-  await expect(page.getByRole("alert")).toHaveText("No pudimos iniciar tu sesión. Intenta de nuevo.");
+  await expect(page.getByRole("alert")).toHaveText("No pudimos revisar tu sesión. Intenta de nuevo.");
   await page.getByRole("link", { name: "Cómo funciona" }).click();
   await expect(page.getByRole("heading", { name: /La cuenta es de todos/ })).toBeVisible();
   await page.goBack();
@@ -703,18 +705,9 @@ test("keeps the mobile QR invite available after the last claim until the bill c
 });
 
 test("submits the latest invite code after changing links in the same tab", async ({ page }) => {
-  await page.route("**/auth/v1/signup", (route) =>
-    route.fulfill({
-      json: {
-        access_token: "test-access-token",
-        refresh_token: "test-refresh-token",
-        expires_in: 3600,
-        token_type: "bearer",
-        user: { id: "11111111-1111-4111-8111-111111111111" },
-      },
-    }),
-  );
-  await page.route("**/rest/v1/rpc/join_bill", (route) =>
+  await page.route("**/api/session/guest", (route) =>
+    route.fulfill({ json: { uid: "fixture-guest" } }));
+  await page.route("**/api/data/rpc/join_bill", (route) =>
     route.fulfill({ status: 400, json: { message: "not found" } }),
   );
 
@@ -725,7 +718,7 @@ test("submits the latest invite code after changing links in the same tab", asyn
   await page.evaluate(() => { location.hash = "/m/D4E5F6"; });
   await expect(page.getByText("Código D4E5F6", { exact: true })).toBeVisible();
 
-  const submission = page.waitForRequest("**/rest/v1/rpc/join_bill");
+  const submission = page.waitForRequest("**/api/data/rpc/join_bill");
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
   expect((await submission).postDataJSON()).toEqual({ bill_code: "D4E5F6", member_name: "Pablo" });
 });
@@ -797,7 +790,7 @@ test("only the host previews and edits a three-person split and other members up
       const guest = await context.newPage();
       await guest.goto(`${baseURL}/#/m/${code}`);
       await guest.getByLabel("Tu nombre").fill(i === 0 ? "Pablo" : "Sofi");
-      const items = guest.waitForResponse((res) => res.url().includes("/rest/v1/items?") && res.ok());
+      const items = guest.waitForResponse((res) => res.url().includes("/api/data/items?") && res.ok());
       await guest.getByRole("button", { name: "Entrar", exact: true }).click();
       return { guest, items: await items };
     }));
@@ -813,9 +806,9 @@ test("only the host previews and edits a three-person split and other members up
     await expect(guestPizza.getByText("Sin asignar")).toBeVisible();
     await expect(guestPizza.getByRole("button", { name: "Dividir Pizza" })).toHaveCount(0);
     const [pizza] = await pabloItems.json();
-    const { authorization, apikey } = await pabloItems.request().allHeaders();
-    const headers = { authorization, apikey };
-    const claimsURL = new URL("/rest/v1/claims", pabloItems.url());
+    const { cookie } = await pabloItems.request().allHeaders();
+    const headers = { cookie, origin: new URL(pabloItems.url()).origin };
+    const claimsURL = new URL("/api/data/claims", pabloItems.url());
     const weightedClaim = await request.post(claimsURL.href, {
       headers,
       data: { item_id: pizza.id, bill_id: pizza.bill_id, shares: 2 },
@@ -829,7 +822,7 @@ test("only the host previews and edits a three-person split and other members up
     await expect(editor.getByText(/2\.667/)).toHaveCount(2);
     await expect(editor.getByText(/2\.666/)).toHaveCount(1);
     await expect(guestPizza.getByText("Sin asignar")).toBeVisible();
-    const hostSplit = page.waitForResponse((res) => res.url().endsWith("/rest/v1/rpc/split_item"));
+    const hostSplit = page.waitForResponse((res) => res.url().endsWith("/api/data/rpc/split_item"));
     await editor.getByRole("button", { name: "Guardar división" }).click();
     await expect(guestPizza.getByText("Entre 3 personas")).toBeVisible();
     const hostShares = hostPizza.getByRole("button", { name: "Entre 3 personas" });
@@ -854,7 +847,7 @@ test("only the host previews and edits a three-person split and other members up
     await expect(guestPizza.getByRole("button", { name: "Editar división de Pizza" })).toHaveCount(0);
 
     const { users } = (await hostSplit).request().postDataJSON();
-    const denied = await request.post(new URL("/rest/v1/rpc/split_item", pabloItems.url()).href, {
+    const denied = await request.post(new URL("/api/data/rpc/split_item", pabloItems.url()).href, {
       headers,
       data: { it: pizza.id, users: users.slice(0, 1) },
     });
@@ -865,8 +858,8 @@ test("only the host previews and edits a three-person split and other members up
       headers: { ...headers, prefer: "return=representation" },
       data: { shares: 2 },
     });
-    expect(reweighted.ok()).toBeTruthy();
-    expect(await reweighted.json()).toEqual([]);
+    expect(reweighted.status()).toBe(404);
+    expect(await reweighted.json()).toMatchObject({ error: "Ruta no disponible." });
 
     await hostPizza.getByRole("button", { name: "Editar división de Pizza" }).click();
     await editor.getByRole("checkbox", { name: /Sofi/ }).uncheck();
@@ -890,46 +883,38 @@ test("only the host previews and edits a three-person split and other members up
   }
 });
 
-test("uploads a receipt and reviews the mocked transcription", async ({ page, request }) => {
+test("uploads a private receipt and reviews the local transcription", async ({ page, request }) => {
   await createBill(page);
-  await page.route("**/functions/v1/parse-receipt", async (route) => {
-    const req = route.request();
-    const { bill_id } = req.postDataJSON();
-    const { authorization, apikey } = req.headers();
-    const rpcURL = new URL("/rest/v1/rpc/replace_receipt", req.url()).href;
-    const rows = [{ kind: "item", name: "Empanada", qty: 1, unit_price: 4500, line_total: 4500, position: 0 }];
-    const receipt = { status: "review", merchant: "Mercado", currency: "CLP", subtotal: 4500, discount_total: 0, total: 4500, parse_ok: true };
-    const response = await request.post(rpcURL, {
-      headers: { authorization, apikey },
-      data: { p_bill_id: bill_id, p_items: rows, p_receipt: receipt },
-    });
-    expect(response.ok()).toBeTruthy();
-    const invalid = await request.post(rpcURL, {
-      headers: { authorization, apikey },
-      data: {
-        p_bill_id: bill_id,
-        p_items: [{ ...rows[0], name: "No guardado" }],
-        p_receipt: { ...receipt, merchant: "No guardado", discount_total: null },
-      },
-    });
-    expect(invalid.ok()).toBeFalsy();
-    await route.fulfill({ json: { ok: true } });
-  });
-  const uploaded = page.waitForResponse((res) => res.request().method() === "POST" && res.url().includes("/storage/v1/object/receipts/"), { timeout: 10_000 });
+  const uploaded = page.waitForResponse((res) => res.request().method() === "PUT" && res.url().includes("/api/receipts/"), { timeout: 10_000 });
   await page.locator('input[type="file"]').setInputFiles(picture);
-  expect((await uploaded).ok()).toBeTruthy();
+  const upload = await uploaded;
+  expect(upload.ok()).toBeTruthy();
+  const { photoId } = await upload.json();
+  const photoURL = `${upload.url()}/${photoId}`;
+  expect((await page.request.get(photoURL)).headers()["content-type"]).toBe("image/jpeg");
+  expect((await request.get(photoURL)).status()).toBe(401);
   await expect(page.getByRole("heading", { name: "¿Cómo la dividen?" })).toBeVisible();
-  await expect(page.getByText("$4.500")).toBeVisible();
+  const billId = new URL(upload.url()).pathname.split("/")[3];
+  const invalid = await page.request.post(new URL("/api/data/rpc/replace_receipt", upload.url()).href, {
+    headers: { origin: new URL(upload.url()).origin },
+    data: {
+      p_bill_id: billId,
+      p_items: [{ kind: "item", name: "No guardado", qty: 1, line_total: 4500, position: 0 }],
+      p_receipt: { status: "review", merchant: "No guardado", discount_total: null, total: 4500 },
+    },
+  });
+  expect(invalid.ok()).toBeFalsy();
+  await expect(page.getByText("$12.000")).toBeVisible();
   await page.getByRole("button", { name: /^Por ítem/ }).click();
   await expect(page.getByRole("heading", { name: "Revisa la boleta" })).toBeVisible();
-  await expect(page.getByLabel("Nombre de la salida")).toHaveValue("Mercado");
-  await expect(page.getByRole("button", { name: "Editar Empanada" })).toBeVisible();
+  await expect(page.getByLabel("Nombre de la salida")).toHaveValue("Boleta de prueba");
+  await expect(page.getByRole("button", { name: "Editar Pizza" })).toBeVisible();
   await expect(page.getByText("Cuadra con la boleta")).toBeVisible();
 });
 
 test("shows OCR failure and lets the host switch to manual entry", async ({ page }) => {
   await createBill(page);
-  await page.route("**/functions/v1/parse-receipt", (route) =>
+  await page.route("**/api/receipts/**/parse", (route) =>
     route.fulfill({ status: 500, json: { error: "El lector no está disponible" } }));
   await page.locator('input[type="file"]').setInputFiles(picture);
   await expect(page.getByRole("alert")).toHaveText("No pudimos leer la boleta. Prueba con otra foto o anótala a mano.");
@@ -1092,7 +1077,7 @@ test("creates games, plays multiplayer rounds and persists leaderboards", async 
       await lateGuest.goto(inviteLink);
       await lateGuest.getByLabel("Tu nombre").fill("Vale");
       await Promise.all([
-        lateGuest.waitForResponse((res) => res.url().includes("/rest/v1/game_scores") && res.request().method() === "GET"),
+        lateGuest.waitForResponse((res) => res.url().includes("/api/data/game_scores") && res.request().method() === "GET"),
         lateGuest.getByRole("button", { name: "Entrar", exact: true }).click(),
       ]);
       await openTab(lateGuest, "Juegos");
@@ -1156,14 +1141,15 @@ test("a round only takes scores from who was at the table when it started, and i
 
   async function apiAs(p: Page) {
     const [req] = await Promise.all([
-      p.waitForRequest((r) => r.url().includes("/rest/v1/game_scores")),
+      p.waitForRequest((r) => r.url().includes("/api/data/game_scores")),
       p.goto(`${mesa}/minijuegos`),
     ]);
-    const { authorization, apikey } = await req.allHeaders();
-    const headers = { authorization, apikey };
+    const { cookie } = await req.allHeaders();
+    const origin = new URL(req.url()).origin;
+    const headers = { cookie, origin };
     return {
-      rpc: (name: string, data: object) => p.request.post(new URL(`/rest/v1/rpc/${name}`, req.url()).href, { data, headers }),
-      get: async (path: string) => (await p.request.get(new URL(`/rest/v1/${path}`, req.url()).href, { headers })).json(),
+      rpc: (name: string, data: object) => p.request.post(new URL(`/api/data/rpc/${name}`, req.url()).href, { data, headers }),
+      get: async (path: string) => (await p.request.get(new URL(`/api/data/${path}`, req.url()).href, { headers })).json(),
     };
   }
 
@@ -1348,7 +1334,7 @@ test("each receipt shows who paid it and the table settles between several payer
   const guestContext = await browser.newContext();
   try {
     const guest = await guestContext.newPage();
-    const joined = guest.waitForRequest("**/rest/v1/rpc/join_bill");
+    const joined = guest.waitForRequest("**/api/data/rpc/join_bill");
     await joinAs(guest, baseURL, code, "Pablo");
     await expect(guest.getByRole("region", { name: "Pizzería" })).toContainText("Pagó Cata");
 
@@ -1362,7 +1348,7 @@ test("each receipt shows who paid it and the table settles between several payer
     await expect(page.getByRole("region", { name: "Pizzería" })).toContainText("1 sin asignar");
     await expect(item(page, "Pizza")).toHaveCount(0);
     const payer = page.getByRole("combobox", { name: "Quién pagó Bebidas" });
-    const saved = page.waitForRequest("**/rest/v1/rpc/set_receipt_payer");
+    const saved = page.waitForRequest("**/api/data/rpc/set_receipt_payer");
     await payer.selectOption({ label: "Pablo" });
     await expect(guest.getByRole("region", { name: "Bebidas" })).toContainText("Pagó Tú");
     await expect(guest.getByRole("region", { name: "Pizzería" })).toContainText("Pagó Cata");
@@ -1374,8 +1360,8 @@ test("each receipt shows who paid it and the table settles between several payer
     const { p_receipt_id } = setPayer.postDataJSON();
     const outsider = { p_receipt_id, p_user_id: crypto.randomUUID() };
     for (const [req, message] of [[await joined, "not host"], [setPayer, "not member"]] as const) {
-      const { authorization, apikey } = await req.allHeaders();
-      const res = await request.post(setPayer.url(), { headers: { authorization, apikey }, data: outsider });
+      const { cookie, origin } = await req.allHeaders();
+      const res = await request.post(setPayer.url(), { headers: { cookie, origin }, data: outsider });
       expect(await res.json()).toMatchObject({ message });
     }
 
@@ -1410,7 +1396,7 @@ test("each receipt keeps its own tip, inferred or edited, and closing shows the 
   await page.setViewportSize({ width: 390, height: 844 });
   await createBill(page);
   // La lectura deduce 10% en la primera boleta.
-  await page.route("**/rest/v1/rpc/replace_receipt", async (route) => {
+  await page.route("**/api/data/rpc/replace_receipt", async (route) => {
     const body = route.request().postDataJSON();
     if (body.p_receipt.status === "review") body.p_receipt.tip_pct = 10;
     await route.continue({ postData: JSON.stringify(body) });
@@ -1440,19 +1426,19 @@ test("each receipt keeps its own tip, inferred or edited, and closing shows the 
   const guestContext = await browser.newContext();
   try {
     const guest = await guestContext.newPage();
-    const joined = guest.waitForRequest("**/rest/v1/rpc/join_bill");
+    const joined = guest.waitForRequest("**/api/data/rpc/join_bill");
     await joinAs(guest, baseURL, code, "Pablo");
     await expect(yourPart(guest)).toContainText("$8.950");
     await expect(guest.getByRole("group", { name: /^Propina de/ })).toHaveCount(0);
 
     // Se corrige desde la mesa y los demás lo ven al instante. Solo el anfitrión puede.
     const tip = page.getByRole("group", { name: "Propina de Súper" });
-    const saved = page.waitForRequest("**/rest/v1/rpc/set_receipt_tip");
+    const saved = page.waitForRequest("**/api/data/rpc/set_receipt_tip");
     await tip.getByRole("button", { name: "0%", exact: true }).click();
     await expect(yourPart(guest)).toContainText("$8.500");
-    const { authorization, apikey } = await (await joined).allHeaders();
+    const { cookie, origin } = await (await joined).allHeaders();
     const denied = await guest.request.post((await saved).url(), {
-      headers: { authorization, apikey }, data: { ...(await saved).postDataJSON(), p_tip_pct: 50 },
+      headers: { cookie, origin }, data: { ...(await saved).postDataJSON(), p_tip_pct: 50 },
     });
     expect(await denied.json()).toMatchObject({ message: "not host" });
     await tip.getByRole("button", { name: "Otra" }).click();
@@ -1568,7 +1554,7 @@ test("an equal split that would drop a claimed item explains it in Spanish", asy
   await expect(yourPart(page)).toContainText("$5.000");
 
   // Otro dispositivo agregó el ítem reclamado y esta pantalla aún no lo ve: la base responde PT409.
-  await page.route("**/rest/v1/rpc/replace_receipt", async (route) => {
+  await page.route("**/api/data/rpc/replace_receipt", async (route) => {
     const body = route.request().postDataJSON();
     body.p_items = body.p_items.slice(1);
     await route.continue({ postData: JSON.stringify(body) });
@@ -1578,7 +1564,7 @@ test("an equal split that would drop a claimed item explains it in Spanish", asy
   await expect(page.locator(".error")).toHaveText("Alguien ya eligió ítems de esta boleta. Revísala y vuelve a intentar.");
   await expect(page.getByText("receipt claims require confirmation")).toHaveCount(0);
 
-  await page.unroute("**/rest/v1/rpc/replace_receipt");
+  await page.unroute("**/api/data/rpc/replace_receipt");
   await page.getByRole("button", { name: /^Partes iguales/ }).click();
   await page.getByRole("button", { name: "Ir a la cuenta" }).click();
   await expect(yourPart(page)).toContainText("$10.000");
@@ -1586,7 +1572,7 @@ test("an equal split that would drop a claimed item explains it in Spanish", asy
 
 test("a scan without a readable total asks for it before splitting equally", async ({ page }) => {
   await createBill(page);
-  await page.route("**/rest/v1/rpc/replace_receipt", async (route) => {
+  await page.route("**/api/data/rpc/replace_receipt", async (route) => {
     const body = route.request().postDataJSON();
     if (body.p_receipt.status === "review") Object.assign(body.p_receipt, { total: null, parse_ok: false });
     await route.continue({ postData: JSON.stringify(body) });
@@ -1601,7 +1587,7 @@ test("a scan without a readable total asks for it before splitting equally", asy
 });
 
 test("only the host can write receipts", async ({ page, browser, baseURL, request }) => {
-  const created = page.waitForResponse("**/rest/v1/rpc/create_bill");
+  const created = page.waitForResponse("**/api/data/rpc/create_bill");
   await createBill(page);
   const { id } = await (await created).json();
   await page.getByRole("link", { name: "Partes iguales, solo con el total" }).click();
@@ -1612,10 +1598,10 @@ test("only the host can write receipts", async ({ page, browser, baseURL, reques
   const guestContext = await browser.newContext();
   try {
     const guest = await guestContext.newPage();
-    const joined = guest.waitForRequest("**/rest/v1/rpc/join_bill");
+    const joined = guest.waitForRequest("**/api/data/rpc/join_bill");
     await joinAs(guest, baseURL, code, "Pablo");
-    const { authorization, apikey } = await (await joined).allHeaders();
-    const headers = { authorization, apikey };
+    const { cookie, origin } = await (await joined).allHeaders();
+    const headers = { cookie, origin };
     const rest = (await joined).url().replace("/rpc/join_bill", "");
     const [receipt] = await (await request.get(`${rest}/receipts?bill_id=eq.${id}`, { headers })).json();
     expect(receipt.total).toBe(5000);
@@ -1635,10 +1621,11 @@ test("only the host can write receipts", async ({ page, browser, baseURL, reques
 });
 
 test("the outings loader spins the logo and then opens to both sides", async ({ page }) => {
+  await createBill(page);
   await page.goto("/#/como-funciona");
   await expect(page.getByRole("link", { name: "Ver mis salidas" })).toBeVisible();
   const release = Promise.withResolvers<void>();
-  await page.route("**/rest/v1/bill_members?*", async (route) => {
+  await page.route("**/api/data/bill_members?*", async (route) => {
     await release.promise;
     await route.continue();
   });
@@ -1663,7 +1650,7 @@ test("moving between the screens of a table never shows a loading state", async 
     }).observe(document.body, { childList: true, subtree: true });
   });
   // Con la red lenta, una pantalla que espera sus datos se notaría.
-  await page.route("**/rest/v1/**", async (route) => {
+  await page.route("**/api/data/**", async (route) => {
     await new Promise((done) => setTimeout(done, 300));
     await route.continue();
   });

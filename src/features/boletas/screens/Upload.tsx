@@ -26,7 +26,7 @@ function useIsMobile() {
 }
 
 /** Paso 1 de 3: foto de la boleta. Mobile abre la cámara en vivo; desktop pide subir la imagen. */
-export function Upload({ billId, uid, receiptId }: { billId: string; uid: string; receiptId?: string }) {
+export function Upload({ billId, receiptId }: { billId: string; receiptId?: string }) {
   const [preview, setPreview] = useState<string | null>(null);
   const [phase, setPhase] = useState<Phase>("pick");
   const [error, setError] = useState<string | null>(null);
@@ -46,11 +46,11 @@ export function Upload({ billId, uid, receiptId }: { billId: string; uid: string
     try {
       setPhase("uploading");
       const image = await compressImage(file);
-      const path = await uploadReceiptPhoto({ billId, uid, receiptId, image });
+      const photoId = await uploadReceiptPhoto({ billId, receiptId, image });
 
       setPhase("reading");
       failure = "No pudimos leer la boleta. Prueba con otra foto o anótala a mano.";
-      await readReceiptPhoto({ billId, receiptId, path });
+      await readReceiptPhoto({ billId, receiptId, photoId });
       await prefetchTable(billId);
       go(`/b/${billId}/division${suffix}`);
     } catch (e) {
