@@ -50,8 +50,7 @@ export const describePayout = (d: PayoutDetails) =>
 export const payoutText = (d: PayoutDetails) => describePayout(d).map(({ label, value }) => `${label}: ${value}`).join("\n");
 
 /** Un dato por línea y sin etiquetas, como se comparten en Chile para pegarlos en la app del banco. */
-export const transferText = (d: PayoutDetails, amount: string) =>
-  [...describePayout(d).map(({ value }) => value), amount].join("\n");
+export const transferText = (d: PayoutDetails) => describePayout(d).map(({ value }) => value).join("\n");
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

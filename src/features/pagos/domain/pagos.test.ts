@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { PAYOUT_DAYS } from "@/shared/retention";
 import { formatDocument, parseDocument, parseRut } from "./documentId";
-import { incoming, isPaid, transferSentence } from "./payments";
+import { incoming, isPaid, ownTransfers, transferSentence } from "./payments";
 import { payoutExpired, transferText } from "./payout";
 
 describe("RUT", () => {
@@ -32,16 +32,16 @@ describe("RUT", () => {
 });
 
 describe("datos de transferencia", () => {
-  it("copia un dato por línea, con el monto al final y sin correo si no hay", () => {
+  it("copia un dato por línea, sin el monto y sin correo si no hay", () => {
     const details = {
       holder_name: "Pedro Soto", document_id: "12345678-5", bank: "Banco de Chile",
       account_type: "Cuenta corriente", account_number: "001234567", email: "pedro@correo.cl",
     };
     const text = "Pedro Soto\n12.345.678-5\nBanco de Chile\nCuenta corriente\n001234567";
-    expect(transferText(details, "$12.400")).toBe(`${text}\npedro@correo.cl\n$12.400`);
-    expect(transferText({ ...details, email: "" }, "$12.400")).toBe(`${text}\n$12.400`);
-    expect(transferText({ ...details, document_id: null }, "$12.400")).toBe(
-      "Pedro Soto\nBanco de Chile\nCuenta corriente\n001234567\npedro@correo.cl\n$12.400",
+    expect(transferText(details)).toBe(`${text}\npedro@correo.cl`);
+    expect(transferText({ ...details, email: "" })).toBe(text);
+    expect(transferText({ ...details, document_id: null })).toBe(
+      "Pedro Soto\nBanco de Chile\nCuenta corriente\n001234567\npedro@correo.cl",
     );
   });
 
@@ -63,6 +63,13 @@ describe("pagos marcados", () => {
     expect(incoming(transfers, payments, "pedro")).toEqual({ total: 2, pending: ["luis"] });
     expect(incoming(transfers, payments, "sol")).toEqual({ total: 1, pending: ["ana"] });
     expect(incoming(transfers, payments, "ana")).toEqual({ total: 0, pending: [] });
+  });
+
+  it("muestra a cada persona solo las transferencias en que participa", () => {
+    expect(ownTransfers(transfers, "pedro")).toEqual([transfers[0], transfers[1]]);
+    expect(ownTransfers(transfers, "luis")).toEqual([transfers[1]]);
+    expect(ownTransfers(transfers, "sol")).toEqual([transfers[2]]);
+    expect(ownTransfers(transfers, "otra")).toEqual([]);
   });
 
   it("no confunde pagos a personas distintas", () => {

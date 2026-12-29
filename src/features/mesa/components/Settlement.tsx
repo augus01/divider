@@ -1,4 +1,4 @@
-import { incoming, isPaid, TransferActions, transferSentence, type PagosModel } from "@/features/pagos";
+import { incoming, isPaid, ownTransfers, TransferActions, transferSentence, type PagosModel } from "@/features/pagos";
 import { money } from "@/shared/format";
 import { PAYOUT_DAYS } from "@/shared/retention";
 import { joinNames } from "../domain/tableView";
@@ -17,17 +17,18 @@ function Incoming({ mesa: { transfers, uid, nameOf }, pagos }: Props) {
   );
 }
 
-function Hint({ mesa: { closed, done, payers, uid, nameOf } }: Pick<Props, "mesa">) {
+function Hint({ mesa: { closed, done, payers, transfers, uid, nameOf } }: Pick<Props, "mesa">) {
   const [onlyPayer] = payers;
-  if (closed || done) return "Nadie le debe a nadie.";
+  if (closed || done) return transfers.length ? "No debes ni te deben nada." : "Nadie le debe a nadie.";
   if (payers.size > 1) return "Verás las transferencias cuando todo esté asignado.";
   return onlyPayer === uid ? "Te transfieren a ti" : `Le transfieren a ${nameOf(onlyPayer)}`;
 }
 
 /** Quién le debe a quién. Con `actions` y la cuenta cerrada, cada línea permite copiar los datos y marcar el pago. */
 export function Settlement({ mesa, pagos, actions = false }: Props) {
-  const { members, payers, transfers, closed, payoutsExpired, uid, cur, nameOf, tipTotal } = mesa;
+  const { members, payers, closed, payoutsExpired, uid, cur, nameOf, tipTotal } = mesa;
   if (!payers.size || members.length < 2) return null;
+  const transfers = ownTransfers(mesa.transfers, uid);
   const settling = closed && pagos.loaded;
   return (
     <div role="group" aria-label="Transferencias" className="settlement">
@@ -43,7 +44,7 @@ export function Settlement({ mesa, pagos, actions = false }: Props) {
               <p>{before} <strong className="num">{amount}</strong> {after}</p>
               {settling && <span className={`pill ${paid ? "pill-menta" : "pill-brasa"}`}>{paid ? "Pagado" : "Pendiente"}</span>}
             </div>
-            {actions && settling && <TransferActions pagos={pagos} transfer={t} amount={amount} uid={uid} expired={payoutsExpired} nameOf={nameOf} />}
+            {actions && settling && <TransferActions pagos={pagos} transfer={t} uid={uid} expired={payoutsExpired} nameOf={nameOf} />}
           </div>
         );
       })}

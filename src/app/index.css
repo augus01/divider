@@ -346,7 +346,7 @@ textarea.field::placeholder { color: var(--muted); }
 .resumen-card .avatar.me { background: var(--menta); box-shadow: none; }
 .resumen-card .debe-chevron, .resumen-card .debe-detail { color: var(--muted); }
 .resumen-card .debe-detail p + p { color: var(--ink-2); }
-.resumen-card .me { margin: 0 -8px 4px; padding-left: 8px; padding-right: 8px; border-radius: var(--r-md); border-bottom: 0; background: var(--menta-tint, #f3fef9); }
+.resumen-card :is(.debe-item, .debe-row).me { margin: 0 -8px 4px; padding-left: 8px; padding-right: 8px; border-radius: var(--r-md); border-bottom: 0; background: var(--menta-tint, #f3fef9); }
 
 /* Barra y burbujas de la mesa */
 html:has(.table-shell) { scroll-padding: 64px 0 124px; }
