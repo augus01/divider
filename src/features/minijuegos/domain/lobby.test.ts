@@ -13,7 +13,7 @@ describe("lobbyStatus", () => {
     const s = lobbyStatus(members, [{ uid: "a", readyFor: key }, { uid: "c", readyFor: lobbyKey(null) }], "a", key);
     expect(s.rows.map((r) => r.state)).toEqual(["ready", "present", "away"]);
     expect(s.rows[0].isHost).toBe(true);
-    expect(s).toMatchObject({ readyCount: 1, total: 3, allReady: false, waiting: ["Camila", "Diego"] });
+    expect(s).toMatchObject({ readyCount: 1, total: 2, allReady: false, waiting: ["Camila"] });
   });
 
   it("habilita el inicio cuando todos los integrantes están listos", () => {
@@ -27,6 +27,15 @@ describe("lobbyStatus", () => {
     expect(lobbyStatus([members[0]], [{ uid: "a", readyFor: key }, { uid: "x", readyFor: key }], "a", key))
       .toMatchObject({ readyCount: 1, total: 1, allReady: true });
     expect(lobbyStatus([], [], "a", key).allReady).toBe(false);
+  });
+
+  it("deja partir sin quien se desconectó y lo vuelve a contar cuando regresa", () => {
+    const key = lobbyKey(null);
+    const gone = lobbyStatus(members, [{ uid: "a", readyFor: key }, { uid: "c", readyFor: key }], "a", key);
+    expect(gone.rows[2].state).toBe("away");
+    expect(gone).toMatchObject({ readyCount: 2, total: 2, allReady: true, waiting: [] });
+    const back = lobbyStatus(members, [{ uid: "a", readyFor: key }, { uid: "c", readyFor: key }, { uid: "d", readyFor: null }], "a", key);
+    expect(back).toMatchObject({ readyCount: 2, total: 3, allReady: false, waiting: ["Diego"] });
   });
 
   it("al partir una ronda los listos anteriores caducan", () => {

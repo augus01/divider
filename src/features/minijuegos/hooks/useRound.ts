@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createRound, joinLobby, loadRoundResults, submitRoundScore } from "../api/rounds";
-import { GAMES, wasMemberAtRound, type CastigoKind, type GameKind, type GameRound, type GameScore } from "../domain/games";
+import { GAMES, playsRound, type CastigoKind, type GameKind, type GameRound, type GameScore } from "../domain/games";
 import { lobbyKey } from "../domain/lobby";
 import { failureMessage } from "@/shared/errors";
 import { poll, pollFailure } from "@/shared/poll";
@@ -167,6 +167,7 @@ export function useRound(billId: string, uid: string, name: string) {
     game: castigo.game,
     setCastigo,
     readyKey,
+    uid,
     ready: readyFor === readyKey,
     setReady,
     start,
@@ -182,7 +183,7 @@ export function useFollowHost(r: ReturnType<typeof useRound>, billId: string, go
   const latest = r.latestRound;
   const alreadyScored = latest ? r.myScore(latest.id) != null : false;
   useEffect(() => {
-    if (!enabled || !latest || alreadyScored || !wasMemberAtRound(joinedAt, latest)) return;
+    if (!enabled || !latest || alreadyScored || !playsRound(r.uid, joinedAt, latest)) return;
     const seen = getSeenRoundId(billId);
     if (seen === latest.id) return;
     const ageMs = Date.now() - Date.parse(latest.created_at);
@@ -190,5 +191,5 @@ export function useFollowHost(r: ReturnType<typeof useRound>, billId: string, go
       markRoundSeen(billId, latest.id);
       go(`/b/${billId}/reflejos`);
     }
-  }, [enabled, latest, alreadyScored, joinedAt, billId, go]);
+  }, [enabled, latest, alreadyScored, r.uid, joinedAt, billId, go]);
 }

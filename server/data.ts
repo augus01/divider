@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { consumeRateLimit, userData, type Backend } from "./auth/backend.ts";
-import { getUserToken, invalidateUserToken, rateSubject } from "./auth/session.ts";
+import { getUserToken, invalidateUserToken, rateSubjects } from "./auth/session.ts";
 import { HttpError, readBody } from "./http.ts";
 
 const tables = new Set(["bills", "bill_members", "items", "claims", "receipts", "game_rounds", "game_scores", "lobby_presence"]);
@@ -20,7 +20,7 @@ export async function sendData(config: Backend, req: IncomingMessage, res: Serve
   const method = req.method ?? "";
   if (!isDataRoute(method, path)) throw new HttpError(404, "Ruta no disponible.");
   const token = await getUserToken(config, req, method === "GET");
-  if (path === "rpc/join_bill") await consumeRateLimit(config, "join", rateSubject(req));
+  if (path === "rpc/join_bill") await consumeRateLimit(config, "join", rateSubjects(req));
 
   const headers: Record<string, string> = {};
   const prefer = req.headers.prefer;
@@ -40,7 +40,27 @@ export async function sendData(config: Backend, req: IncomingMessage, res: Serve
   res.writeHead(result.status, {
     "Cache-Control": "no-store",
     ...(retryAfter ? { "Retry-After": retryAfter } : {}),
-    ...(contentType ? { "Content-Type": contentType } : {}),
+    ...(result.ok ? (contentType ? { "Content-Type": contentType } : {}) : { "Content-Type": "application/json" }),
   });
-  res.end(await result.text());
+  const text = await result.text();
+  res.end(result.ok ? text : JSON.stringify(publicError(result.status, text)));
+}
+
+// La Data API describe tablas, columnas, funciones y permisos en sus errores: al navegador solo llegan
+// los textos fijos que levantan los procedimientos propios y los códigos que la app traduce.
+export function publicError(status: number, text: string) {
+  let body: { code?: unknown; message?: unknown; details?: unknown } = {};
+  try {
+    const parsed: unknown = JSON.parse(text);
+    if (parsed && typeof parsed === "object") body = parsed;
+  } catch { /* cuerpo sin JSON */ }
+  const code = typeof body.code === "string" ? body.code : "";
+  const message = typeof body.message === "string" ? body.message : "";
+  if (status === 401) return { message: "not authenticated" };
+  if (code === "P0001" && message.length <= 80) return { code, message };
+  // Ítems ya elegidos de una boleta que se reemplaza: la app los necesita para pedir confirmación.
+  if (code === "PT409" && typeof body.details === "string") return { code, message, details: body.details };
+  if (code === "22003") return { code, message: "out of range" };
+  if (code === "23514" && message.includes("amount_limit")) return { code, message: "amount_limit" };
+  return { message: "No pudimos completar la solicitud." };
 }

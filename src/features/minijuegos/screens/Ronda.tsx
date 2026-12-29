@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { TableShell, useTable, type Member } from "@/features/cuenta";
-import { GAMES, wasMemberAtRound, type GameRound } from "../domain/games";
+import { GAMES, playsRound, type GameRound } from "../domain/games";
 import { lobbyStatus } from "../domain/lobby";
 import { markRoundSeen, useRound } from "../hooks/useRound";
 import { Countdown } from "../components/Countdown";
@@ -47,11 +47,11 @@ function Lobby({ billId, uid, me, members, hostId }: { billId: string; uid: stri
     if (knownRoundId.current === undefined) { knownRoundId.current = id; return; }
     if (id === knownRoundId.current) return;
     knownRoundId.current = id;
-    if (latest && wasMemberAtRound(me.joined_at, latest)) {
+    if (latest && playsRound(uid, me.joined_at, latest)) {
       setConfigTrigger(null);
       setLaunching(latest);
     }
-  }, [r.loading, latest, me.joined_at]);
+  }, [r.loading, latest, uid, me.joined_at]);
 
   if (r.loading) return <LogoLoader label="Cargando sala…" />;
 
@@ -59,7 +59,7 @@ function Lobby({ billId, uid, me, members, hostId }: { billId: string; uid: stri
   const stakes = game.ranked && r.castigo.kind === "recargo" ? `Recargo ${r.castigo.pct}% al último` : "Sin recargo";
   const lobby = lobbyStatus(members, r.players, hostId, r.readyKey);
   const hostName = members.find((m) => m.user_id === hostId)?.name ?? "el anfitrión";
-  const pending = latest && !launching && wasMemberAtRound(me.joined_at, latest) && !r.myScore(latest.id) ? latest : null;
+  const pending = latest && !launching && playsRound(uid, me.joined_at, latest) && !r.myScore(latest.id) ? latest : null;
   const enter = (round: GameRound) => { markRoundSeen(billId, round.id); go(`/b/${billId}/reflejos`); };
 
   async function handleStart() {
@@ -109,7 +109,7 @@ function Lobby({ billId, uid, me, members, hostId }: { billId: string; uid: stri
 
       {isHost && !launching && <RecargoPicker value={r.castigo} applies={game.ranked} onChange={r.setCastigo} />}
 
-      <LobbyPlayers rows={lobby.rows} readyCount={lobby.readyCount} uid={uid} />
+      <LobbyPlayers rows={lobby.rows} readyCount={lobby.readyCount} total={lobby.total} uid={uid} />
 
       {(startError || r.error) && <div className="error" role="alert">{startError ?? r.error}</div>}
 

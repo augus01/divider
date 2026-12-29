@@ -19,5 +19,5 @@ export const closeErrorMessage = (error: Failure) =>
 export const claimErrorMessage = (error: Failure) => failureMessage(error, "No pudimos guardar el cambio. Intenta de nuevo.");
 
 export const joinErrorMessage = (error: Failure) => error.message.includes("not found")
-  ? "No encontramos una salida abierta con ese código."
+  ? "No encontramos una salida con ese código."
   : failureMessage(error, "No pudimos entrar a la salida. Intenta de nuevo.");

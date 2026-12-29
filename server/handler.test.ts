@@ -1,8 +1,10 @@
 import { createServer } from "node:http";
 import { createHash } from "node:crypto";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { rateSubject } from "./auth/session.ts";
+import { rateSubjects } from "./auth/session.ts";
 import { handle } from "./handler.ts";
+import { HttpError } from "./http.ts";
+import { publicError } from "./data.ts";
 
 const mocks = vi.hoisted(() => ({
   auth: vi.fn<typeof fetch>(),
@@ -61,21 +63,31 @@ afterEach(() => {
 });
 
 describe("sesión invitada", () => {
-  it("usa el cliente verificado por Hosting y no el prefijo que envía el cliente", () => {
+  it("cuenta las direcciones públicas de los últimos saltos y no el prefijo que envía el cliente", () => {
     const req = {
-      headers: { "x-forwarded-for": "192.0.2.99, 192.0.2.1, 192.0.2.2, 192.0.2.3, 192.0.2.4" },
+      headers: { "x-forwarded-for": "192.0.2.99, 203.0.113.7, 198.51.100.2, 10.0.3.4, 198.51.100.2" },
       socket: { remoteAddress: "127.0.0.1" },
     };
     const hash = (address: string) => createHash("sha256").update(address).digest("hex");
     try {
       vi.stubEnv("AMPLIFY_DEPLOYMENT_ID", "test-deployment");
-      expect(rateSubject(req)).toBe(hash("192.0.2.1"));
-      expect(rateSubject({ ...req, headers: {} })).toBe(hash("127.0.0.1"));
+      expect(rateSubjects(req)).toEqual([hash("203.0.113.7"), hash("198.51.100.2")]);
+      expect(rateSubjects({ ...req, headers: {} })).toEqual([hash("127.0.0.1")]);
+      expect(rateSubjects({ ...req, headers: { "x-forwarded-for": "10.0.0.1, nope" } })).toEqual([hash("127.0.0.1")]);
       vi.stubEnv("AMPLIFY_DEPLOYMENT_ID", "");
-      expect(rateSubject(req)).toBe(hash("127.0.0.1"));
+      expect(rateSubjects(req)).toEqual([hash("127.0.0.1")]);
     } finally {
       vi.unstubAllEnvs();
     }
+  });
+
+  it("responde 429 al pasar el límite de sesiones nuevas", async () => {
+    mocks.auth.mockResolvedValue(new Response(null, { status: 401 }));
+    mocks.limit.mockRejectedValue(new HttpError(429, "Hay demasiados intentos. Espera un minuto e intenta de nuevo."));
+    const res = await fetch(`${origin}/api/session/guest`, { method: "POST", headers: { origin } });
+    expect(res.status).toBe(429);
+    expect(res.headers.get("retry-after")).toBe("60");
+    expect(mocks.create).not.toHaveBeenCalled();
   });
 
   it("no crea una identidad desde una visita sin cookie", async () => {
@@ -150,7 +162,7 @@ describe("API de datos y boletas", () => {
     const res = await fetch(origin + "/api/data/items", { headers: { cookie: session } });
     expect(res.status).toBe(429);
     expect(res.headers.get("Retry-After")).toBe("45");
-    expect(await res.json()).toEqual({ code: "THROTTLED" });
+    expect(await res.json()).toEqual({ message: "No pudimos completar la solicitud." });
   });
 
   it("limita los intentos de unión y reenvía solo el token de la sesión", async () => {
@@ -160,7 +172,7 @@ describe("API de datos y boletas", () => {
       body: JSON.stringify({ bill_code: "CDDE28", member_name: "Invitado" }),
     });
     expect(res.status).toBe(200);
-    expect(mocks.limit).toHaveBeenCalledWith(expect.anything(), "join", expect.stringMatching(/^[0-9a-f]{64}$/));
+    expect(mocks.limit).toHaveBeenCalledWith(expect.anything(), "join", [expect.stringMatching(/^[0-9a-f]{64}$/)]);
     expect(mocks.data).toHaveBeenCalledWith(expect.any(URL), expect.objectContaining({
       headers: { "content-type": "application/json", authorization: "Bearer user-jwt" },
     }));
@@ -320,5 +332,31 @@ describe("diagnóstico de errores de boletas", () => {
       method: "POST", path: "/api/receipts/:billId/:slot/:photoId/parse",
       name: "ValidationException", message: "Unrecognized error message omitted", httpStatusCode: 400, requestId: "aws-request-123",
     }]]);
+  });
+});
+
+describe("errores de la Data API", () => {
+  it("no reenvía tablas, columnas, funciones ni permisos", async () => {
+    mocks.data.mockResolvedValue(new Response(JSON.stringify({
+      code: "42501", message: "permission denied for table claims", hint: "Grant the required privileges", details: null,
+    }), { status: 403, headers: { "content-type": "application/json" } }));
+    const res = await fetch(`${origin}/api/data/bills?select=nope`, { headers: { cookie: "amplifygen3.session_token=errores" } });
+    expect(res.status).toBe(403);
+    expect(await res.json()).toEqual({ message: "No pudimos completar la solicitud." });
+  });
+
+  it("conserva solo los textos propios y los códigos que la app traduce", () => {
+    expect(publicError(400, JSON.stringify({ code: "P0001", message: "bill not found", hint: "x" })))
+      .toEqual({ code: "P0001", message: "bill not found" });
+    expect(publicError(409, JSON.stringify({ code: "PT409", message: "receipt claims require confirmation", details: '["a"]', hint: null })))
+      .toEqual({ code: "PT409", message: "receipt claims require confirmation", details: '["a"]' });
+    expect(publicError(400, JSON.stringify({ code: "22003", message: "integer out of range for column total" })))
+      .toEqual({ code: "22003", message: "out of range" });
+    expect(publicError(400, JSON.stringify({ code: "23514", message: 'violates check constraint "items_amount_limit"' })))
+      .toEqual({ code: "23514", message: "amount_limit" });
+    expect(publicError(401, JSON.stringify({ code: "PGRST301", message: "JWT expired" }))).toEqual({ message: "not authenticated" });
+    expect(publicError(404, JSON.stringify({ code: "PGRST202", message: "Could not find the function public.create_bill(wrong)" })))
+      .toEqual({ message: "No pudimos completar la solicitud." });
+    expect(publicError(502, "<html>")).toEqual({ message: "No pudimos completar la solicitud." });
   });
 });

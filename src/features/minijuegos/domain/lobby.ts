@@ -22,12 +22,14 @@ export function lobbyStatus(
       state: !p ? "away" : p.readyFor === key ? "ready" : "present",
     };
   });
-  const readyCount = rows.filter((r) => r.state === "ready").length;
+  // Solo cuenta quien está en la sala: quien no ha entrado o se desconectó no frena la partida.
+  const inRoom = rows.filter((r) => r.state !== "away");
+  const readyCount = inRoom.filter((r) => r.state === "ready").length;
   return {
     rows,
     readyCount,
-    total: rows.length,
-    allReady: rows.length > 0 && readyCount === rows.length,
-    waiting: rows.filter((r) => r.state !== "ready").map((r) => r.name),
+    total: inRoom.length,
+    allReady: inRoom.length > 0 && readyCount === inRoom.length,
+    waiting: inRoom.filter((r) => r.state !== "ready").map((r) => r.name),
   };
 }

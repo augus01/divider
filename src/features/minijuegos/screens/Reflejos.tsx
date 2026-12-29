@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useTable, type Member } from "@/features/cuenta";
-import { computeLeaderboard, GAMES, plausible, wasMemberAtRound, type GameKind } from "../domain/games";
+import { computeLeaderboard, GAMES, plausible, playsRound, type GameKind } from "../domain/games";
 import { isBoardGame } from "../domain/boards";
 import { BEATS, INSTRUCTIONS, phaseTitle, type Phase } from "../domain/gameCopy";
 import { GameArt, gameColors } from "../components/GameCover";
@@ -104,10 +104,10 @@ function Game({ billId, uid, name, joinedAt, members, isHost }: {
         text={isHost ? "Elige un juego en la sala y parte cuando todos estén listos." : "Entra a la sala, marca que estás listo y espera a que el anfitrión inicie."} />
     );
   }
-  if (!existing && !wasMemberAtRound(joinedAt, round)) {
+  if (!existing && !playsRound(uid, joinedAt, round)) {
     return (
       <NoGame billId={billId} title="Esta ronda ya partió" action={{ label: "Ver ranking", view: isHost ? "ranking" : "minijuegos" }}
-        text="Empezó antes de que entraras a la salida. Puedes jugar la próxima." />
+        text="Empezó sin ti porque no estabas en la sala. Puedes jugar la próxima." />
     );
   }
 

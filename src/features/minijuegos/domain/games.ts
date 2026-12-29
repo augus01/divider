@@ -12,6 +12,8 @@ export type GameRound = {
   castigo_pct: number;
   created_by: string;
   created_at: string;
+  /** Quienes estaban en la sala al partir. Sin lista (rondas antiguas) juegan todos los integrantes. */
+  player_ids?: string[] | null;
 };
 
 export type GameScore = {
@@ -42,6 +44,10 @@ export const plausible = (g: GameKind, ms: number | null | undefined): ms is num
 export const wasMemberAtRound = (joinedAt: string | undefined, round: GameRound): boolean =>
   !joinedAt || Date.parse(joinedAt) <= Date.parse(round.created_at);
 
+/** Juega la ronda quien ya era integrante y estaba en la sala cuando partió. */
+export const playsRound = (uid: string, joinedAt: string | undefined, round: GameRound): boolean =>
+  wasMemberAtRound(joinedAt, round) && (!round.player_ids || round.player_ids.includes(uid));
+
 export type LeaderboardEntry = {
   uid: string;
   name: string;
@@ -67,8 +73,8 @@ export function computeLeaderboard(
   members: Member[],
 ): RoundLeaderboard {
   const memberMap = new Map(members.map((m) => [m.user_id, m.name]));
-  // Quien llegó después de creada la ronda no participa en ella.
-  const lateIds = new Set(members.filter((m) => !wasMemberAtRound(m.joined_at, round)).map((m) => m.user_id));
+  // Quien llegó después de creada la ronda, o no estaba en la sala al partir, no participa en ella.
+  const lateIds = new Set(members.filter((m) => !playsRound(m.user_id, m.joined_at, round)).map((m) => m.user_id));
   const roundScores = scores
     .filter((s) => s.round_id === round.id && plausible(round.game, s.score_ms) && !lateIds.has(s.user_id))
     .sort((a, b) => a.score_ms - b.score_ms || a.created_at.localeCompare(b.created_at));
@@ -88,7 +94,7 @@ export function computeLeaderboard(
 
   const doneIds = new Set(done.map((d) => d.uid));
   const pending = members
-    .filter((m) => !doneIds.has(m.user_id) && wasMemberAtRound(m.joined_at, round))
+    .filter((m) => !doneIds.has(m.user_id) && playsRound(m.user_id, m.joined_at, round))
     .map((m) => ({ uid: m.user_id, name: m.name }));
 
   const allDone = pending.length === 0 && done.length > 0;

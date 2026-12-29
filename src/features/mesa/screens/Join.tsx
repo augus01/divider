@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ensureSession, prefetchTable } from "@/features/cuenta";
+import { cachedTable, ensureSession, prefetchTable } from "@/features/cuenta";
 import { errorMessage } from "@/shared/errors";
 import { prefetchRounds } from "@/features/minijuegos";
 import { storedName } from "@/shared/storedName";
@@ -27,7 +27,8 @@ export function Join({ code: inviteCode, onSession }: { code?: string; onSession
       const { billId, error } = await joinBill(c, n);
       if (error) return setError(joinErrorMessage(error));
       await Promise.all([prefetchTable(billId), prefetchRounds(billId)]);
-      go(`/b/${billId}`);
+      // Una salida cerrada ya no se edita: quien llega con el código va directo al resumen.
+      go(cachedTable(billId)?.bill.status === "closed" ? `/b/${billId}/resumen` : `/b/${billId}`);
     } catch (error) {
       setError(errorMessage(error));
     } finally {
