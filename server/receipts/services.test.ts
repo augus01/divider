@@ -25,7 +25,7 @@ vi.mock("@aws-sdk/client-bedrock-runtime", async (original) => ({
 const config = { url: "https://backend.example", key: "publishable" };
 const photo = new Uint8Array([1, 2, 3]);
 const draft = { items: [{ name: "Café", line_total: "2000" }] };
-const profileId = "us.anthropic.claude-haiku-5-5";
+const profileId = "global.anthropic.claude-haiku-4-5-20251001-v1:0";
 const transcript = { output: { message: { content: [{ toolUse: { name: "record_receipt", input: draft } }] } } };
 
 beforeEach(() => {
@@ -51,9 +51,8 @@ it("uses the injected S3 name and Region for private receipt writes and reads", 
   expect(mocks.s3.send.mock.calls.map(([command]) => command.input.Bucket)).toEqual(["divider-receipts", "divider-receipts"]);
 });
 
-it("uses the injected Haiku 5.5 profile ahead of the configured fallback", async () => {
-  vi.stubEnv("BEDROCK_MODEL_ID", profileId);
-  vi.stubEnv("AI_MODEL_ID", "other-model");
+it("uses Haiku 4.5 even when the integration injects the Haiku 5.5 profile", async () => {
+  vi.stubEnv("BEDROCK_MODEL_ID", "us.anthropic.claude-haiku-5-5");
   await expect(receiptServices(config).transcribe(photo, "jpeg")).resolves.toEqual(draft);
   expect(mocks.bedrock.create).toHaveBeenCalledWith({ region: "us-east-1" });
   const [command] = mocks.bedrock.send.mock.calls[0];
@@ -66,9 +65,9 @@ it("uses the injected Haiku 5.5 profile ahead of the configured fallback", async
 });
 
 it.each([["", profileId], ["configured-model", "configured-model"]])(
-  "resolves the model when no pinned ID is injected (AI_MODEL_ID=%j)",
+  "resolves the model from AI_MODEL_ID or the default (AI_MODEL_ID=%j)",
   async (configured, expected) => {
-    vi.stubEnv("BEDROCK_MODEL_ID", "");
+    vi.stubEnv("BEDROCK_MODEL_ID", "us.anthropic.claude-haiku-5-5");
     vi.stubEnv("AI_MODEL_ID", configured);
     await receiptServices(config).transcribe(photo, "jpeg");
     expect(mocks.bedrock.send.mock.calls[0][0].input.modelId).toBe(expected);

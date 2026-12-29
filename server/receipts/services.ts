@@ -8,7 +8,7 @@ import { HttpError } from "../http.ts";
 import { SYSTEM, TOOL } from "./prompt.ts";
 
 export const imageLimit = Math.floor(3.5 * 1024 * 1024);
-const DEFAULT_BEDROCK_MODEL_ID = "us.anthropic.claude-haiku-5-5";
+const DEFAULT_BEDROCK_MODEL_ID = "global.anthropic.claude-haiku-4-5-20251001-v1:0";
 export type Format = "jpeg" | "png" | "webp";
 export type ReceiptServices = {
   put: (key: string, bytes: Uint8Array, format: Format) => Promise<void>;
@@ -40,7 +40,8 @@ export function receiptServices(config: Backend): ReceiptServices {
   const bucket = process.env.BUCKET_NAME;
   const bucketRegion = process.env.BUCKET_REGION;
   const bedrockRegion = process.env.BEDROCK_REGION;
-  const model = process.env.BEDROCK_MODEL_ID || process.env.AI_MODEL_ID || DEFAULT_BEDROCK_MODEL_ID;
+  // La integración de Bedrock inyecta el perfil de Haiku 5.5 en BEDROCK_MODEL_ID; no se usa.
+  const model = process.env.AI_MODEL_ID || DEFAULT_BEDROCK_MODEL_ID;
   if (!bucket || !bucketRegion) throw new HttpError(503, "Falta conectar el almacenamiento de boletas.");
   const s3 = new S3Client({ region: bucketRegion });
   return {
