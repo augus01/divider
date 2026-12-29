@@ -39,13 +39,13 @@ export function enforceOrigin(req: IncomingMessage) {
   throw new HttpError(403, "Origen no permitido.");
 }
 
-// Deja en los registros la causa de un error inesperado, sin claves ni contenido de la solicitud.
-export function logError(req: IncomingMessage, error: unknown) {
+// Describe la causa de un error inesperado, sin claves ni contenido de la solicitud.
+export function describeError(req: IncomingMessage, error: unknown) {
   const e = error instanceof Error ? error : new Error(String(error));
   const key = process.env.AWS_BEARER_TOKEN_BEDROCK;
   const message = (key ? e.message.replaceAll(key, "[clave]") : e.message).slice(0, 500);
   const meta = "$metadata" in e ? e.$metadata as { httpStatusCode?: number; requestId?: string } : undefined;
-  console.error("DIVIDER_ERROR " + JSON.stringify({
+  return {
     method: req.method,
     path: (req.url ?? "").split("?")[0],
     name: e.name,
@@ -55,5 +55,11 @@ export function logError(req: IncomingMessage, error: unknown) {
     bedrockModel: process.env.BEDROCK_MODEL_ID || process.env.AI_MODEL_ID || "predeterminado",
     bedrockRegion: process.env.BEDROCK_REGION || "sin configurar",
     bedrockKey: key ? "configurada" : "sin configurar",
-  }));
+  };
+}
+
+// Solo los entornos de prueba de Amplify muestran la causa en la respuesta; producción nunca.
+export function showsErrorDetail() {
+  const name = process.env.AMPLIFY_ENVIRONMENT_NAME ?? "";
+  return name === "preview" || name.startsWith("preview-");
 }

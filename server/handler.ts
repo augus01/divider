@@ -2,7 +2,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { backend } from "./auth/backend.ts";
 import { getSession, startGuest } from "./auth/session.ts";
 import { sendData } from "./data.ts";
-import { enforceOrigin, HttpError, json, logError } from "./http.ts";
+import { enforceOrigin, describeError, HttpError, json, showsErrorDetail } from "./http.ts";
 import { sendReceipt } from "./receipts/routes.ts";
 
 export async function handle(req: IncomingMessage, res: ServerResponse) {
@@ -24,7 +24,8 @@ export async function handle(req: IncomingMessage, res: ServerResponse) {
       json(res, 404, { error: "Ruta no disponible." });
     }
   } catch (error) {
-    if (!(error instanceof HttpError)) logError(req, error);
+    const detail = error instanceof HttpError ? undefined : describeError(req, error);
+    if (detail) console.error("DIVIDER_ERROR " + JSON.stringify(detail));
     if (res.headersSent) {
       res.destroy();
       return;
@@ -33,7 +34,10 @@ export async function handle(req: IncomingMessage, res: ServerResponse) {
       if (error.status === 429) res.setHeader("Retry-After", "60");
       json(res, error.status, { error: error.message });
     } else {
-      json(res, 502, { error: "No pudimos completar la solicitud. Intenta de nuevo." });
+      json(res, 502, {
+        error: "No pudimos completar la solicitud. Intenta de nuevo.",
+        ...(showsErrorDetail() ? { detail } : {}),
+      });
     }
   }
 }

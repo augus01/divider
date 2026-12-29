@@ -178,6 +178,18 @@ describe("API de datos y boletas", () => {
 
     expect(parsed.status).toBe(502);
     expect(await parsed.json()).toEqual({ error: "No pudimos completar la solicitud. Intenta de nuevo." });
+    for (const name of ["production", ""]) {
+      vi.stubEnv("AMPLIFY_ENVIRONMENT_NAME", name);
+      const hidden = await fetch(`${origin}${receipt}/${photoId}/parse`, { method: "POST", headers: { origin, cookie: session } });
+      expect(await hidden.json()).toEqual({ error: "No pudimos completar la solicitud. Intenta de nuevo." });
+    }
+    for (const name of ["preview", "preview-pr-50"]) {
+      vi.stubEnv("AMPLIFY_ENVIRONMENT_NAME", name);
+      const shown = await fetch(`${origin}${receipt}/${photoId}/parse`, { method: "POST", headers: { origin, cookie: session } });
+      const text = await shown.text();
+      expect(text).not.toContain("clave-secreta");
+      expect(JSON.parse(text).detail).toMatchObject({ name: "AccessDeniedException", message: "Token [clave] rechazado", awsStatus: 403 });
+    }
     const [line] = log.mock.calls[0];
     expect(line).toMatch(/^DIVIDER_ERROR /);
     expect(line).not.toContain("clave-secreta");
