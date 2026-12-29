@@ -1,5 +1,11 @@
-export type ApiError = { message: string; code?: string; details?: string; status?: number };
+export type ApiError = { message: string; code?: string; details?: string; status?: number; retryAfterMs?: number };
 type Result<T> = { data: T; error: null } | { data: null; error: ApiError };
+
+function retryAfterMs(header: string | null) {
+  if (!header) return undefined;
+  const ms = /^\d+$/.test(header) ? Number(header) * 1000 : Date.parse(header) - Date.now();
+  return Number.isFinite(ms) ? Math.min(Math.max(ms, 0), 2_147_483_647) : undefined;
+}
 
 async function request<T>(path: string, init?: RequestInit, binary = false): Promise<Result<T>> {
   try {
@@ -9,6 +15,7 @@ async function request<T>(path: string, init?: RequestInit, binary = false): Pro
       return { data: null, error: {
         message: body?.message ?? body?.error ?? response.statusText,
         code: body?.code, details: body?.details, status: response.status,
+        ...(response.status === 429 ? { retryAfterMs: retryAfterMs(response.headers.get("retry-after")) } : {}),
       } };
     }
     const data = binary ? await response.blob() : await response.text().then((body) => body ? JSON.parse(body) : null);

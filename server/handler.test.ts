@@ -110,6 +110,49 @@ describe("sesión invitada", () => {
 });
 
 describe("API de datos y boletas", () => {
+  it("shares one token request between concurrent polling reads, but not between cookies or after a 401", async () => {
+    const cookie = "amplifygen3.session_token=cache-test";
+    let now = Date.now();
+    vi.spyOn(Date, "now").mockImplementation(() => now);
+    const token = () => "test." + Buffer.from(JSON.stringify({ exp: Math.floor(now / 1000) + 60 })).toString("base64url") + ".signature";
+    mocks.auth.mockImplementation(async () => payload({ token: token() }));
+    mocks.data.mockImplementation(async () => payload([]));
+    const read = (table = "items", sessionCookie = cookie) =>
+      fetch(origin + "/api/data/" + table, { headers: { cookie: sessionCookie } });
+    const first = await Promise.all([read(), read("claims"), read("game_scores")]);
+    expect(first.map((response) => response.status)).toEqual([200, 200, 200]);
+    expect(mocks.auth).toHaveBeenCalledTimes(1);
+    expect((await read("items", "amplifygen3.session_token=another-session")).status).toBe(200);
+    expect(mocks.auth).toHaveBeenCalledTimes(2);
+    now += 30_000;
+    expect((await read()).status).toBe(200);
+    expect(mocks.auth).toHaveBeenCalledTimes(3);
+    mocks.data.mockResolvedValueOnce(new Response(null, { status: 401 }));
+    expect((await read()).status).toBe(401);
+    expect((await read()).status).toBe(200);
+    expect(mocks.auth).toHaveBeenCalledTimes(4);
+  });
+
+  it("does not retain an uncacheable token or bypass auth when the cookie is missing", async () => {
+    mocks.data.mockImplementation(async () => payload([]));
+    const url = origin + "/api/data/items";
+    expect((await fetch(url)).status).toBe(401);
+    expect(mocks.auth).not.toHaveBeenCalled();
+    expect((await fetch(url, { headers: { cookie: session } })).status).toBe(200);
+    expect((await fetch(url, { headers: { cookie: session } })).status).toBe(200);
+    expect(mocks.auth).toHaveBeenCalledTimes(2);
+  });
+
+  it("forwards Retry-After from an upstream 429", async () => {
+    mocks.data.mockResolvedValue(new Response('{"code":"THROTTLED"}', {
+      status: 429, headers: { "retry-after": "45", "content-type": "application/json" },
+    }));
+    const res = await fetch(origin + "/api/data/items", { headers: { cookie: session } });
+    expect(res.status).toBe(429);
+    expect(res.headers.get("Retry-After")).toBe("45");
+    expect(await res.json()).toEqual({ code: "THROTTLED" });
+  });
+
   it("limita los intentos de unión y reenvía solo el token de la sesión", async () => {
     mocks.data.mockResolvedValue(payload(bill));
     const res = await fetch(`${origin}/api/data/rpc/join_bill`, {

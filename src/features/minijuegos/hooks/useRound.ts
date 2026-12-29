@@ -3,7 +3,7 @@ import { createRound, joinLobby, loadRoundResults, submitRoundScore } from "../a
 import { GAMES, wasMemberAtRound, type CastigoKind, type GameKind, type GameRound, type GameScore } from "../domain/games";
 import { lobbyKey } from "../domain/lobby";
 import { failureMessage } from "@/shared/errors";
-import { poll } from "@/shared/poll";
+import { poll, pollFailure } from "@/shared/poll";
 
 export type DraftConfig = { game: GameKind; kind: CastigoKind; pct: number; ts: number };
 /** `readyFor` guarda para qué partida confirmó: vacío mientras no marca listo. */
@@ -55,7 +55,7 @@ export function useRound(billId: string, uid: string, name: string) {
     if (error) {
       setError(failureMessage(error, "No pudimos cargar los juegos. Intenta de nuevo."));
       setLoading(false);
-      return false;
+      return pollFailure(error);
     }
     cache.set(billId, { rounds, scores });
     setError(null);
@@ -66,7 +66,7 @@ export function useRound(billId: string, uid: string, name: string) {
   }, [billId]);
 
   useEffect(() => {
-    const polling = poll(load, 1500);
+    const polling = poll(load, 4000);
     return () => { version.current++; polling.stop(); };
   }, [load]);
 
