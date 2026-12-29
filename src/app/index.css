@@ -524,7 +524,22 @@ button.cam-shutter { appearance: none; background: none; padding: 0; }
 .receipt-card .sub { display: block; margin-top: 2px; font-size: 13px; color: var(--muted); }
 .receipt-payer { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 14px; color: var(--ink-2); }
 .receipt-payer strong { font-weight: 500; color: var(--ink); }
-.receipt-payer select { height: 36px; min-width: 0; max-width: 200px; padding: 0 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--canvas); color: var(--ink); font: inherit; font-size: 16px; font-weight: 500; }
+.receipt-payer select { appearance: none; -webkit-appearance: none; height: 36px; min-width: 0; max-width: 200px; padding: 0 34px 0 14px; border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: var(--canvas) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%230a0a0b' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center; color: var(--ink); font: inherit; font-size: 16px; font-weight: 500; text-overflow: ellipsis; cursor: pointer; transition: border-color .12s; }
+.receipt-payer select:hover, .receipt-payer select:focus { border-color: var(--ink); }
+.receipt-payer select:disabled { opacity: .5; cursor: default; }
+.receipt-payer option { background: var(--canvas); color: var(--ink); font-weight: 400; }
+/* Lista estilizada donde el navegador lo permite; el resto usa la nativa. */
+@supports (appearance: base-select) {
+  .receipt-payer select, .receipt-payer select::picker(select) { appearance: base-select; }
+  .receipt-payer select { display: inline-flex; align-items: center; background-image: none; padding-right: 12px; }
+  .receipt-payer select::picker-icon { content: ""; width: 16px; height: 16px; margin-left: 6px; background: currentColor; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat; transition: rotate .15s; }
+  .receipt-payer select:open::picker-icon { rotate: 180deg; }
+  .receipt-payer select::picker(select) { margin-top: 6px; min-width: 160px; padding: 6px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--canvas); box-shadow: 0 12px 32px rgba(10, 10, 11, .14); }
+  .receipt-payer option { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; padding: 0 12px; border-radius: 10px; font-size: 16px; cursor: pointer; }
+  .receipt-payer option:hover, .receipt-payer option:focus-visible { background: var(--surface); outline: none; }
+  .receipt-payer option:checked { background: var(--menta-soft); color: var(--menta-ink); font-weight: 500; }
+  .receipt-payer option::checkmark { order: 1; }
+}
 .receipt-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
 .receipt-head > div:first-child { min-width: 0; overflow-wrap: anywhere; }
 .claim-title { margin-bottom: 8px; font-size: 16px; line-height: 1.2; letter-spacing: -.01em; }
