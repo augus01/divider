@@ -3,10 +3,18 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { normalize } from "../../src/shared/receipt.ts";
 import { userData, type Backend } from "../auth/backend.ts";
 import { getSession, getUserToken } from "../auth/session.ts";
+import { logRequestError } from "../error-log.ts";
 import { HttpError, json, readBody } from "../http.ts";
 import { imageLimit, receiptServices, type Format, type ReceiptServices } from "./services.ts";
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+export function receiptLogPath(method: string | undefined, pathname: string) {
+  if (method === "PUT") return "/api/receipts/:billId/:slot";
+  if (method === "POST" && pathname.endsWith("/parse")) return "/api/receipts/:billId/:slot/:photoId/parse";
+  if (method === "GET") return "/api/receipts/:billId/:slot/:photoId";
+  return "/api/receipts/*";
+}
 
 export function imageFormat(bytes: Uint8Array): Format | null {
   const data = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -28,7 +36,7 @@ async function owner(config: Backend, req: IncomingMessage, billId: string) {
   return token;
 }
 
-async function getImage(services: ReceiptServices, key: string) {
+async function getImage(services: ReceiptServices, key: string, method: string | undefined, path: string) {
   try {
     return await services.get(key);
   } catch (error) {
@@ -36,12 +44,12 @@ async function getImage(services: ReceiptServices, key: string) {
     if (error instanceof Error && (error.name === "NoSuchKey" || ("code" in error && error.code === "ENOENT"))) {
       throw new HttpError(404, "La foto no existe.");
     }
+    logRequestError("receipt.get", method, path, error);
     throw new HttpError(502, "No pudimos descargar la foto.");
   }
 }
 
-async function parse(config: Backend, token: string, services: ReceiptServices, billId: string, slot: string, key: string) {
-  const bytes = await getImage(services, key);
+async function parse(config: Backend, token: string, services: ReceiptServices, billId: string, slot: string, bytes: Uint8Array) {
   const format = imageFormat(bytes);
   if (!format) throw new HttpError(422, "No pudimos leer la foto.");
   const raw = await services.transcribe(bytes, format);
@@ -76,6 +84,7 @@ export async function sendReceipt(
   const services = makeServices(config);
   const id = upload ? randomUUID() : photoId;
   const key = `receipts/${billId}/${slot}/${id}`;
+  const path = receiptLogPath(req.method, url.pathname);
   if (upload) {
     const bytes = await readBody(req, imageLimit);
     const format = imageFormat(bytes);
@@ -90,13 +99,14 @@ export async function sendReceipt(
     }
     json(res, 201, { photoId: id });
   } else if (download) {
-    const bytes = await getImage(services, key);
+    const bytes = await getImage(services, key, req.method, path);
     const format = imageFormat(bytes);
     if (!format) throw new HttpError(422, "No pudimos leer la foto.");
     res.writeHead(200, { "Content-Type": `image/${format}`, "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" });
     res.end(bytes);
   } else {
-    const answer = await parse(config, token, services, billId, slot, key);
+    const bytes = await getImage(services, key, req.method, path);
+    const answer = await parse(config, token, services, billId, slot, bytes);
     if (answer.ok) json(res, 200, { ok: true });
     else {
       res.writeHead(answer.status, { "Content-Type": "application/json", "Cache-Control": "no-store" });

@@ -85,20 +85,10 @@
   "overrides": [
     {
       "files": [
-        "*.config.ts",
-        "supabase/functions/**"
+        "*.config.ts"
       ],
       "rules": {
         "import/no-default-export": "off"
-      }
-    },
-    {
-      "files": [
-        "supabase/functions/**"
-      ],
-      "rules": {
-        "no-restricted-globals": "off",
-        "typescript/no-non-null-assertion": "off"
       }
     },
     {
@@ -113,8 +103,7 @@
     },
     {
       "files": [
-        "server/receipts/**",
-        "supabase/functions/parse-receipt/normalize.ts"
+        "server/receipts/**"
       ],
       "rules": {
         "no-restricted-imports": "off"

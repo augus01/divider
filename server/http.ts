@@ -38,3 +38,9 @@ export function enforceOrigin(req: IncomingMessage) {
       req.headers["sec-fetch-site"] !== "cross-site") return;
   throw new HttpError(403, "Origen no permitido.");
 }
+
+// Solo los entornos de prueba de Amplify muestran la causa en la respuesta; producción nunca.
+export function showsErrorDetail() {
+  const name = process.env.AMPLIFY_ENVIRONMENT_NAME ?? "";
+  return name === "preview" || name.startsWith("preview-");
+}

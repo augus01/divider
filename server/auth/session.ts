@@ -5,9 +5,37 @@ import { HttpError } from "../http.ts";
 import { authAdmin, backendAuth, consumeRateLimit, type Backend } from "./backend.ts";
 
 const cookiePattern = /^(?:__Host-|__Secure-)?amplifygen3\.session_token=[^;,\s]+$/;
+const tokenCacheLimit = 512;
+const tokenMaxAgeMs = 30_000;
+const tokenExpiryMarginMs = 5_000;
+type TokenEntry = { pending?: Promise<string>; cached?: { token: string; until: number } };
+const tokens = new Map<string, TokenEntry>();
 
 function sessionCookie(header?: string) {
   return header?.split(";").map((part) => part.trim()).find((part) => cookiePattern.test(part));
+}
+
+function tokenKey(config: Backend, cookie: string) {
+  return createHash("sha256").update(JSON.stringify([config.url, config.key, cookie])).digest("hex");
+}
+
+export function invalidateUserToken(config: Backend, req: IncomingMessage, token?: string) {
+  const cookie = sessionCookie(req.headers.cookie);
+  if (!cookie) return;
+  const key = tokenKey(config, cookie);
+  if (token === undefined || tokens.get(key)?.cached?.token === token) tokens.delete(key);
+}
+
+function cacheUntil(token: string) {
+  const parts = token.split(".");
+  if (parts.length !== 3) return 0;
+  try {
+    const { exp } = JSON.parse(Buffer.from(parts[1], "base64url").toString()) as { exp?: unknown };
+    return typeof exp === "number" && Number.isSafeInteger(exp)
+      ? Math.min(Date.now() + tokenMaxAgeMs, exp * 1000 - tokenExpiryMarginMs) : 0;
+  } catch {
+    return 0;
+  }
 }
 
 export function browserCookie(lines: string[], secure: boolean) {
@@ -32,21 +60,58 @@ export async function getSession(config: Backend, req: IncomingMessage) {
   const cookie = sessionCookie(req.headers.cookie);
   if (!cookie) return null;
   const result = await backendAuth(config, "get-session", { headers: { cookie } });
-  if (result.status === 401) return null;
+  if (result.status === 401) {
+    invalidateUserToken(config, req);
+    return null;
+  }
   if (!result.ok) throw new HttpError(502, "No pudimos leer tu sesión.");
   const session = await result.json() as { user?: { id?: string } } | null;
-  return session?.user?.id || null;
+  const uid = session?.user?.id || null;
+  if (!uid) invalidateUserToken(config, req);
+  return uid;
 }
 
-export async function getUserToken(config: Backend, req: IncomingMessage) {
-  const cookie = sessionCookie(req.headers.cookie);
-  if (!cookie) throw new HttpError(401, "Tu sesión venció.");
+async function fetchUserToken(config: Backend, cookie: string) {
   const result = await backendAuth(config, "token", { headers: { cookie } });
   if (result.status === 401) throw new HttpError(401, "Tu sesión venció.");
   if (!result.ok) throw new HttpError(502, "No pudimos leer tu sesión.");
   const body = await result.json() as { token?: string };
   if (!body.token) throw new HttpError(401, "Tu sesión venció.");
   return body.token;
+}
+
+export async function getUserToken(config: Backend, req: IncomingMessage, reuse = false) {
+  const cookie = sessionCookie(req.headers.cookie);
+  if (!cookie) throw new HttpError(401, "Tu sesión venció.");
+  if (!reuse) {
+    try {
+      return await fetchUserToken(config, cookie);
+    } catch (error) {
+      if (error instanceof HttpError && error.status === 401) invalidateUserToken(config, req);
+      throw error;
+    }
+  }
+
+  const key = tokenKey(config, cookie);
+  const existing = tokens.get(key);
+  if (existing?.pending) return existing.pending;
+  if (existing?.cached && existing.cached.until > Date.now()) return existing.cached.token;
+  tokens.delete(key);
+  if (tokens.size >= tokenCacheLimit) {
+    const oldest = tokens.keys().next().value;
+    if (oldest !== undefined) tokens.delete(oldest);
+  }
+  const entry: TokenEntry = {};
+  entry.pending = fetchUserToken(config, cookie).then((token) => {
+    const until = cacheUntil(token);
+    if (until > Date.now()) entry.cached = { token, until };
+    return token;
+  }).finally(() => {
+    delete entry.pending;
+    if (!entry.cached && tokens.get(key) === entry) tokens.delete(key);
+  });
+  tokens.set(key, entry);
+  return entry.pending;
 }
 
 export async function startGuest(config: Backend, req: IncomingMessage) {
