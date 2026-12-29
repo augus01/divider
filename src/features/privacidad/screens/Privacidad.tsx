@@ -14,7 +14,7 @@ export function Privacidad() {
       <section>
         <h2>Qué datos usamos y para qué</h2>
         <p>Usamos tu nombre en la salida, la foto de la boleta, los ítems y montos, y los datos de transferencia para repartir los gastos y facilitar el pago entre las personas de tu salida.</p>
-        <p>Las personas de tu salida pueden ver los nombres, los ítems, los montos y los datos para transferir. Solo el anfitrión puede acceder a la foto. La base legal es el consentimiento de cada persona y la ejecución de la división de la cuenta.</p>
+        <p>Las personas de tu salida pueden ver los nombres, los ítems, los montos, los datos para transferir y la foto de la boleta. Quien solo abre una salida cerrada con su código no puede ver la foto. La base legal es el consentimiento de cada persona y la ejecución de la división de la cuenta.</p>
       </section>
       <section>
         <h2>Cómo protegemos tus datos</h2>

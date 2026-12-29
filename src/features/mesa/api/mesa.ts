@@ -52,7 +52,7 @@ export async function setReceiptTip(receiptId: string, pct: number): Promise<Res
   return rpc("set_receipt_tip", { p_receipt_id: receiptId, p_tip_pct: pct });
 }
 
-/** La foto guardada de una boleta; solo la puede ver el anfitrión. */
+/** La foto guardada de una boleta; la puede ver cualquier integrante de la salida. */
 export function fetchReceiptPhoto(billId: string, receiptId: string) {
   return photo(`receipts/${encodeURIComponent(billId)}/${encodeURIComponent(receiptId)}/photo`);
 }

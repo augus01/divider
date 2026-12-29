@@ -38,9 +38,14 @@ async function owner(config: Backend, req: IncomingMessage, billId: string) {
   return token;
 }
 
-/** Llave de la foto guardada de una boleta. Solo la lee el anfitrión, también con la salida cerrada. */
+/** Llave de la foto guardada de una boleta. La lee cualquier integrante de la salida; quien solo mira una salida cerrada, no. */
 async function savedPhotoKey(config: Backend, req: IncomingMessage, billId: string, receiptId: string) {
-  const token = await owner(config, req, billId);
+  const uid = await getSession(config, req);
+  if (!uid) throw new HttpError(401, "Tu sesión venció.");
+  const token = await getUserToken(config, req);
+  const member = await userData(config, token, `bill_members?bill_id=eq.${billId}&user_id=eq.${encodeURIComponent(uid)}&select=user_id`);
+  if (!member.ok) throw new HttpError(502, "No pudimos leer la salida.");
+  if ((await member.json() as unknown[]).length === 0) throw new HttpError(403, "Solo quienes están en la salida pueden ver la foto.");
   const answer = await userData(config, token, `receipts?id=eq.${receiptId}&bill_id=eq.${billId}&select=photo_path`);
   if (!answer.ok) throw new HttpError(502, "No pudimos leer la boleta.");
   const key = (await answer.json() as { photo_path: string | null }[])[0]?.photo_path;
