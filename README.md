@@ -5,47 +5,45 @@
 Construido en el Supabase Builder Day Santiago (90 min, desde cero).
 
 ## Cómo funciona
-1. El anfitrión fotografía la boleta (se comprime en el navegador y se sube a Supabase Storage).
-2. La Edge Function `parse-receipt` la envía a Amazon Bedrock (Converse API, Claude Haiku 4.5). El modelo **solo transcribe**.
+1. El anfitrión fotografía la boleta. El navegador comprime la foto y la API la guarda en un bucket S3 privado.
+2. La API pide a un modelo de visión de Amazon Bedrock que la transcriba con Converse. El modelo **solo transcribe**.
 3. El código normaliza los montos y valida que ítems − descuentos = total. Si no cuadra, se ajusta a mano.
 4. Los datos viven en Postgres con RLS: solo los miembros de la cuenta pueden leerla.
 5. Una mesa puede tener varias boletas, cada una por ítem o en partes iguales. Todas suman a un solo monto por persona. El anfitrión marca quién pagó cada una y la mesa calcula quién le transfiere a quién.
 6. Cada boleta tiene su propia propina: 10% si la boleta la sugiere aparte, 0% si no la menciona o ya viene en el total. El anfitrión puede cambiarla.
 
 ## Stack
-Vite · React · TypeScript · supabase-js · Supabase (Postgres, Auth anónimo, Storage, Edge Functions, Realtime) · Vercel
+Vite · React · TypeScript · Amplify Gen 3 (Hosting, Node, Auth, Postgres y Data API) · Amazon S3 · Amazon Bedrock
 
 ## Estructura
 
-El código se organiza por dominio en `src/features/`. Las reglas están en [`AGENTS.md`](AGENTS.md) y sus motivos, en [`docs/architecture/decisions/`](docs/architecture/decisions/README.md).
+El código de la SPA se organiza por dominio en `src/features/`. Las rutas de la API están en `server/` y el esquema de Amplify en `migrations/`. Consulta la [arquitectura de Amplify](docs/architecture/AMPLIFY.md), [las reglas del repo](AGENTS.md) y [sus motivos](docs/architecture/decisions/README.md). El directorio `supabase/` conserva la referencia histórica y sus pruebas de normalización; no se instala ni se ejecuta Supabase para usar la app.
 
 ## Desarrollo
 
-Requisitos: Node.js 24 y npm. Para Supabase local y Playwright, necesitas Docker en ejecución.
+Requisitos: Node.js 24, npm, Docker y una AWS CLI v2 que incluya `aws amplifygen3`. El backend local no requiere credenciales de una cuenta AWS.
 
 ```bash
 npm ci
-cp .env.example .env.local   # completa la URL y la clave pública de Supabase
-npm run dev
+DIVIDER_LOCAL_RECEIPTS=1 aws amplifygen3 local run
 ```
+
+Abre la URL de Vite que muestra la CLI. Amplify le pasa al servidor local la URL y la clave pública del backend; no se incluyen en el bundle de la SPA. El modo local guarda fotos en disco y usa una transcripción de prueba.
 
 ## Verificaciones
 
 ```bash
 npm run check                # lint, tipos, capas y pruebas; también corre antes de cada push
 npm run build                # comprueba tipos y genera dist/
+npm run build:amplify        # genera el paquete de Hosting en .amplify/
+aws amplifygen3 local db lint --level error --fail-on error
 npx playwright install chromium
-npx supabase start -x edge-runtime,studio,pgadmin-schema-diff,imgproxy,mailpit,logflare,vector,supavisor
 npm run test:e2e
-npx supabase stop
+aws amplifygen3 local stop
 ```
 
-Si ya tenías Supabase local en ejecución antes de añadir una migración, aplica las pendientes con `npx supabase migration up --local`. Playwright lee la URL y clave pública del Supabase local y sirve su propia compilación, sin usar credenciales remotas. La suite comprueba Auth anónimo, Postgres, Realtime y Storage reales; solo simula la función de lectura de boletas.
+Ejecuta el lint de base y Playwright con el stack local activo. Playwright sirve su propia compilación y usa el endpoint local en `amplify.local.json` (o `AMPLIFY_BACKEND_URL` si lo indicas). Las pruebas usan Auth y Postgres locales; el guardado de fotos en disco y el OCR de prueba no llaman a AWS.
 
 ## Despliegue
 
-1. En Supabase, habilita Auth anónimo, vincula el proyecto con `npx supabase link --project-ref <ref>` y aplica las migraciones con `npx supabase db push`.
-2. Configura los secretos de la Edge Function (`AWS_BEARER_TOKEN_BEDROCK`, `BEDROCK_REGION` y, opcionalmente, `BEDROCK_MODEL_ID`) en Supabase y ejecuta `npx supabase functions deploy parse-receipt`.
-3. En Vercel, usa Node.js 24, comando de compilación `npm run build` y directorio de salida `dist`. Define `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` antes de compilar. No agregues secretos de Bedrock al frontend.
-   Al publicar un cambio que toca las tres partes, sigue este orden: migraciones, Edge Function y frontend.
-4. En un entorno de staging, comprueba una boleta real con Bedrock y el flujo entre dos dispositivos antes de promover el despliegue.
+Usa la app de Amplify Gen 3 existente, **divider**. Antes de promover a producción, conecta un bucket S3 privado y un modelo de visión o perfil de inferencia de Bedrock siguiendo la [lista de pasos de consola](docs/architecture/AMPLIFY.md#configuración-en-la-cuenta-para-desplegar). Prueba una boleta real y el flujo con dos invitados en un entorno de prueba. Las migraciones no transfieren mesas, identidades ni fotos históricas de Supabase.

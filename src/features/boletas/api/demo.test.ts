@@ -3,7 +3,7 @@ import { DEMO_RECEIPTS, loadDemoReceipt } from "./demo";
 import { saveReceipt } from "./receipts";
 
 const { rpc } = vi.hoisted(() => ({ rpc: vi.fn() }));
-vi.mock("@/infrastructure/supabase", () => ({ supabase: { rpc } }));
+vi.mock("@/infrastructure/http", () => ({ rpc }));
 
 beforeEach(() => {
   const store = new Map<string, string>();

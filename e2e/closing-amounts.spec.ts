@@ -15,7 +15,7 @@ async function shownAmounts(page: Page, region: "Cada uno debe" | "Cada uno pag�
 }
 
 test("with leftover pesos, tip and a surcharge, everyone sees before closing exactly what is saved", async ({ page, browser, baseURL }) => {
-  const creating = page.waitForResponse("**/rest/v1/rpc/create_bill");
+  const creating = page.waitForResponse("**/api/data/rpc/create_bill");
   await page.goto("/");
   await page.getByRole("button", { name: "Nueva salida" }).click();
   await page.getByLabel("Tu nombre").fill("Cata");
@@ -43,11 +43,11 @@ test("with leftover pesos, tip and a surcharge, everyone sees before closing exa
     }
     const rpcs = await Promise.all(people.map(async (p) => {
       const [req] = await Promise.all([
-        p.waitForRequest((r) => r.url().includes("/rest/v1/game_scores")),
+        p.waitForRequest((r) => r.url().includes("/api/data/game_scores")),
         p.goto(`${baseURL}/#/b/${id}/minijuegos`),
       ]);
-      const { authorization, apikey } = await req.allHeaders();
-      const headers = { authorization, apikey };
+      const { cookie } = await req.allHeaders();
+      const headers = { cookie, origin: new URL(req.url()).origin };
       return async (name: string, data: object) => {
         const res = await p.request.post(`${rest}/rpc/${name}`, { data, headers });
         expect(res.ok()).toBe(true);
@@ -72,11 +72,11 @@ test("with leftover pesos, tip and a surcharge, everyone sees before closing exa
     const confirmed = await dialog.getByLabel("Cada uno paga, con el juego").locator("dd").allInnerTexts();
     expect(confirmed.map(pesos).toSorted()).toEqual(Object.values(before).toSorted());
 
-    const closing = page.waitForRequest("**/rest/v1/rpc/close_bill");
+    const closing = page.waitForRequest("**/api/data/rpc/close_bill");
     await dialog.getByRole("button", { name: "Sí, cerrar" }).click();
-    const { authorization, apikey } = await (await closing).allHeaders();
+    const { cookie, origin } = await (await closing).allHeaders();
     await expect(page.getByRole("region", { name: "Cada uno pagó" })).toBeVisible();
-    const members = await (await page.request.get(`${rest}/bill_members?bill_id=eq.${id}&select=name,amount_due`, { headers: { authorization, apikey } })).json() as { name: string; amount_due: number }[];
+    const members = await (await page.request.get(`${rest}/bill_members?bill_id=eq.${id}&select=name,amount_due`, { headers: { cookie, origin } })).json() as { name: string; amount_due: number }[];
     expect(Object.fromEntries(members.map((m) => [m.name, m.amount_due]))).toEqual(before);
     for (const [i, p] of people.entries()) {
       await expect(p.getByRole("region", { name: "Cada uno pagó" })).toBeVisible();

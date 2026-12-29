@@ -1,0 +1,166 @@
+import { createServer } from "node:http";
+import { createHash } from "node:crypto";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { rateSubject } from "./auth/session.ts";
+import { handle } from "./handler.ts";
+
+const mocks = vi.hoisted(() => ({
+  auth: vi.fn<typeof fetch>(),
+  data: vi.fn<typeof fetch>(),
+  limit: vi.fn(),
+  create: vi.fn(),
+  put: vi.fn(),
+  get: vi.fn(),
+  transcribe: vi.fn(),
+}));
+
+vi.mock("./auth/backend.ts", () => ({
+  backend: () => ({ url: "http://127.0.0.1:3001", key: "hpk_v1.local" }),
+  backendAuth: (_config: unknown, path: string, options?: RequestInit) => mocks.auth(path, options),
+  authAdmin: () => ({ createUser: mocks.create }),
+  consumeRateLimit: mocks.limit,
+  userData: (_config: unknown, token: string, path: string, options?: RequestInit) =>
+    mocks.data(new URL(path, "http://127.0.0.1:3001/rest/"), {
+      ...options, headers: { ...options?.headers, authorization: `Bearer ${token}` },
+    }),
+}));
+
+vi.mock(import("./receipts/services.ts"), async (importOriginal) => ({
+  ...await importOriginal(),
+  receiptServices: () => ({ put: mocks.put, get: mocks.get, transcribe: mocks.transcribe }),
+}));
+
+const app = createServer(handle);
+let origin = "";
+const session = "amplifygen3.session_token=mock%2Esession";
+const jpg = Buffer.from([0xff, 0xd8, 0xff, 0xd9]);
+const bill = "cde28bcc-576b-4a7b-ac0a-ff47020237b3";
+const receipt = `/api/receipts/${bill}/first`;
+const payload = (body: unknown) => new Response(JSON.stringify(body), { headers: { "content-type": "application/json" } });
+
+beforeAll(async () => {
+  await new Promise<void>((resolve) => { app.listen(0, "127.0.0.1", resolve); });
+  const address = app.address();
+  if (!address || typeof address === "string") throw new Error("Missing test server port");
+  origin = `http://127.0.0.1:${address.port}`;
+});
+
+afterAll(async () => {
+  await new Promise<void>((resolve) => { app.close(() => resolve()); });
+});
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  mocks.auth.mockImplementation(async (path) =>
+    path === "token" ? payload({ token: "user-jwt" }) : payload({ user: { id: "guest" } }));
+});
+
+describe("sesión invitada", () => {
+  it("usa el cliente verificado por Hosting y no el prefijo que envía el cliente", () => {
+    const req = {
+      headers: { "x-forwarded-for": "192.0.2.99, 192.0.2.1, 192.0.2.2, 192.0.2.3, 192.0.2.4" },
+      socket: { remoteAddress: "127.0.0.1" },
+    };
+    const hash = (address: string) => createHash("sha256").update(address).digest("hex");
+    try {
+      vi.stubEnv("AMPLIFY_DEPLOYMENT_ID", "test-deployment");
+      expect(rateSubject(req)).toBe(hash("192.0.2.1"));
+      expect(rateSubject({ ...req, headers: {} })).toBe(hash("127.0.0.1"));
+      vi.stubEnv("AMPLIFY_DEPLOYMENT_ID", "");
+      expect(rateSubject(req)).toBe(hash("127.0.0.1"));
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("no crea una identidad desde una visita sin cookie", async () => {
+    const res = await fetch(`${origin}/api/session`);
+    expect(await res.json()).toEqual({ uid: null });
+    expect(mocks.create).not.toHaveBeenCalled();
+  });
+
+  it("crea una sesión de navegador y reutiliza la identidad si hay una cookie vigente", async () => {
+    mocks.create.mockResolvedValue({ data: { user: { id: "guest" } } });
+    mocks.auth.mockResolvedValueOnce(new Response("{}", { headers: {
+      "set-cookie": `${session}; Max-Age=604800; Path=/`,
+    } }));
+    const url = `${origin}/api/session/guest`;
+    const created = await fetch(url, { method: "POST", headers: { origin } });
+    expect(created.status).toBe(201);
+    expect(created.headers.get("set-cookie")).toBe(`${session}; Path=/; HttpOnly; SameSite=Lax`);
+    expect(await created.json()).toEqual({ uid: "guest" });
+
+    const reused = await fetch(url, { method: "POST", headers: { origin, cookie: session } });
+    expect(reused.status).toBe(200);
+    expect(reused.headers.has("set-cookie")).toBe(false);
+    expect(mocks.limit).toHaveBeenCalledTimes(1);
+    expect(mocks.create).toHaveBeenCalledTimes(1);
+  });
+
+  it("rechaza un origen externo antes de crear usuarios", async () => {
+    const res = await fetch(`${origin}/api/session/guest`, { method: "POST", headers: { origin: "https://example.org" } });
+    expect(res.status).toBe(403);
+    expect(mocks.create).not.toHaveBeenCalled();
+  });
+});
+
+describe("API de datos y boletas", () => {
+  it("limita los intentos de unión y reenvía solo el token de la sesión", async () => {
+    mocks.data.mockResolvedValue(payload(bill));
+    const res = await fetch(`${origin}/api/data/rpc/join_bill`, {
+      method: "POST", headers: { origin, cookie: session, "content-type": "application/json", authorization: "untrusted" },
+      body: JSON.stringify({ bill_code: "CDDE28", member_name: "Invitado" }),
+    });
+    expect(res.status).toBe(200);
+    expect(mocks.limit).toHaveBeenCalledWith(expect.anything(), "join", expect.stringMatching(/^[0-9a-f]{64}$/));
+    expect(mocks.data).toHaveBeenCalledWith(expect.any(URL), expect.objectContaining({
+      headers: { "content-type": "application/json", authorization: "Bearer user-jwt" },
+    }));
+  });
+
+  it("no permite que un miembro llame a S3 ni a Bedrock por una boleta ajena", async () => {
+    mocks.data.mockResolvedValue(payload([{ host_id: "someone-else", status: "open" }]));
+    const res = await fetch(`${origin}${receipt}`, {
+      method: "PUT", headers: { origin, cookie: session, "content-type": "image/jpeg" }, body: jpg,
+    });
+    expect(res.status).toBe(403);
+    expect(mocks.put).not.toHaveBeenCalled();
+    expect(mocks.transcribe).not.toHaveBeenCalled();
+  });
+
+  it("no guarda una imagen vacía", async () => {
+    mocks.data.mockResolvedValue(payload([{ host_id: "guest", status: "open" }]));
+    const res = await fetch(`${origin}${receipt}`, {
+      method: "PUT", headers: { origin, cookie: session, "content-type": "image/jpeg" },
+    });
+    expect(res.status).toBe(415);
+    expect(mocks.put).not.toHaveBeenCalled();
+  });
+
+  it("guarda y descarga la foto, y persiste el resultado normalizado como el anfitrión", async () => {
+    mocks.data.mockImplementation(async (url, options) => String(url).endsWith("rpc/replace_receipt")
+      ? new Response(null, { status: 204 })
+      : payload(options?.method === "PATCH" ? [{ id: bill }] : [{ host_id: "guest", status: "open" }]));
+    mocks.get.mockResolvedValue(jpg);
+    mocks.transcribe.mockResolvedValue({ items: [{ name: "Pizza", line_total: "12.000" }], total: "12.000" });
+
+    const uploaded = await fetch(`${origin}${receipt}`, {
+      method: "PUT", headers: { origin, cookie: session, "content-type": "image/jpeg" }, body: jpg,
+    });
+    expect(uploaded.status).toBe(201);
+    const { photoId } = await uploaded.json() as { photoId: string };
+    const key = `receipts/${bill}/first/${photoId}`;
+    expect(mocks.put).toHaveBeenCalledWith(key, jpg, "jpeg");
+    const downloaded = await fetch(`${origin}${receipt}/${photoId}`, { headers: { cookie: session } });
+    expect(downloaded.headers.get("cache-control")).toBe("no-store");
+    expect(Buffer.from(await downloaded.arrayBuffer())).toEqual(jpg);
+
+    const parsed = await fetch(`${origin}${receipt}/${photoId}/parse`, { method: "POST", headers: { origin, cookie: session } });
+    expect(parsed.status).toBe(200);
+    expect(mocks.transcribe).toHaveBeenCalledWith(jpg, "jpeg");
+    const [, options] = mocks.data.mock.lastCall ?? [];
+    expect(JSON.parse(String(options?.body))).toMatchObject({
+      p_bill_id: bill, p_receipt: { total: 12000, parse_ok: true },
+    });
+  });
+});

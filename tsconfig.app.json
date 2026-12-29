@@ -10,7 +10,7 @@
 
     "strict": true,
     "noImplicitOverride": true,
-    "paths": { "@/*": ["./src/*"], "@functions/*": ["./supabase/functions/*"] },
+    "paths": { "@/*": ["./src/*"] },
 
     /* Bundler mode */
     "moduleResolution": "bundler",

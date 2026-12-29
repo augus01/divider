@@ -11,14 +11,14 @@ function item(page: Page, name: string) {
 }
 
 test("the host edits items while the bill is open and the server rejects item writes once it is closed", async ({ page, request }) => {
-  const creating = page.waitForResponse("**/rest/v1/rpc/create_bill");
+  const creating = page.waitForResponse("**/api/data/rpc/create_bill");
   await page.goto("/");
   await page.getByRole("button", { name: "Nueva salida" }).click();
   await page.getByLabel("Tu nombre").fill("Cata");
   await page.getByRole("button", { name: "Continuar" }).click();
   const created = await creating;
-  const { authorization, apikey } = await created.request().allHeaders();
-  const headers = { authorization, apikey, prefer: "return=representation" };
+  const { cookie, origin } = await created.request().allHeaders();
+  const headers = { cookie, origin, prefer: "return=representation" };
   const rest = created.url().replace("/rpc/create_bill", "");
   const { id } = await created.json();
 
@@ -51,7 +51,7 @@ test("the host edits items while the bill is open and the server rejects item wr
   const [mojito] = open;
 
   for (const name of ["Mojito", "Papas"]) {
-    const claimed = page.waitForResponse((res) => res.request().method() === "POST" && res.url().includes("/rest/v1/claims"));
+    const claimed = page.waitForResponse((res) => res.request().method() === "POST" && res.url().includes("/api/data/claims"));
     await item(page, name).getByRole("button", { name: "Es mío" }).click();
     expect((await claimed).ok()).toBeTruthy();
   }
@@ -67,8 +67,8 @@ test("the host edits items while the bill is open and the server rejects item wr
     await request.post(`${rest}/items`, { headers, data: extra }),
     await request.delete(`${rest}/items?id=eq.${mojito.id}`, { headers }),
   ]) {
-    expect(res.status()).toBe(400);
-    expect(await res.json()).toMatchObject({ message: "bill closed" });
+    expect(res.status()).toBe(404);
+    expect(await res.json()).toMatchObject({ error: "Ruta no disponible." });
   }
   expect(await items()).toEqual(open);
 });

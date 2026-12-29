@@ -4,9 +4,11 @@ import { storedName } from "@/shared/storedName";
 import { useNewBill } from "../hooks/useNewBill";
 
 /** Pide el nombre antes de abrir una mesa nueva. */
-export function NewBillSheet({ trigger, demo, onDismiss }: { trigger: HTMLButtonElement; demo: boolean; onDismiss: () => void }) {
+export function NewBillSheet({ trigger, demo, onDismiss, onSession }: {
+  trigger: HTMLButtonElement; demo: boolean; onDismiss: () => void; onSession: (uid: string) => void;
+}) {
   const [name, setName] = useState(storedName.get());
-  const { busy, error, setError, create } = useNewBill();
+  const { busy, error, setError, create } = useNewBill(onSession);
 
   function submit() {
     const n = name.trim();

@@ -3,7 +3,7 @@
 Las decisiones y sus motivos están en [`docs/architecture/decisions/`](docs/architecture/decisions/README.md). Si algo aquí las contradice, manda el ADR.
 
 - El código nuevo va en `src/features/<dominio>/`. De otro feature se importa solo `@/features/<dominio>`.
-- Supabase se llama solo desde `features/<dominio>/api/`.
+- La API del mismo origen se llama solo desde `features/<dominio>/api/`.
 - Los cálculos van en `domain/`, sin React ni red, con pruebas.
 - `src/components/` recibe todo por props.
 - Exporta con nombre, sin `export default`. Usa `type`, no `interface`; evita `any` y `!`.

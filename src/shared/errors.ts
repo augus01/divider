@@ -1,4 +1,4 @@
-import { MAX_AMOUNT } from "@functions/parse-receipt/normalize.ts";
+import { MAX_AMOUNT } from "./receipt";
 import { money } from "./format";
 
 export const errorMessage = (error: unknown) => (error instanceof Error ? error.message : String(error));

@@ -5,10 +5,13 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "dev:api": "node server/index.ts",
+    "build": "tsc -b && vite build && npm run build:server",
+    "build:amplify": "adapter-nodejs build --entrypoint server-dist/index.js --route /api --static-dir dist",
+    "build:server": "esbuild server/index.ts --bundle --platform=node --format=esm --packages=external --outfile=server-dist/index.js",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test": "vitest run src supabase test",
+    "test": "vitest run src server supabase test",
     "test:e2e": "playwright test",
     "typecheck": "tsc -b",
     "deps:check": "depcruise src --config .dependency-cruiser.cjs",
@@ -16,7 +19,12 @@
     "prepare": "git config core.hooksPath .githooks || exit 0"
   },
   "dependencies": {
-    "@supabase/supabase-js": "2.120.0",
+    "@aws-amplifygen3/adapter-nodejs": "1.0.1",
+    "@aws-amplifygen3/auth-js": "1.0.0",
+    "@aws-amplifygen3/backend-client-js": "1.0.0",
+    "@aws-sdk/client-bedrock-runtime": "3.1198.0",
+    "@aws-sdk/client-s3": "3.1198.0",
+    "esbuild": "0.28.2",
     "qrcode-generator": "1.4.4",
     "react": "19.3.1",
     "react-dom": "19.3.1"
@@ -30,7 +38,6 @@
     "@vitejs/plugin-react": "6.3.1",
     "dependency-cruiser": "18.7.2",
     "oxlint": "1.97.0",
-    "supabase": "2.122.1",
     "typescript": "7.0.2",
     "vite": "8.4.2",
     "vitest": "5.1.2"

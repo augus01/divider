@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { SetStateAction } from "react";
-import { fetchTablePart, subscribeToTable, TABLE_PARTS, type TablePart } from "../api/bills";
+import { fetchTablePart, TABLE_PARTS, type TablePart } from "../api/bills";
 import type { TableData } from "../domain/types";
 import { failureMessage } from "@/shared/errors";
+import { poll } from "@/shared/poll";
 
-const BATCH_WINDOW_MS = 50;
+const TABLE_POLL_MS = 1500;
 
 type Scope = { billId: string };
 type Snapshot = {
@@ -31,7 +32,7 @@ export async function prefetchTable(billId: string): Promise<string | null> {
   return null;
 }
 
-/** Carga la mesa y la mantiene al día con Realtime (boletas, ítems, reclamos, miembros y cuenta). */
+/** Carga la mesa y la mantiene al día con consultas periódicas. */
 export function useTable(billId: string) {
   const scope = useMemo(() => ({ billId }), [billId]);
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
@@ -53,21 +54,27 @@ export function useTable(billId: string) {
   useEffect(() => {
     const { billId } = scope;
     const versions = { bill: 0, members: 0, receipts: 0, items: 0, claims: 0 };
-    const pending = new Set<TablePart>();
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    let disposed = false;
+    const controller = new AbortController();
+    const seen: Partial<Record<TablePart, string>> = {};
 
-    async function fetchPart<K extends TablePart>(part: K) {
+    async function fetchPart<K extends TablePart>(part: K, signal: AbortSignal) {
       const version = ++versions[part];
-      const { data, error } = await fetchTablePart(part, billId);
+      const { data, error } = await fetchTablePart(part, billId, signal);
       return { part, version, data, error };
     }
 
-    async function refresh(requested: Iterable<TablePart>) {
-      const results = await Promise.all(Array.from(requested, fetchPart));
-      if (disposed) return;
+    async function refresh(signal: AbortSignal, force = false) {
+      const results = await Promise.all(TABLE_PARTS.map((part) => fetchPart(part, signal)));
+      if (signal.aborted) return false;
       const latest = results.filter(({ part, version }) => version === versions[part]);
-      if (!latest.length) return;
+      if (!latest.length) return true;
+      const changed = new Set<TablePart>();
+      for (const { part, data, error } of latest) {
+        if (error) continue;
+        const fingerprint = JSON.stringify(data);
+        if (force || seen[part] !== fingerprint) changed.add(part);
+        seen[part] = fingerprint;
+      }
 
       setSnapshot((current) => {
         if (current?.scope !== scope) return current;
@@ -77,42 +84,23 @@ export function useTable(billId: string) {
           if (error) errors[part] = failureMessage(error, "No pudimos actualizar la salida. Intenta de nuevo.");
           else {
             delete errors[part];
-            Object.assign(patch, { [part]: data });
+            if (changed.has(part) && JSON.stringify(current.data[part]) !== JSON.stringify(data)) Object.assign(patch, { [part]: data });
           }
         }
+        if (!Object.keys(patch).length && JSON.stringify(errors) === JSON.stringify(current.errors)) return current;
         return { scope, data: { ...current.data, ...patch }, errors };
       });
-    }
-
-    function enqueue(...changed: TablePart[]) {
-      if (disposed) return;
-      changed.forEach((part) => pending.add(part));
-      if (timer !== undefined) return;
-      timer = setTimeout(() => {
-        timer = undefined;
-        void refresh(pending);
-        pending.clear();
-      }, BATCH_WINDOW_MS);
-    }
-
-    function load() {
-      clearTimeout(timer);
-      timer = undefined;
-      pending.clear();
-      return refresh(TABLE_PARTS);
+      return latest.every(({ error }) => !error);
     }
 
     setSnapshot({ scope, data: cache.get(billId) ?? {}, errors: {} });
-    activeReload.current = { scope, load };
-    void load();
-
-    const unsubscribe = subscribeToTable(billId, enqueue);
+    activeReload.current = { scope, load: async () => { await refresh(controller.signal, true); } };
+    const polling = poll(refresh, TABLE_POLL_MS);
 
     return () => {
-      disposed = true;
-      clearTimeout(timer);
+      controller.abort();
       activeReload.current = null;
-      unsubscribe();
+      polling.stop();
     };
   }, [scope]);
 

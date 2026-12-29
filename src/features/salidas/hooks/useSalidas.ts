@@ -21,12 +21,13 @@ export type Salida = {
 };
 
 /** Salidas del usuario: abiertas primero, luego de la más reciente a la más antigua. Sin borradores. */
-export function useSalidas(uid: string) {
+export function useSalidas(uid: string | null) {
   const [salidas, setSalidas] = useState<Salida[]>([]);
   const [status, setStatus] = useState<"loading" | "loaded" | "error">("loading");
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
+    if (!uid) return;
     let alive = true;
     setStatus("loading");
     void (async () => {
@@ -41,7 +42,7 @@ export function useSalidas(uid: string) {
 
       const list: Salida[] = rows.map(({ bill, is_host, amount_due }) => ({
         billId: bill.id, code: bill.code, merchant: bill.merchant, status: bill.status, total: bill.total,
-        currency: bill.currency, date: bill.closed_at ?? bill.created_at, people: bill.members[0]?.count ?? 1,
+        currency: bill.currency, date: bill.closed_at ?? bill.created_at, people: bill.members.length || 1,
         isHost: is_host, amountDue: amount_due,
       }));
 
@@ -74,9 +75,9 @@ export function useSalidas(uid: string) {
   }, [uid, attempt]);
 
   return {
-    salidas,
-    loading: status === "loading",
-    error: status === "error",
+    salidas: uid ? salidas : [],
+    loading: uid !== null && status === "loading",
+    error: uid !== null && status === "error",
     retry: () => setAttempt((n) => n + 1),
   };
 }

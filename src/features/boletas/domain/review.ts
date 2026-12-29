@@ -1,4 +1,4 @@
-import { MAX_AMOUNT, parseAmount } from "@functions/parse-receipt/normalize.ts";
+import { MAX_AMOUNT, parseAmount } from "@/shared/receipt";
 
 type ReviewRow = { kind: "item" | "discount"; name: string; amount: string };
 

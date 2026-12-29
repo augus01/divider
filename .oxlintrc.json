@@ -44,7 +44,7 @@
       "error",
       {
         "name": "fetch",
-        "message": "Habla con Supabase desde features/*/api/ (ADR 02)."
+        "message": "Habla con la API desde features/*/api/ (ADR 02)."
       }
     ],
     "no-restricted-imports": [
@@ -99,6 +99,25 @@
       "rules": {
         "no-restricted-globals": "off",
         "typescript/no-non-null-assertion": "off"
+      }
+    },
+    {
+      "files": [
+        "server/auth/backend.ts",
+        "server/handler.test.ts",
+        "src/infrastructure/http.ts"
+      ],
+      "rules": {
+        "no-restricted-globals": "off"
+      }
+    },
+    {
+      "files": [
+        "server/receipts/**",
+        "supabase/functions/parse-receipt/normalize.ts"
+      ],
+      "rules": {
+        "no-restricted-imports": "off"
       }
     },
     {
