@@ -34,12 +34,12 @@ Se puede escribir y compilar el frontend y la API, probar rutas con dobles y lev
 
 ## Configuración en la cuenta para desplegar
 
-No hay que crear otra app Amplify. En **divider**, las integraciones `divider-receipts` y `us-anthropic-claude-haiku-5-5` ya se asociaron a `preview` y `production` según la configuración reportada. Esta es la referencia para revisar esa conexión desde **Integrations** o repetirla una sola vez si creas otro entorno:
+No hay que crear otra app Amplify. En **divider**, la integración `divider-receipts` ya se asoció a `preview` y `production` según la configuración reportada. Esta es la referencia para revisar esa conexión desde **Integrations** o repetirla una sola vez si creas otro entorno:
 
 1. **S3:** selecciona el bucket privado y cifrado `divider-receipts` y acota el permiso a las fotos de Divider. Amplify inyecta `BUCKET_NAME` y `BUCKET_REGION` sin prefijo personalizado. La API no fija el bucket ni la región en el código.
-2. **Bedrock:** la API llama a Converse con Claude Haiku 4.5 (`global.anthropic.claude-haiku-4-5-20251001-v1:0`), o con `AI_MODEL_ID` si se configuró. La integración `us-anthropic-claude-haiku-5-5` aporta `BEDROCK_REGION`; su `BEDROCK_MODEL_ID` no se usa. El rol del entorno necesita permiso para invocar Haiku 4.5: si la integración se acotó al ARN de Haiku 5.5, agrega una para Haiku 4.5 o amplía el permiso. Si el primer uso requiere activar acceso al modelo en la consola de Bedrock, hazlo antes de probar la app.
-3. Verifica una boleta real y el flujo con dos invitados en `preview` antes de promover. La API invoca S3 y Bedrock con el rol del entorno, sin claves en el repo ni variables de Vite.
+2. **Bedrock:** Divider llama a Converse con Claude Haiku 4.5 (`global.anthropic.claude-haiku-4-5-20251001-v1:0`) por defecto. `BEDROCK_MODEL_ID` tiene prioridad, luego `AI_MODEL_ID`; `BEDROCK_REGION` es obligatoria. Las variables pueden venir de una integración de Bedrock o configurarse a mano en el entorno; sin integración, el SDK de AWS usa la clave de `AWS_BEARER_TOKEN_BEDROCK`. Si el primer uso requiere activar acceso al modelo en la consola de Bedrock, hazlo antes de probar la app.
+3. Verifica una boleta real y el flujo con dos invitados en `preview` antes de promover. Las claves nunca van en el repo ni en variables de Vite.
 
-El nombre de una integración no cambia los nombres de sus variables; solo lo hace un prefijo configurado explícitamente. Si tienes dudas, verifica los nombres efectivos con `aws amplifygen3 integration get --name divider-receipts` y `aws amplifygen3 integration get --name us-anthropic-claude-haiku-5-5` desde tu cuenta. Las pruebas locales sustituyen AWS y no confirman los permisos ni la primera invocación del modelo en esa cuenta.
+El nombre de una integración no cambia los nombres de sus variables; solo lo hace un prefijo configurado explícitamente. Si tienes dudas, verifica los nombres efectivos con `aws amplifygen3 integration get --name divider-receipts` desde tu cuenta. Las pruebas locales sustituyen AWS y no confirman los permisos ni la primera invocación del modelo en esa cuenta.
 
 Consulta [la evidencia de la skill y su versión fijada](../AMPLIFY_SKILL_PROOF.md) para rastrear las decisiones a la documentación de AWS.

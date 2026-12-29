@@ -40,8 +40,7 @@ export function receiptServices(config: Backend): ReceiptServices {
   const bucket = process.env.BUCKET_NAME;
   const bucketRegion = process.env.BUCKET_REGION;
   const bedrockRegion = process.env.BEDROCK_REGION;
-  // La integración de Bedrock inyecta el perfil de Haiku 5.5 en BEDROCK_MODEL_ID; no se usa.
-  const model = process.env.AI_MODEL_ID || DEFAULT_BEDROCK_MODEL_ID;
+  const model = process.env.BEDROCK_MODEL_ID || process.env.AI_MODEL_ID || DEFAULT_BEDROCK_MODEL_ID;
   if (!bucket || !bucketRegion) throw new HttpError(503, "Falta conectar el almacenamiento de boletas.");
   const s3 = new S3Client({ region: bucketRegion });
   return {
