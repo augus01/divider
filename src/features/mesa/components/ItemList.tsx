@@ -10,7 +10,7 @@ export function ItemList({ mesa, receiptId }: { mesa: MesaModel; receiptId: stri
     items, members, split, uid, cur, nameOf, closed, busy, canEditSplit, draft, splitError, expandedShares,
     toggle, editSplit, toggleShares, saveSplit,
   } = mesa;
-  const editor = useRef<HTMLFieldSetElement>(null);
+  const editor = useRef<HTMLDivElement>(null);
   const editingId = canEditSplit ? draft?.itemId : undefined;
   // Al abrir la división, sus botones quedan a la vista sobre la barra inferior.
   useEffect(() => { editor.current?.scrollIntoView({ block: "nearest" }); }, [editingId]);
@@ -71,7 +71,7 @@ export function ItemList({ mesa, receiptId }: { mesa: MesaModel; receiptId: stri
               </ul>
             )}
             {editing && (
-              <fieldset ref={editor} className="split-editor" id={`split-${it.id}`} disabled={busy}>
+              <fieldset className="split-editor" id={`split-${it.id}`} disabled={busy}>
                 <legend>¿Quiénes comparten {it.name}?</legend>
                 <p className="sub">
                   El total de {it.qty > 1 ? `las ${it.qty} unidades` : "este ítem"} se reparte en partes iguales.
@@ -95,7 +95,7 @@ export function ItemList({ mesa, receiptId }: { mesa: MesaModel; receiptId: stri
                   );
                 })}
                 {splitError && <div className="error" role="alert">{splitError}</div>}
-                <div className="split-actions">
+                <div ref={editor} className="split-actions">
                   <button className="btn btn-primary btn-sm" disabled={!draft.users.length} onClick={() => void saveSplit()}>Guardar división</button>
                   <button className="btn btn-ghost btn-sm" onClick={() => editSplit(null)}>Cancelar</button>
                 </div>

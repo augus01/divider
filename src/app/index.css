@@ -320,7 +320,11 @@ html:has(.table-shell) { scroll-padding: 64px 0 124px; }
 .table-top { position: sticky; top: 0; z-index: 10; padding: env(safe-area-inset-top) var(--gutter) 0; border-bottom: 1px solid var(--line); background: rgba(255, 255, 255, .94); }
 .table-top > div { max-width: 1160px; height: 55px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .table-back { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--ink); font-family: var(--font-display); font-weight: 600; font-size: 17px; letter-spacing: -.02em; white-space: nowrap; }
-@media (max-width: 359px) { .table-word { display: none; } }
+@media (max-width: 359px) {
+  .table-word { display: none; }
+  .table-top > div { gap: 8px; }
+  .table-top .pill { padding: 0 8px; letter-spacing: 0; }
+}
 .bubbles { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; pointer-events: none; display: flex; justify-content: center; gap: clamp(4px, calc((100vw - 258px) / 3), 20px); padding: 28px 16px calc(12px + env(safe-area-inset-bottom)); background: linear-gradient(to top, var(--canvas) 45%, transparent); }
 .bubble { pointer-events: auto; position: relative; min-width: 54px; display: flex; flex-direction: column; align-items: center; gap: 4px; border-radius: var(--r-md); transition: transform .12s ease; }
 .bubble:active { transform: scale(.94); }
@@ -455,6 +459,10 @@ button.cam-shutter { appearance: none; background: none; padding: 0; }
 .edit-grid { display: grid; grid-template-columns: 64px 1fr 110px; gap: 8px; }
 .edit-grid label { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .edit-grid .field { height: 44px; padding: 0 10px; border-radius: 10px; }
+@media (max-width: 359px) {
+  .edit-grid { grid-template-columns: 44px 1fr 84px; gap: 6px; }
+  .edit-grid .field { padding: 0 8px; }
+}
 .link-btn { appearance: none; border: 0; background: none; height: 44px; padding: 0 4px; display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 500; color: var(--menta-ink); cursor: pointer; }
 .link-btn + .link-btn { margin-left: 12px; }
 .check-box { padding: 12px 16px; border-radius: var(--r-md); background: #f4f4f2; }
@@ -610,7 +618,9 @@ button.cam-shutter { appearance: none; background: none; padding: 0; }
 .lobby-progress { height: 6px; border-radius: var(--r-pill); background: var(--panel-line); overflow: hidden; }
 .lobby-progress > div { height: 100%; border-radius: var(--r-pill); background: var(--menta); transition: width .25s ease; }
 /* El botón de estado queda siempre a la vista, sobre la barra inferior. */
-.lobby-cta { position: sticky; bottom: calc(100px + env(safe-area-inset-bottom)); z-index: 5; margin-top: auto; border-radius: var(--r-pill); box-shadow: 0 0 0 8px var(--canvas); }
+.lobby-cta { position: sticky; bottom: calc(100px + env(safe-area-inset-bottom)); z-index: 5; margin-top: auto; height: auto; min-height: 56px; padding: 8px 20px; text-align: center; border-radius: 28px; box-shadow: 0 0 0 8px var(--canvas); }
+/* Deshabilitado sigue opaco: lo que pasa por debajo no se trasluce. */
+.lobby-cta:disabled { opacity: 1; background: color-mix(in srgb, var(--menta) 45%, var(--canvas)); color: color-mix(in srgb, var(--ink) 55%, var(--canvas)); }
 .lobby-players { border: 1px solid var(--line); border-radius: var(--r-xl); overflow: hidden; background: var(--canvas); }
 .lobby-players-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 10px; border-bottom: 1px solid var(--line); }
 .lobby-avatar { width: 36px; height: 36px; flex: none; display: grid; place-items: center; border-radius: var(--r-pill); border: 1.5px solid var(--line-strong); background: var(--surface); font-size: 14px; font-weight: 700; }

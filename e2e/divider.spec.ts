@@ -215,7 +215,7 @@ test("manual bill, live claims between two people, closure and persistent histor
       await person.reload();
       await expect(entry).toContainText(paid);
       await person.getByRole("link", { name: "Cómo funciona" }).click();
-      await expect(person.getByRole("heading", { name: /La cuenta es de todos/ })).toBeVisible();
+      await expect(person.getByRole("heading", { name: /La boleta es de todos/ })).toBeVisible();
       await person.getByRole("link", { name: "Divider, inicio" }).click();
       await entry.click();
       await expect(person.getByRole("heading", { name: "Salida cerrada" })).toBeVisible();
@@ -446,7 +446,7 @@ test("the app opens on the outings, and the presentation is one tap away", async
   await expect(page.getByRole("link", { name: "Tengo un código" })).toBeInViewport();
   await page.getByRole("link", { name: "Cómo funciona" }).click();
   await expect(page).toHaveURL(/#\/como-funciona$/);
-  await expect(page.getByRole("heading", { name: /La cuenta es de todos/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /La boleta es de todos/ })).toBeVisible();
   await page.getByRole("link", { name: "Ver mis salidas" }).click();
   await expect(page.getByRole("heading", { name: "Mis salidas" })).toBeVisible();
 
@@ -663,7 +663,7 @@ test("a failed session can be retried and the presentation stays reachable", asy
   await page.goto("/");
   await expect(page.getByRole("alert")).toHaveText("No pudimos revisar tu sesión. Intenta de nuevo.");
   await page.getByRole("link", { name: "Cómo funciona" }).click();
-  await expect(page.getByRole("heading", { name: /La cuenta es de todos/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /La boleta es de todos/ })).toBeVisible();
   await page.goBack();
   failing = false;
   await page.getByRole("button", { name: "Reintentar" }).click();
