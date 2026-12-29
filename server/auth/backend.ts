@@ -19,7 +19,7 @@ export async function consumeRateLimit(config: Backend, action: "create" | "join
   const admin = createClient(config.url, { awsCredentialsProvider: defaultChainCredentialsProvider("guest rate limit") });
   for (const subject of subjects) {
     const { data, error } = await admin.rpc("take_guest_rate_limit", { p_action: action, p_subject: subject });
-    if (error) throw new HttpError(503, "No pudimos validar el límite de intentos.", { code: error.code, message: error.message, subjects: subjects.length });
+    if (error) throw new HttpError(503, "No pudimos validar el límite de intentos.");
     if (data !== true) throw new HttpError(429, "Hay demasiados intentos. Espera un minuto e intenta de nuevo.");
   }
 }

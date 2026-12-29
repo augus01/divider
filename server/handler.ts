@@ -37,16 +37,7 @@ export async function handle(req: IncomingMessage, res: ServerResponse) {
     }
     if (error instanceof HttpError) {
       if (error.status === 429) res.setHeader("Retry-After", "60");
-      // TEMPORAL (diagnóstico en preview): la causa y las direcciones con que llegó esta misma solicitud.
-      const debug = showsErrorDetail() && path === "/api/session/guest" ? {
-        detail: error.detail,
-        network: {
-          forwardedFor: req.headers["x-forwarded-for"] ?? null,
-          viewerAddress: req.headers["cloudfront-viewer-address"] ?? null,
-          remoteAddress: req.socket.remoteAddress ?? null,
-        },
-      } : {};
-      json(res, error.status, { error: error.message, ...debug });
+      json(res, error.status, { error: error.message });
     } else {
       json(res, 502, {
         error: "No pudimos completar la solicitud. Intenta de nuevo.",
