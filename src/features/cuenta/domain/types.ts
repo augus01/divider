@@ -1,3 +1,5 @@
+import type { RawReceipt } from "@/shared/receipt";
+
 export type Bill = {
   id: string;
   code: string;
@@ -41,6 +43,8 @@ export type Receipt = {
   paid_by?: string | null;
   /** Llave de la foto con la que se leyó; sin valor, se anotó a mano. */
   photo_path?: string | null;
+  /** Transcripción literal del escáner, para marcar datos por revisar en código. */
+  raw_parse?: RawReceipt | null;
 };
 
 export type Claim = { item_id: string; user_id: string; bill_id: string; shares: number };

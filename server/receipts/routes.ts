@@ -83,12 +83,34 @@ async function parse(
   const n = normalize(raw);
   if (raw.is_receipt === false || (n.items.length === 0 && !n.total)) return null;
   const items = [
-    ...n.items.map((item, position) => ({ kind: "item", position, ...item })),
+    ...n.items.map((item, position) => ({
+      kind: "item" as const, position, name: item.name, qty: item.qty, unit_price: item.unit_price, line_total: item.line_total,
+    })),
     ...n.discounts.map((discount, i) => ({
-      kind: "discount", position: 1000 + i, name: discount.name, qty: 1, unit_price: null, line_total: discount.amount,
+      kind: "discount" as const, position: 1000 + i, name: discount.name, qty: 1, unit_price: null, line_total: discount.amount,
     })),
   ];
-  if (preview) return { reading: { merchant: n.merchant, total: n.total, tip_pct: n.tip_pct, items } };
+  if (preview) {
+    return {
+      reading: {
+        merchant: n.merchant,
+        total: n.total,
+        tip_pct: n.tip_pct,
+        tip_amount: n.tip_amount,
+        issues: n.issues,
+        items: [
+          ...n.items.map((item, position) => ({
+            kind: "item" as const, position, name: item.name, qty: item.qty, unit_price: item.unit_price,
+            line_total: item.line_total, needs_review: item.needs_review, review_reason: item.review_reason,
+          })),
+          ...n.discounts.map((discount, i) => ({
+            kind: "discount" as const, position: 1000 + i, name: discount.name, qty: 1, unit_price: null,
+            line_total: discount.amount, needs_review: false, review_reason: null,
+          })),
+        ],
+      },
+    };
+  }
   return userData(config, token, "rpc/replace_receipt", {
     method: "POST", headers: { "content-type": "application/json" },
     body: JSON.stringify({

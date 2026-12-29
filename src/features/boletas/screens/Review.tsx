@@ -1,29 +1,22 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
-import { cachedTable, prefetchTable, receiptTip, type Bill, type Item, type Receipt, type TableData } from "@/features/cuenta";
+import { cachedTable, prefetchTable, receiptTip, type Bill, type Receipt, type TableData } from "@/features/cuenta";
 import { prefetchRounds } from "@/features/minijuegos";
 import { money } from "@/shared/format";
 import { errorMessage, MAX_AMOUNT_MESSAGE } from "@/shared/errors";
-import { keepReceiptPhoto, saveReceipt } from "../api/receipts";
-import { canSaveReview, exceedsMaxAmount, isMissingReviewAmount, mergeReading, niceName, takeReading, type Reading, type ReadingRow } from "../domain/review";
-import { parseAmount } from "@/shared/receipt";
+import { parseAmount, type ReviewIssue } from "@/shared/receipt";
 import { go } from "@/shared/navigation";
 import { LogoLoader } from "@/components/LogoLoader";
 import { TipPicker } from "@/components/TipPicker";
 import { ModalSheet } from "@/components/ModalSheet";
+import { keepReceiptPhoto, saveReceipt } from "../api/receipts";
+import { ReviewTable } from "../components/ReviewTable";
+import { canSaveReview, exceedsMaxAmount, mergeReading, niceName, reviewFromReceipt, takeReading, type Reading, type ReadingRow } from "../domain/review";
 
 type Row = ReadingRow;
-
-const toRow = (it: Item): Row => ({
-  key: it.id, id: it.id, kind: it.kind, name: it.name, qty: it.qty, amount: String(Math.abs(it.line_total)),
-});
 const newKey = () => Math.random().toString(36).slice(2);
 
 const BACK = <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 5l-7 7 7 7" /></svg>;
-const PEN = (c: string) => <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4z" /></svg>;
-const PLUS = <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>;
 const CHECK = <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12l5 5 9-10" /></svg>;
-
-const amountWarning = (tooBig: boolean) => <><span className="dot" style={{ width: 8, height: 8, background: "var(--brasa)" }} />{tooBig ? MAX_AMOUNT_MESSAGE : "Falta el monto"}</>;
 
 /**
  * Paso 2 de 3: revisar lo que leímos (o anotar a mano) y crear la salida o sumarle otra boleta.
@@ -39,6 +32,8 @@ export function Review({ billId, receiptId, equal: startEqual }: { billId: strin
   const [editing, setEditing] = useState<string | null>(null);
   const [totalText, setTotalText] = useState("");
   const [tipPct, setTipPct] = useState(0);
+  const [printedTip, setPrintedTip] = useState(0);
+  const [issues, setIssues] = useState<ReviewIssue[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -70,8 +65,17 @@ export function Review({ billId, receiptId, equal: startEqual }: { billId: strin
         setRows(merged.rows); setGone(merged.gone); setEditing(null);
         setTotalText(reading.total != null ? String(reading.total) : "");
         setTipPct(reading.tip_pct);
-      } else if (list.length) { setRows(list.map(toRow)); setEditing(null); }
-      else { const k = newKey(); setRows([{ key: k, kind: "item", name: "", qty: 1, amount: "" }]); setEditing(k); }
+        setPrintedTip(reading.tip_amount ?? 0);
+        setIssues(reading.issues ?? []);
+      } else if (list.length) {
+        const reviewed = reviewFromReceipt(current, list);
+        setRows(reviewed.rows); setEditing(null);
+        setIssues(reviewed.issues); setPrintedTip(reviewed.printedTip);
+      } else {
+        const k = newKey();
+        setRows([{ key: k, kind: "item", name: "", qty: 1, amount: "" }]);
+        setEditing(k); setIssues([]); setPrintedTip(0);
+      }
       setLoading(false);
     };
     const known = cachedTable(billId);
@@ -100,11 +104,18 @@ export function Review({ billId, receiptId, equal: startEqual }: { billId: strin
   const totalError = exceedsMaxAmount(totalText) ? MAX_AMOUNT_MESSAGE
     : !equal && computed < 0 ? "El descuento no puede superar la suma de los ítems."
     : total != null && total < 0 ? "El total impreso no puede ser negativo." : null;
+  const hasRowReview = rows.some((r) => r.needsReview);
+  const extraIssues = issues.filter((issue) => issue.code !== "missing_total" && (diff !== 0 ? issue.code !== "total_mismatch" : true));
   const matches = !totalError && diff === 0 && itemsSum > 0;
+  const needsCheck = !matches || hasRowReview || extraIssues.length > 0;
   const ok = !totalError && (equal ? total != null && total > 0 : canSaveReview(rows, diff));
   const itemCount = rows.filter((r) => r.kind === "item").length;
 
   const update = (key: string, patch: Partial<Row>) => setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...patch } : r)));
+  const doneEditing = (key: string) => {
+    setRows((rs) => rs.map((r) => (r.key === key ? { ...r, needsReview: false, reviewReason: null } : r)));
+    setEditing(null);
+  };
   const remove = (key: string) => { setRows((rs) => rs.filter((r) => r.key !== key)); setEditing(null); };
   const add = (kind: Row["kind"]) => {
     const k = newKey();
@@ -167,6 +178,8 @@ export function Review({ billId, receiptId, equal: startEqual }: { billId: strin
   const [backPath, backLabel] = fromMesa ? [`/b/${billId}`, "Volver a la salida"]
     : chosen ? [`/b/${billId}/division${suffix}`, "Volver a elegir cómo dividir"]
     : [`/b/${billId}/boleta${suffix}`, "Volver a la foto"];
+  const calculatedTip = total != null && total > 0 ? receiptTip({ total, tip_pct: tipPct }) : 0;
+
   return (
     <main className="app" style={{ paddingTop: 16 }}
       onChangeCapture={() => { touched.current = true; }} onClickCapture={() => { touched.current = true; }}>
@@ -183,8 +196,8 @@ export function Review({ billId, receiptId, equal: startEqual }: { billId: strin
             {equal
               ? "Anota el total y se divide parejo entre todo el grupo."
               : read
-              ? `Leímos ${itemCount} ${itemCount === 1 ? "ítem" : "ítems"}. Toca uno para corregir el nombre, la cantidad o el precio.`
-              : "Agrega cada gasto con su monto y el total que pagaron."}
+              ? `Leímos ${itemCount} ${itemCount === 1 ? "ítem" : "ítems"}. Toca uno para corregir la cantidad, el nombre o el monto.`
+              : "Agrega cada gasto con su cantidad, monto y el total que pagaron."}
           </p>
         </div>
       </div>
@@ -217,86 +230,46 @@ export function Review({ billId, receiptId, equal: startEqual }: { billId: strin
           {totalError && <span role="status" style={{ fontSize: 14, color: "var(--brasa-ink)" }}>{totalError}</span>}
         </label>
       ) : <>
-      <div>
-        <div className="topbar" style={{ minHeight: 0, marginBottom: 8 }}>
-          <p className="eyebrow">{read ? "Lo que leímos" : "Gastos"}</p>
-          <p className="eyebrow">{itemCount} {itemCount === 1 ? "ítem" : "ítems"}</p>
-        </div>
-        <div className="list">
-          {rows.map((r) => {
-            const v = parseAmount(r.amount);
-            const tooBig = exceedsMaxAmount(r.amount);
-            const missing = tooBig || isMissingReviewAmount(r);
-            const warningId = `review-amount-${r.key}`;
-            if (editing === r.key) {
-              return (
-                <div key={r.key} className="edit-row">
-                  <div className="edit-grid">
-                    {r.kind === "item"
-                      ? <label><span className="eyebrow">Cant.</span><input className="field mono" inputMode="numeric" value={r.qty || ""}
-                          onChange={(e) => update(r.key, { qty: parseInt(e.target.value.replace(/\D/g, "").slice(0, 4), 10) || 0 })} /></label>
-                      : null}
-                    <label style={{ gridColumn: r.kind === "item" ? undefined : "1 / 3" }}><span className="eyebrow">{r.kind === "item" ? "Detalle" : "Descuento"}</span>
-                      <input className="field" autoFocus value={r.name} placeholder={r.kind === "item" ? "Ej: Pizza" : "Descuento"}
-                        onChange={(e) => update(r.key, { name: e.target.value })} /></label>
-                    <label><span className="eyebrow">Monto</span><input className="field mono" inputMode="numeric" maxLength={15} value={r.amount} placeholder="0"
-                      aria-invalid={missing || undefined} aria-describedby={missing ? warningId : undefined}
-                      onChange={(e) => update(r.key, { amount: e.target.value })} /></label>
-                  </div>
-                  {missing && <p id={warningId} className="row" style={{ gap: 6, fontSize: 13, color: "var(--brasa-ink)" }}>{amountWarning(tooBig)}</p>}
-                  <div className="row" style={{ justifyContent: "space-between" }}>
-                    <button className="btn btn-ghost btn-sm" onClick={() => remove(r.key)}>Quitar</button>
-                    <button className="btn btn-primary btn-sm" onClick={() => setEditing(null)}>Listo</button>
-                  </div>
-                </div>
-              );
-            }
-            return (
-              <button key={r.key} type="button" className={`read-row${missing ? " warn" : ""}`} onClick={() => setEditing(r.key)}
-                aria-label={`Editar ${r.name || "ítem sin nombre"}`} aria-describedby={missing ? warningId : undefined}>
-                <span className="read-line">
-                  <span style={{ fontSize: 15, fontWeight: 500, color: r.kind === "discount" ? "var(--menta-ink)" : undefined }}>
-                    {r.name || "Sin nombre"}{r.fresh && <span className="chip chip-indigo" style={{ marginLeft: 8, height: 22, fontSize: 12 }}>Nuevo</span>}{r.qty > 1 && <span className="muted" style={{ fontWeight: 400 }}> ×{r.qty}</span>}
-                  </span>
-                  <span className="row num" style={{ gap: 10, fontSize: 15, color: r.kind === "discount" ? "var(--menta-ink)" : undefined }}>
-                    {!v ? "—" : `${r.kind === "discount" ? "−" : ""}${money(v, currency)}`}{PEN(missing ? "#c2370a" : "#9a9aa2")}
-                  </span>
-                </span>
-                {missing && <span id={warningId} className="row" style={{ gap: 6, fontSize: 13, color: "var(--brasa-ink)" }}>{amountWarning(tooBig)}</span>}
-              </button>
-            );
-          })}
-        </div>
-        <div className="row" style={{ gap: 4, marginTop: 4, flexWrap: "wrap" }}>
-          <button type="button" className="link-btn" onClick={() => add("item")}>{PLUS}Agregar un ítem que falta</button>
-          <button type="button" className="link-btn" onClick={() => add("discount")}>{PLUS}Descuento</button>
-        </div>
-      </div>
+        <ReviewTable
+          rows={rows} editing={editing} currency={currency} read={read} itemCount={itemCount}
+          onEdit={setEditing} onDone={doneEditing} onUpdate={update} onRemove={remove} onAdd={add}
+        />
 
-      <div className="check-box">
-        <div className="row num" style={{ gap: 6, fontSize: 13, color: "var(--ink-2)", flexWrap: "wrap" }}>
-          <span>Suma de ítems {money(computed, currency)} ·</span>
-          <label className="row" style={{ gap: 6 }}>Total impreso
-            <input className="total-input mono" inputMode="numeric" maxLength={15} value={totalText} placeholder="0" aria-label="Total impreso en la boleta"
-              onChange={(e) => setTotalText(e.target.value)} />
-          </label>
+        <div className="check-box">
+          <div className="row num" style={{ gap: 6, fontSize: 13, color: "var(--ink-2)", flexWrap: "wrap" }}>
+            <span>Suma de ítems {money(computed, currency)} ·</span>
+            <label className="row" style={{ gap: 6 }}>Total impreso
+              <input className="total-input mono" inputMode="numeric" maxLength={15} value={totalText} placeholder="0" aria-label="Total impreso en la boleta"
+                onChange={(e) => setTotalText(e.target.value)} />
+            </label>
+          </div>
+          <p className="row" role="status" style={{ marginTop: 4, gap: 6, fontSize: 14, fontWeight: 500, color: needsCheck ? "var(--brasa-ink)" : "var(--menta-ink)" }}>
+            {totalError ?? (!needsCheck ? <>{CHECK}Cuadra con la boleta</>
+              : diff == null ? "Por revisar · Falta el total impreso"
+              : diff > 0 ? `Por revisar · Faltan ${money(diff, currency)} para cuadrar`
+              : diff < 0 ? `Por revisar · Sobran ${money(-diff, currency)}`
+              : "Por revisar · Hay datos que no coinciden con la boleta")}
+          </p>
+          {extraIssues.length > 0 && (
+            <ul className="review-issues">
+              {extraIssues.map((issue) => <li key={`${issue.code}-${issue.message}`}>{issue.message}</li>)}
+            </ul>
+          )}
         </div>
-        <p className="row" role="status" style={{ marginTop: 4, gap: 6, fontSize: 14, fontWeight: 500, color: matches ? "var(--menta-ink)" : "var(--brasa-ink)" }}>
-          {totalError ?? (matches ? <>{CHECK}Cuadra con la boleta</>
-            : diff == null ? "Falta el total impreso"
-            : diff > 0 ? `Faltan ${money(diff, currency)} para cuadrar` : `Sobran ${money(-diff, currency)}`)}
-        </p>
-      </div>
-
       </>}
 
       <div>
         <TipPicker label="Propina de la boleta" value={tipPct} onChange={setTipPct} />
         <p className="num ink-2" style={{ marginTop: 8, fontSize: 13 }}>
           {tipPct > 0 && total != null && total > 0
-            ? `Propina ${money(receiptTip({ total, tip_pct: tipPct }), currency)} · Total con propina ${money(total + receiptTip({ total, tip_pct: tipPct }), currency)}`
+            ? `Propina ${money(calculatedTip, currency)} · Total con propina ${money(total + calculatedTip, currency)}`
             : "Déjala en 0% si no corresponde o si ya viene incluida en el total."}
         </p>
+        {printedTip > 0 && total != null && total > 0 && calculatedTip !== printedTip && (
+          <p className="num" style={{ marginTop: 4, fontSize: 13, color: "var(--brasa-ink)" }}>
+            Por revisar · Propina impresa en la boleta: {money(printedTip, currency)}
+          </p>
+        )}
       </div>
 
       {error && <div className="error">{error}</div>}

@@ -63,7 +63,7 @@ export function Dividir({ billId, receiptId }: { billId: string; receiptId?: str
         <p className="amount num">{hasTotal ? money(total, bill.currency) : "—"}</p>
         {hasTotal && receipt.tip_pct > 0 && <p className="num ink-2" style={{ fontSize: 14 }}>+ propina sugerida {receipt.tip_pct}%: {money(receiptTip(receipt), bill.currency)}</p>}
         {!hasTotal && <p className="warn" role="status">No pudimos leer el total.</p>}
-        {hasTotal && receipt.parse_ok === false && <p className="warn" role="status">Los ítems no suman este total. Compáralo con la boleta.</p>}
+        {hasTotal && receipt.parse_ok === false && <p className="warn" role="status">Por revisar: algunos datos no cuadran con la boleta.</p>}
         <a href={`#${totalPath}`} className="link-btn">{hasTotal ? receipt.tip_pct > 0 ? "Corregir el total o la propina" : "Corregir el total" : "Anotar el total"}</a>
       </div>
 

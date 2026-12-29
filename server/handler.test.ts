@@ -255,8 +255,8 @@ describe("API de datos y boletas", () => {
       method: "POST", headers: { origin, cookie: session, "content-type": "application/json" }, body: JSON.stringify({ preview: true }),
     });
     expect(await preview.json()).toEqual({ reading: {
-      merchant: null, total: 12000, tip_pct: 0,
-      items: [{ kind: "item", position: 0, name: "Pizza", qty: 1, unit_price: null, line_total: 12000 }],
+      merchant: null, total: 12000, tip_pct: 0, tip_amount: 0, issues: [],
+      items: [{ kind: "item", position: 0, name: "Pizza", qty: 1, unit_price: null, line_total: 12000, needs_review: false, review_reason: null }],
     } });
     expect(saved()).toBe(calls);
     const linked = () => mocks.data.mock.calls.filter(([path]) => String(path).endsWith("rpc/set_receipt_photo")).length;
