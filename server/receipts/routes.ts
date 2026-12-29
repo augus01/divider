@@ -29,10 +29,10 @@ async function owner(config: Backend, req: IncomingMessage, billId: string) {
   if (!uid) throw new HttpError(401, "Tu sesión venció.");
   const token = await getUserToken(config, req);
   const answer = await userData(config, token, `bills?id=eq.${billId}&select=host_id,status`);
-  if (!answer.ok) throw new HttpError(502, "No pudimos leer la mesa.");
+  if (!answer.ok) throw new HttpError(502, "No pudimos leer la salida.");
   const rows = await answer.json() as { host_id: string; status: string }[];
   if (rows[0]?.host_id !== uid) throw new HttpError(403, "Solo el anfitrión puede leer la boleta.");
-  if (rows[0].status === "closed" && req.method !== "GET") throw new HttpError(409, "La mesa ya está cerrada.");
+  if (rows[0].status === "closed" && req.method !== "GET") throw new HttpError(409, "La salida ya está cerrada.");
   return token;
 }
 

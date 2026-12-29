@@ -32,7 +32,7 @@ function NoGame({ billId, title, text, action }: { billId: string; title: string
       </div>
       <div className="stack" style={{ marginTop: "auto" }}>
         <button className="btn btn-primary btn-block" onClick={() => go(`/b/${billId}/${action.view}`)}>{action.label}</button>
-        <button className="btn btn-ghost btn-block" onClick={() => go(`/b/${billId}`)}>Volver a la cuenta</button>
+        <button className="btn btn-ghost btn-block" onClick={() => go(`/b/${billId}`)}>Volver a la salida</button>
       </div>
     </main>
   );
@@ -214,7 +214,7 @@ function Game({ billId, uid, name, joinedAt, members, isHost }: {
   const inverted = !isBoardGame(game) && (phase === "wait" || (game === "reflejos" && (phase === "ready" || phase === "early")));
   const unit = GAMES[game].unit;
   const pulsoClock = elapsed < 1500 ? (elapsed / 1000).toFixed(2) : "?.??";
-  const title = phase === "done" ? `${ms} ms` : game === "pulso" && phase === "go" ? pulsoClock : phaseTitle(game, phase);
+  const title = phase === "done" ? String(ms) : game === "pulso" && phase === "go" ? pulsoClock : phaseTitle(game, phase);
   const sub = phase === "done"
     ? `${unit}${stoppedSec ? ` · Paraste en ${stoppedSec} s` : ""} · Terminaron ${finished} de ${playerCount}.`
     : game === "latido" && phase === "go" ? `Toque ${Math.min(tapCount + 1, BEATS)} de ${BEATS}.` : INSTRUCTIONS[game][phase];

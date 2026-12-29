@@ -62,7 +62,7 @@ function View({ billId, uid, resultsOnly, name, joinedAt, members, parts, closed
         </div>
         <div className="stack" style={{ marginTop: "auto", gap: 12 }}>
           {!closedAt && <button className="btn btn-primary btn-block" onClick={() => go(`/b/${billId}/ronda`)}>Ir a la sala de juegos</button>}
-          <button className="btn btn-ghost btn-block" onClick={() => go(`/b/${billId}`)}>Volver a la cuenta</button>
+          <button className="btn btn-ghost btn-block" onClick={() => go(`/b/${billId}`)}>Volver a la salida</button>
         </div>
       </main>
     );
@@ -248,7 +248,7 @@ function View({ billId, uid, resultsOnly, name, joinedAt, members, parts, closed
 
       <div className="stack" style={{ marginTop: "auto", gap: 12 }}>
         {(resultsOnly ? guestPayout : surchargeInfo) && <p className="eyebrow">El recargo se aplica una sola vez</p>}
-        <button className="btn btn-primary btn-block" onClick={() => go(`/b/${billId}/resumen`)}>Ver la cuenta final</button>
+        <button className="btn btn-primary btn-block" onClick={() => go(`/b/${billId}/resumen`)}>Ver el resumen final</button>
         {!closedAt && (
           <button className="btn btn-ghost btn-block" onClick={() => go(`/b/${billId}/ronda`)}>Otra ronda</button>
         )}

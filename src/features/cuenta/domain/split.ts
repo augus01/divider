@@ -82,7 +82,7 @@ export function computeSplit(items: Item[], claims: Claim[], members: Member[], 
       uids.forEach((u, i) => {
         exactOwed[i] = add(exactOwed[i], frac(total, uids.length));
         exactTips[i] = add(exactTips[i], frac(tip, uids.length));
-        lines[u].push({ name: receipt.merchant?.trim() || "la cuenta", fraction: 1 / uids.length, equal: true });
+        lines[u].push({ name: receipt.merchant?.trim() || "la boleta", fraction: 1 / uids.length, equal: true });
       });
       continue;
     }

@@ -11,7 +11,7 @@ describe("failureMessage", () => {
   });
 
   it("translates the fixed texts the database raises", () => {
-    expect(failureMessage({ message: "bill closed" }, fallback)).toBe("La cuenta ya está cerrada.");
+    expect(failureMessage({ message: "bill closed" }, fallback)).toBe("La salida ya está cerrada.");
     expect(failureMessage({ message: "TypeError: Failed to fetch" }, fallback)).toBe("No hay conexión. Revisa tu internet e intenta de nuevo.");
   });
 

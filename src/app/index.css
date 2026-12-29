@@ -178,7 +178,7 @@ h1, h2, h3 { margin: 0; font-family: var(--font-display); font-weight: 600; }
 
 /* Estados */
 .error { background: var(--brasa-soft); color: #9d2a0b; border-radius: var(--r-md); padding: 12px 14px; font-size: 14px; }
-.sticky-cta { position: sticky; bottom: calc(16px + env(safe-area-inset-bottom)); margin-top: auto; }
+.end-cta { margin-top: auto; }
 .spinner { width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid currentColor; border-right-color: transparent; animation: spin .7s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
@@ -462,6 +462,13 @@ button.cam-shutter { appearance: none; background: none; padding: 0; }
 .total-input:focus { outline: none; border-color: var(--ink); }
 .qr-card { width: 280px; max-width: 100%; margin: 0 auto; padding: 20px; border-radius: 24px; border: 1px solid var(--line); background: #fff; box-shadow: 0 8px 32px rgba(10, 10, 11, .08); }
 .qr-code { text-align: center; font-family: var(--font-mono); font-size: 40px; font-weight: 500; letter-spacing: .18em; line-height: 1; }
+/* En pantallas bajas el QR se achica para que compartir y copiar queden sobre la barra inferior. */
+@media (max-height: 620px) {
+  .invite { gap: 10px; }
+  .invite .qr-card { width: 176px; padding: 12px; border-radius: 16px; }
+  .invite .qr-code { font-size: 28px; }
+  .invite .qr-hint { display: none; }
+}
 .btn-48 { height: 48px; font-size: 15px; padding: 0 12px; }
 .pill-wait { border: 1px dashed #c9c9cf; color: var(--muted); font-weight: 400; }
 .pill.lg { height: 36px; padding: 0 14px; font-size: 14px; }
@@ -598,6 +605,8 @@ button.cam-shutter { appearance: none; background: none; padding: 0; }
 .lobby-stakes { background: rgba(255, 255, 255, .12); color: var(--on-panel); }
 .lobby-progress { height: 6px; border-radius: var(--r-pill); background: var(--panel-line); overflow: hidden; }
 .lobby-progress > div { height: 100%; border-radius: var(--r-pill); background: var(--menta); transition: width .25s ease; }
+/* El botón de estado queda siempre a la vista, sobre la barra inferior. */
+.lobby-cta { position: sticky; bottom: calc(100px + env(safe-area-inset-bottom)); z-index: 5; margin-top: auto; border-radius: var(--r-pill); box-shadow: 0 0 0 8px var(--canvas); }
 .lobby-players { border: 1px solid var(--line); border-radius: var(--r-xl); overflow: hidden; background: var(--canvas); }
 .lobby-players-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 10px; border-bottom: 1px solid var(--line); }
 .lobby-avatar { width: 36px; height: 36px; flex: none; display: grid; place-items: center; border-radius: var(--r-pill); border: 1.5px solid var(--line-strong); background: var(--surface); font-size: 14px; font-weight: 700; }

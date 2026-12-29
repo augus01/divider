@@ -14,9 +14,9 @@ async function openLobby(page: Page) {
   await page.getByRole("button", { name: "Listo", exact: true }).click();
   await page.getByLabel("Total impreso en la boleta").fill("8000");
   await page.getByRole("button", { name: "Todo bien, crear la salida" }).click();
-  await page.getByRole("button", { name: "Ir a la cuenta" }).click();
+  await page.getByRole("button", { name: "Ir a la salida" }).click();
   await page.getByRole("navigation", { name: "Navegación de la salida" }).getByRole("link", { name: "Juegos" }).click();
-  await expect(page.getByRole("heading", { name: "Lobby de la mesa" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Lobby de la salida" })).toBeVisible();
 }
 
 const openPicker = (page: Page) => page.getByRole("button", { name: "Cambiar", exact: true }).click();

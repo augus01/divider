@@ -3,7 +3,7 @@ import type { LobbyRow } from "../domain/lobby";
 const SUB: Record<LobbyRow["state"], string> = {
   ready: "En sala y listo",
   present: "Conectado, falta que confirme",
-  away: "Todavía no entra a la mesa",
+  away: "Todavía no entra a la salida",
 };
 
 /** Integrantes de la mesa con su estado en la sala, en vivo. */

@@ -38,7 +38,7 @@ test("the host edits items while the bill is open and the server rejects item wr
   await fillItem(page, "Mojito", "6500");
   await total.fill("10000");
   await save.click();
-  await page.getByRole("button", { name: "Ir a la cuenta" }).click();
+  await page.getByRole("button", { name: "Ir a la salida" }).click();
   await page.getByRole("link", { name: "Ver boleta" }).click();
   await expect(item(page, "Mojito")).toContainText("6.500");
 
@@ -57,9 +57,9 @@ test("the host edits items while the bill is open and the server rejects item wr
   }
   const nav = page.getByRole("navigation", { name: "Navegación de la salida" });
   await nav.getByRole("link", { name: "Resumen" }).click();
-  await page.getByRole("button", { name: "Cerrar cuenta" }).click();
+  await page.getByRole("button", { name: "Cerrar salida" }).click();
   await page.getByRole("dialog").getByRole("button", { name: /^Sí, / }).click();
-  await expect(page.getByRole("heading", { name: "Cuenta cerrada" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Salida cerrada" })).toBeVisible();
 
   const extra = { bill_id: id, receipt_id: mojito.receipt_id, name: "Post", line_total: 100, position: 9 };
   for (const res of [

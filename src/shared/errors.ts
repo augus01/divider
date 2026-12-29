@@ -9,7 +9,7 @@ type Failure = { message: string; code?: string };
 
 const KNOWN: [RegExp, string][] = [
   [/out of range|amount_limit/, MAX_AMOUNT_MESSAGE],
-  [/bill closed/, "La cuenta ya está cerrada."],
+  [/bill closed/, "La salida ya está cerrada."],
   [/not host/, "Solo el anfitrión puede hacer este cambio."],
   [/not authenticated|JWT/, "Tu sesión venció. Recarga la página e intenta de nuevo."],
   [/failed to fetch|networkerror|load failed/i, "No hay conexión. Revisa tu internet e intenta de nuevo."],
