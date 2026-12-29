@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { money } from "@/shared/format";
 import { closingStatus } from "../domain/tableView";
 import type { MesaModel } from "../hooks/useMesa";
@@ -83,6 +84,12 @@ function CloseCard({ mesa }: { mesa: MesaModel }) {
 export function Resumen({ mesa }: { mesa: MesaModel }) {
   const { closed, members, uid, payers } = mesa;
   const people = [...members].sort((a, b) => Number(b.user_id === uid) - Number(a.user_id === uid));
+  // Al cerrar, la pantalla vuelve arriba para que se vea «Salida cerrada».
+  const wasClosed = useRef(closed);
+  useEffect(() => {
+    if (closed && !wasClosed.current) window.scrollTo(0, 0);
+    wasClosed.current = closed;
+  }, [closed]);
   return (
     <>
       <div className="mesa-head">

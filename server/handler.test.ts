@@ -251,6 +251,8 @@ describe("API de datos y boletas", () => {
     mocks.transcribe.mockResolvedValue({ items: [{ name: "", line_total: "" }] });
     const wall = await fetch(`${origin}${receipt}/${photoId}/parse`, { method: "POST", headers: { origin, cookie: session } });
     expect(wall.status).toBe(422);
+    mocks.transcribe.mockResolvedValue({ is_receipt: false, items: [{ name: "Hamburguesa", line_total: "12.990" }], total: "12.990" });
+    expect((await fetch(`${origin}${receipt}/${photoId}/parse`, { method: "POST", headers: { origin, cookie: session } })).status).toBe(422);
     expect(await wall.json()).toMatchObject({ code: "not_receipt", error: "Esto no parece una boleta." });
     expect(saved()).toBe(calls);
   });

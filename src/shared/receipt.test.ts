@@ -36,6 +36,19 @@ describe("normalize tip", () => {
     expect(n.items.map((it) => it.name)).toEqual(["Pizza", "Jugo"]);
   });
 
+  it("una propina leída como descuento no descuenta ni se cobra dos veces", () => {
+    const n = normalize({ items, discounts: [{ name: "Propina sugerida", amount: "-10" }], tip_suggested: "10%", total: "11.000" });
+    expect(n).toMatchObject({ tip_pct: 10, total: 10000, computed: 10000, discount_total: 0, discounts: [], ok: true });
+    expect(normalize({ items, discounts: [{ name: "Propina sugerida 10%", amount: "10" }], total: "11.000" }))
+      .toMatchObject({ tip_pct: 10, total: 10000, computed: 10000, ok: true });
+    expect(normalize({ items, discounts: [{ name: "Propina sugerida", amount: "10" }], total: "10.000" }))
+      .toMatchObject({ tip_pct: 10, total: 10000, ok: true });
+  });
+
+  it("un total mayor sin propina a la vista no se toma por propina", () => {
+    expect(normalize({ items, total: "11.000" })).toMatchObject({ tip_pct: 0, total: 11000, ok: false });
+  });
+
   it("usa el porcentaje impreso, no siempre 10%", () => {
     expect(normalize({ items, tip_suggested: "1.500", total: "11.500" })).toMatchObject({ tip_pct: 15, total: 10000, ok: true });
   });

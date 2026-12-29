@@ -62,6 +62,7 @@ export function ReceiptDetail({ mesa, receipt: r }: CardProps) {
         {isHost && !closed && (
           <div className="receipt-actions">
             <a href={`#/b/${billId}/revision/${r.id}`} className="btn btn-ghost btn-sm" aria-label={`Editar boleta ${receiptName(r)}`}>Editar</a>
+            <a href={`#/b/${billId}/boleta/${r.id}`} className="btn btn-ghost btn-sm" aria-label={`Cambiar foto de la boleta ${receiptName(r)}`}>Cambiar foto</a>
             {ready.length > 1 && (
               <button type="button" className="btn btn-ghost btn-sm" disabled={busy} aria-label={`Quitar boleta ${receiptName(r)}`}
                 onClick={(e) => askConfirmation(e.currentTarget, r)}>Quitar</button>

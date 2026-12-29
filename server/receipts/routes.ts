@@ -77,7 +77,7 @@ async function parse(
   if (!format) throw new HttpError(422, "No pudimos leer la foto.");
   const raw = await services.transcribe(bytes, format);
   const n = normalize(raw);
-  if (n.items.length === 0 && !n.total) return null;
+  if (raw.is_receipt === false || (n.items.length === 0 && !n.total)) return null;
   const items = [
     ...n.items.map((item, position) => ({ kind: "item", position, ...item })),
     ...n.discounts.map((discount, i) => ({

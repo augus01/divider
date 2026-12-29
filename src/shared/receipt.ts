@@ -1,6 +1,8 @@
 // Normalización y validación de la transcripción. Sin dependencias: se comparte con el cliente.
 
 export type RawReceipt = {
+  /** `false` cuando el lector dice que la foto no es una boleta. */
+  is_receipt?: boolean;
   merchant?: string;
   currency?: string;
   items: { name: string; qty?: string; unit_price?: string; line_total: string }[];
@@ -71,20 +73,24 @@ export function normalize(raw: RawReceipt) {
       return { name: (it.name ?? "").trim() || "Ítem", qty, unit_price: unit, line_total: line ?? 0 };
     })
     .filter((it) => it.line_total !== 0);
-  const isTip = (it: NormItem) => /^propina\b/i.test(it.name);
+  // Una línea de propina no es consumo ni descuento, aunque la foto se lea así: se cobra una sola vez, como porcentaje.
+  const isTip = (it: { name: string }) => /\bpropina\b/i.test(it.name);
   const items = read.filter((it) => !isTip(it));
 
-  const discounts = (raw.discounts ?? [])
+  const readDiscounts = (raw.discounts ?? [])
     .map((d) => ({ name: (d.name ?? "").trim() || "Descuento", amount: -Math.abs(readAmount(d.amount) ?? 0) }))
     .filter((d) => d.amount !== 0);
+  const discounts = readDiscounts.filter((d) => !isTip(d));
 
   const itemsSum = items.reduce((a, b) => a + b.line_total, 0);
   const discount_total = discounts.reduce((a, b) => a + b.amount, 0); // negativo
 
-  // La propina nunca queda como ítem: va solo en tip_pct, así se cobra una sola vez. Si el total impreso ya la trae, se descuenta.
   const base = itemsSum + discount_total;
-  const tip = tipAmount(raw.tip_suggested, base) || read.filter(isTip).reduce((a, b) => a + b.line_total, 0);
   const printed = readAmount(raw.total);
+  const tipLines = [...read.filter(isTip).map((it) => it.line_total), ...readDiscounts.filter(isTip).map((d) => -d.amount)];
+  // Un «10» suelto en la línea de propina es el porcentaje, no pesos.
+  const lineTip = tipLines.reduce((a, b) => a + (b <= 100 && b * 100 < base ? Math.round((base * b) / 100) : b), 0);
+  const tip = tipAmount(raw.tip_suggested, base) || lineTip;
   const total = tip > 0 && printed === base + tip ? base : printed;
   const tip_pct = tip <= 0 ? 0 : base > 0 ? Math.min(100, Math.max(1, Math.round((tip * 100) / base))) : 10;
   const computed = base;

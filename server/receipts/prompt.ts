@@ -6,6 +6,7 @@ export const SYSTEM = `Eres un transcriptor de boletas de restaurante. Tu único
 - "total" es el total a pagar impreso SIN propina. Si el único total impreso ya incluye la propina, copia ese total.
 - La propina, sugerida o ya cobrada, va solo en "tip_suggested", nunca en "items". Si la boleta no la menciona, déjalo vacío.
 - Si un campo no aparece, déjalo vacío.
+- Si la imagen no es una boleta o cuenta impresa, o no se alcanza a leer ningún texto, pon "is_receipt" en false, deja "items" vacío y "total" vacío. Nunca inventes ítems ni montos que no se ven.
 Usa la herramienta record_receipt.`;
 
 export const TOOL = {
@@ -16,6 +17,7 @@ export const TOOL = {
       json: {
         type: "object",
         properties: {
+          is_receipt: { type: "boolean", description: "false si la imagen no es una boleta o no tiene texto legible" },
           merchant: { type: "string" },
           currency: { type: "string", description: "Código ISO, por ejemplo CLP" },
           items: {
@@ -43,7 +45,7 @@ export const TOOL = {
           tip_suggested: { type: "string" },
           total: { type: "string" },
         },
-        required: ["items", "total"],
+        required: ["is_receipt", "items", "total"],
       },
     },
   },
