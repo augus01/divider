@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { PAYOUT_DAYS } from "@/shared/retention";
 import { formatDocument, parseDocument, parseRut } from "./documentId";
 import { incoming, isPaid, ownTransfers, transferSentence } from "./payments";
 import { payoutExpired, transferText } from "./payout";
@@ -39,12 +40,16 @@ describe("datos de transferencia", () => {
     const text = "Pedro Soto\n12.345.678-5\nBanco de Chile\nCuenta corriente\n001234567";
     expect(transferText(details)).toBe(`${text}\npedro@correo.cl`);
     expect(transferText({ ...details, email: "" })).toBe(text);
+    expect(transferText({ ...details, document_id: null })).toBe(
+      "Pedro Soto\nBanco de Chile\nCuenta corriente\n001234567\npedro@correo.cl",
+    );
   });
 
-  it("vencen un día después del cierre", () => {
+  it("vence al cumplirse el plazo de conservación", () => {
     const closed = "2026-12-29T20:00:00Z";
-    expect(payoutExpired(closed, Date.parse("2026-12-30T19:59:59Z"))).toBe(false);
-    expect(payoutExpired(closed, Date.parse("2026-12-30T20:00:00Z"))).toBe(true);
+    const expires = Date.parse(closed) + PAYOUT_DAYS * 86_400_000;
+    expect(payoutExpired(closed, expires - 1)).toBe(false);
+    expect(payoutExpired(closed, expires)).toBe(true);
     expect(payoutExpired(null)).toBe(false);
   });
 });
