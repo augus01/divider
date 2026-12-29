@@ -103,6 +103,24 @@
     },
     {
       "files": [
+        "server/auth/backend.ts",
+        "server/handler.test.ts"
+      ],
+      "rules": {
+        "no-restricted-globals": "off"
+      }
+    },
+    {
+      "files": [
+        "server/receipts/**",
+        "supabase/functions/parse-receipt/normalize.ts"
+      ],
+      "rules": {
+        "no-restricted-imports": "off"
+      }
+    },
+    {
+      "files": [
         "**/*.test.ts",
         "e2e/**"
       ],

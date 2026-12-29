@@ -6,7 +6,8 @@ import { defineConfig } from 'vite'
 const path = (relative: string) => fileURLToPath(new URL(relative, import.meta.url))
 
 export default defineConfig({
-  resolve: { alias: { '@functions': path('./supabase/functions'), '@': path('./src') } },
+  resolve: { alias: { '@': path('./src') } },
+  server: { proxy: { '/api': 'http://127.0.0.1:4174' } },
   plugins: [react()],
   build: {
     rolldownOptions: {

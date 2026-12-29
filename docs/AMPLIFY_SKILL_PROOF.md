@@ -25,3 +25,13 @@ El archivo [`amplify.jsonc`](../amplify.jsonc) es la base de Gen 3. No se usa `a
 3. **Data.** Migrar el esquema y probar grants y políticas RLS con usuarios distintos en Postgres. Validar sincronización entre dispositivos: [Gen 3 no ofrece suscripciones en tiempo real administradas](../.agents/skills/aws-amplify/references/backend-available.md#not-available); probar una alternativa antes de retirar Supabase Realtime.
 4. **Storage y lectura de boletas.** Evaluar la [integración con un bucket S3 existente](../.agents/skills/aws-amplify/references/integration-aws.md) desde código de servidor. Comprobar el acceso privado a las imágenes y la paridad del flujo de OCR con Bedrock antes de retirar Supabase Storage y su Edge Function.
 5. **Hosting y corte.** Validar credenciales con `aws amplifygen3 app list` y, con autorización, probar primero en `preview`. Si el preview todavía usa Supabase, configurar `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` para la compilación; nunca incluir secretos en variables `VITE_*`. Probar el flujo completo en dos dispositivos, definir cómo volver atrás y pedir confirmación antes de desplegar a producción.
+
+## Base fullstack y servidor
+
+Después del paso 1 se habilitó el backend con `aws amplifygen3 local backend add --skip-install` y se apuntó la configuración a la app existente `divider`. El adaptador Node se eligió según [la tabla de adaptadores](../.agents/skills/aws-amplify/references/getting-started.md#framework-adapters) para conservar la SPA de Vite y servir la API bajo el mismo origen.
+
+- [Las reglas de migración y permisos](../.agents/skills/aws-amplify/references/backend-migrations-create.md) guiaron el uso de `migrations/`, las concesiones explícitas, RLS y los identificadores de Auth de tipo `text`.
+- [La guía de inicio de sesión en servidor](../.agents/skills/aws-amplify/references/backend-sdk-server.md) guió la emisión de la cookie sin exponerla al JavaScript del navegador.
+- [Las integraciones de AWS](../.agents/skills/aws-amplify/references/integration-aws.md) guiaron S3 y Bedrock con el rol del entorno, sin copiar credenciales al repositorio.
+
+La [arquitectura de Amplify y AWS](architecture/AMPLIFY.md) explica los componentes, la ejecución local sin cuenta y los pasos que solo se deben hacer al desplegar.

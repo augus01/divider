@@ -1,0 +1,80 @@
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
+import { BedrockRuntimeClient, ConverseCommand } from "@aws-sdk/client-bedrock-runtime";
+import { GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import type { RawReceipt } from "../../src/shared/receipt.ts";
+import type { Backend } from "../auth/backend.ts";
+import { HttpError } from "../http.ts";
+import { SYSTEM, TOOL } from "./prompt.ts";
+
+export const imageLimit = Math.floor(3.5 * 1024 * 1024);
+export type Format = "jpeg" | "png" | "webp";
+export type ReceiptServices = {
+  put: (key: string, bytes: Uint8Array, format: Format) => Promise<void>;
+  get: (key: string) => Promise<Uint8Array>;
+  transcribe: (bytes: Uint8Array, format: Format) => Promise<RawReceipt>;
+};
+
+function localServices(): ReceiptServices {
+  const path = (key: string) => join(".secrets", "local-receipts", key);
+  return {
+    async put(key, bytes) {
+      const file = path(key);
+      await mkdir(dirname(file), { recursive: true, mode: 0o700 });
+      await writeFile(file, bytes, { flag: "wx", mode: 0o600 });
+    },
+    async get(key) {
+      return readFile(path(key));
+    },
+    async transcribe() {
+      return { currency: "CLP", merchant: "Boleta de prueba", items: [{ name: "Pizza", line_total: "12000" }], total: "12000" };
+    },
+  };
+}
+
+export function receiptServices(config: Backend): ReceiptServices {
+  if (process.env.DIVIDER_LOCAL_RECEIPTS === "1" && !process.env.AMPLIFY_DEPLOYMENT_ID &&
+      ["localhost", "127.0.0.1", "[::1]"].includes(new URL(config.url).hostname)) return localServices();
+
+  const bucket = process.env.BUCKET_NAME;
+  const bucketRegion = process.env.BUCKET_REGION;
+  const bedrockRegion = process.env.BEDROCK_REGION;
+  const model = process.env.BEDROCK_MODEL_ID || process.env.AI_MODEL_ID;
+  if (!bucket || !bucketRegion) throw new HttpError(503, "Falta conectar el almacenamiento de boletas.");
+  const s3 = new S3Client({ region: bucketRegion });
+  return {
+    async put(key, bytes, format) {
+      await s3.send(new PutObjectCommand({
+        Bucket: bucket, Key: key, Body: bytes, ContentType: `image/${format}`, IfNoneMatch: "*",
+      }), { abortSignal: AbortSignal.timeout(10000) });
+    },
+    async get(key) {
+      const { Body, ContentLength } = await s3.send(new GetObjectCommand({ Bucket: bucket, Key: key }),
+        { abortSignal: AbortSignal.timeout(10000) });
+      if (!Body || ContentLength === undefined || ContentLength > imageLimit) {
+        if (Body && "destroy" in Body) Body.destroy();
+        throw new HttpError(422, "No pudimos leer la foto.");
+      }
+      return Body.transformToByteArray();
+    },
+    async transcribe(bytes, format) {
+      if (!bedrockRegion || !model) throw new HttpError(503, "Falta conectar el modelo de lectura de boletas.");
+      const bedrock = new BedrockRuntimeClient({ region: bedrockRegion });
+      const result = await bedrock.send(new ConverseCommand({
+        modelId: model,
+        system: [{ text: SYSTEM }],
+        messages: [{ role: "user", content: [
+          { image: { format, source: { bytes } } },
+          { text: "Transcribe esta boleta." },
+        ] }],
+        inferenceConfig: { maxTokens: 4096, temperature: 0 },
+        toolConfig: { tools: [TOOL], toolChoice: { tool: { name: "record_receipt" } } },
+      }), { abortSignal: AbortSignal.timeout(25000) });
+      const draft = result.output?.message?.content?.find((block) => block.toolUse?.name === "record_receipt")?.toolUse?.input;
+      if (!draft || typeof draft !== "object" || !("items" in draft) || !Array.isArray(draft.items)) {
+        throw new HttpError(502, "El modelo no devolvió la transcripción.");
+      }
+      return draft as RawReceipt;
+    },
+  };
+}

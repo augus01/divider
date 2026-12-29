@@ -5,7 +5,7 @@ import { money } from "@/shared/format";
 import { errorMessage, MAX_AMOUNT_MESSAGE } from "@/shared/errors";
 import { saveReceipt } from "../api/receipts";
 import { canSaveReview, exceedsMaxAmount, isMissingReviewAmount, niceName } from "../domain/review";
-import { parseAmount } from "@functions/parse-receipt/normalize.ts";
+import { parseAmount } from "@/shared/receipt";
 import { go } from "@/shared/navigation";
 import { LogoLoader } from "@/components/LogoLoader";
 import { TipPicker } from "@/components/TipPicker";

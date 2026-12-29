@@ -1,0 +1,106 @@
+import { randomUUID } from "node:crypto";
+import type { IncomingMessage, ServerResponse } from "node:http";
+import { normalize } from "../../src/shared/receipt.ts";
+import { userData, type Backend } from "../auth/backend.ts";
+import { getSession, getUserToken } from "../auth/session.ts";
+import { HttpError, json, readBody } from "../http.ts";
+import { imageLimit, receiptServices, type Format, type ReceiptServices } from "./services.ts";
+
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+export function imageFormat(bytes: Uint8Array): Format | null {
+  const data = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  if (data.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff]))) return "jpeg";
+  if (data.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return "png";
+  if (data.length >= 12 && data.toString("ascii", 0, 4) === "RIFF" && data.toString("ascii", 8, 12) === "WEBP") return "webp";
+  return null;
+}
+
+async function owner(config: Backend, req: IncomingMessage, billId: string) {
+  const uid = await getSession(config, req);
+  if (!uid) throw new HttpError(401, "Tu sesión venció.");
+  const token = await getUserToken(config, req);
+  const answer = await userData(config, token, `bills?id=eq.${billId}&select=host_id,status`);
+  if (!answer.ok) throw new HttpError(502, "No pudimos leer la mesa.");
+  const rows = await answer.json() as { host_id: string; status: string }[];
+  if (rows[0]?.host_id !== uid) throw new HttpError(403, "Solo el anfitrión puede leer la boleta.");
+  if (rows[0].status === "closed" && req.method !== "GET") throw new HttpError(409, "La mesa ya está cerrada.");
+  return token;
+}
+
+async function getImage(services: ReceiptServices, key: string) {
+  try {
+    return await services.get(key);
+  } catch (error) {
+    if (error instanceof HttpError) throw error;
+    if (error instanceof Error && (error.name === "NoSuchKey" || ("code" in error && error.code === "ENOENT"))) {
+      throw new HttpError(404, "La foto no existe.");
+    }
+    throw new HttpError(502, "No pudimos descargar la foto.");
+  }
+}
+
+async function parse(config: Backend, token: string, services: ReceiptServices, billId: string, slot: string, key: string) {
+  const bytes = await getImage(services, key);
+  const format = imageFormat(bytes);
+  if (!format) throw new HttpError(422, "No pudimos leer la foto.");
+  const raw = await services.transcribe(bytes, format);
+  const n = normalize(raw);
+  const items = [
+    ...n.items.map((item, position) => ({ kind: "item", position, ...item })),
+    ...n.discounts.map((discount, i) => ({
+      kind: "discount", position: 1000 + i, name: discount.name, qty: 1, unit_price: null, line_total: discount.amount,
+    })),
+  ];
+  return userData(config, token, "rpc/replace_receipt", {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      p_bill_id: billId, p_receipt_id: slot === "first" ? null : slot, p_items: items,
+      p_receipt: { status: "review", merchant: n.merchant, currency: n.currency, subtotal: n.subtotal,
+        discount_total: n.discount_total, total: n.total, tip_pct: n.tip_pct, parse_ok: n.ok, raw_parse: raw },
+    }),
+  });
+}
+
+export async function sendReceipt(
+  config: Backend, req: IncomingMessage, res: ServerResponse, url: URL,
+  makeServices = receiptServices,
+) {
+  const [billId, slot, photoId, operation, extra] = url.pathname.slice("/api/receipts/".length).split("/");
+  const upload = req.method === "PUT" && photoId === undefined;
+  const download = req.method === "GET" && operation === undefined;
+  const ocr = req.method === "POST" && operation === "parse";
+  if (!uuid.test(billId) || !(slot === "first" || uuid.test(slot)) || extra !== undefined ||
+      (!upload && !((download || ocr) && uuid.test(photoId)))) throw new HttpError(404, "Ruta no disponible.");
+  const token = await owner(config, req, billId);
+  const services = makeServices(config);
+  const id = upload ? randomUUID() : photoId;
+  const key = `receipts/${billId}/${slot}/${id}`;
+  if (upload) {
+    const bytes = await readBody(req, imageLimit);
+    const format = imageFormat(bytes);
+    if (!format || req.headers["content-type"] !== `image/${format}`) throw new HttpError(415, "Formato de imagen no permitido.");
+    await services.put(key, bytes, format);
+    if (slot === "first") {
+      const answer = await userData(config, token, `bills?id=eq.${billId}`, {
+        method: "PATCH", headers: { "content-type": "application/json", prefer: "return=representation" },
+        body: JSON.stringify({ receipt_path: key }),
+      });
+      if (!answer.ok || (await answer.json() as unknown[]).length === 0) throw new HttpError(409, "No pudimos guardar la foto.");
+    }
+    json(res, 201, { photoId: id });
+  } else if (download) {
+    const bytes = await getImage(services, key);
+    const format = imageFormat(bytes);
+    if (!format) throw new HttpError(422, "No pudimos leer la foto.");
+    res.writeHead(200, { "Content-Type": `image/${format}`, "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" });
+    res.end(bytes);
+  } else {
+    const answer = await parse(config, token, services, billId, slot, key);
+    if (answer.ok) json(res, 200, { ok: true });
+    else {
+      res.writeHead(answer.status, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+      res.end(await answer.text());
+    }
+  }
+}

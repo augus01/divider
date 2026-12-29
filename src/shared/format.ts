@@ -1,4 +1,4 @@
-import { currencyCode } from "@functions/parse-receipt/normalize.ts";
+import { currencyCode } from "./receipt";
 
 export function money(n: number | null | undefined, currency = "CLP") {
   if (n == null) return "—";

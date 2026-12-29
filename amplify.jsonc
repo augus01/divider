@@ -1,13 +1,22 @@
 {
-  "name": "divider-builderday",
+  "name": "divider",
   "env": {
     "production": {},
     "preview": {}
   },
   "deploy": {
     "install": "npm ci",
-    "build": "npm run build",
-    "output_directory": "dist"
+    "build": "npm run build:amplify",
+    "output_directory": ".amplify"
   },
-  "spa_fallback": "/index.html"
+  "spa_fallback": "/index.html",
+  "backend": {
+    "auth": {
+      "appName": "Divider",
+      "emailAndPassword": {
+        "enabled": true,
+        "disableSignUp": true
+      }
+    }
+  }
 }
