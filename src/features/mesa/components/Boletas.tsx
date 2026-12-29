@@ -2,10 +2,11 @@ import { money } from "@/shared/format";
 import { go } from "@/shared/navigation";
 import type { MesaModel } from "../hooks/useMesa";
 import { ReceiptDetail, ReceiptRow, UnfinishedReceipt } from "./ReceiptCards";
+import { ReceiptPhoto } from "./ReceiptPhoto";
 
 /** Las boletas de la mesa y, dentro de cada una, sus ítems. */
 export function Boletas({ mesa }: { mesa: MesaModel }) {
-  const { billId, uid, cur, ready, unfinished, hasItems, detail, closed, isHost, finalOf, breakdownOf } = mesa;
+  const { bill, billId, uid, cur, ready, unfinished, hasItems, detail, closed, isHost, finalOf, breakdownOf } = mesa;
   if (detail) return <ReceiptDetail mesa={mesa} receipt={detail} />;
   const breakdown = breakdownOf(uid);
   return (
@@ -24,6 +25,7 @@ export function Boletas({ mesa }: { mesa: MesaModel }) {
           </button>
         )}
       </div>
+      <ReceiptPhoto billId={billId} path={bill.receipt_path} closed={closed} isHost={isHost} />
       {!closed && ready.length > 0 && <p className="muted" style={{ fontSize: 13, marginBottom: 12 }}>Abre {ready.length > 1 ? "una" : "la"} boleta para {hasItems ? "elegir tus gastos" : "ver el detalle"}.</p>}
       {ready.length
         ? ready.map((r) => <ReceiptRow key={r.id} mesa={mesa} receipt={r} />)

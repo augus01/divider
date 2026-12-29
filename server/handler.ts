@@ -4,12 +4,18 @@ import { getSession, startGuest } from "./auth/session.ts";
 import { isDataRoute, sendData } from "./data.ts";
 import { logRequestError } from "./error-log.ts";
 import { enforceOrigin, HttpError, json, showsErrorDetail } from "./http.ts";
+import { sendMaintenancePurge } from "./maintenance.ts";
 import { receiptLogPath, sendReceipt } from "./receipts/routes.ts";
 
 export async function handle(req: IncomingMessage, res: ServerResponse) {
   let path = "(unknown)";
   try {
     const url = new URL(req.url ?? "/", "http://localhost");
+    if (url.pathname === "/api/maintenance/purge" && req.method === "POST") {
+      path = url.pathname;
+      await sendMaintenancePurge(req, res);
+      return;
+    }
     enforceOrigin(req);
     if (url.pathname === "/api/session" && req.method === "GET") {
       path = url.pathname;

@@ -90,12 +90,15 @@ export async function sendReceipt(
     const format = imageFormat(bytes);
     if (!format || req.headers["content-type"] !== `image/${format}`) throw new HttpError(415, "Formato de imagen no permitido.");
     await services.put(key, bytes, format);
-    if (slot === "first") {
-      const answer = await userData(config, token, `bills?id=eq.${billId}`, {
-        method: "PATCH", headers: { "content-type": "application/json", prefer: "return=representation" },
-        body: JSON.stringify({ receipt_path: key }),
+    try {
+      const answer = await userData(config, token, "rpc/record_receipt_photo", {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ p_bill_id: billId, p_key: key }),
       });
-      if (!answer.ok || (await answer.json() as unknown[]).length === 0) throw new HttpError(409, "No pudimos guardar la foto.");
+      if (!answer.ok) throw new HttpError(409, "No pudimos guardar la foto.");
+    } catch (error) {
+      await services.remove(key).catch(() => {});
+      throw error;
     }
     json(res, 201, { photoId: id });
   } else if (download) {
