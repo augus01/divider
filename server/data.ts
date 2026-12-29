@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { consumeRateLimit, userData, type Backend } from "./auth/backend.ts";
-import { getUserToken, rateSubject } from "./auth/session.ts";
+import { getUserToken, invalidateUserToken, rateSubject } from "./auth/session.ts";
 import { HttpError, readBody } from "./http.ts";
 
 const tables = new Set(["bills", "bill_members", "items", "claims", "receipts", "game_rounds", "game_scores", "lobby_presence"]);
@@ -19,7 +19,7 @@ export async function sendData(config: Backend, req: IncomingMessage, res: Serve
   const path = url.pathname.slice("/api/data/".length);
   const method = req.method ?? "";
   if (!isDataRoute(method, path)) throw new HttpError(404, "Ruta no disponible.");
-  const token = await getUserToken(config, req);
+  const token = await getUserToken(config, req, method === "GET");
   if (path === "rpc/join_bill") await consumeRateLimit(config, "join", rateSubject(req));
 
   const headers: Record<string, string> = {};
@@ -34,9 +34,12 @@ export async function sendData(config: Backend, req: IncomingMessage, res: Serve
     body = (await readBody(req, 512 * 1024)).toString("utf8");
   }
   const result = await userData(config, token, path + url.search, { method, headers, body });
+  if (result.status === 401) invalidateUserToken(config, req, token);
   const contentType = result.headers.get("content-type");
+  const retryAfter = result.status === 429 ? result.headers.get("retry-after") : null;
   res.writeHead(result.status, {
     "Cache-Control": "no-store",
+    ...(retryAfter ? { "Retry-After": retryAfter } : {}),
     ...(contentType ? { "Content-Type": contentType } : {}),
   });
   res.end(await result.text());

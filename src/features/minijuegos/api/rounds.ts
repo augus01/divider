@@ -1,5 +1,5 @@
 import { readRows, rpc } from "@/infrastructure/http";
-import { poll } from "@/shared/poll";
+import { poll, pollFailure } from "@/shared/poll";
 import type { CastigoKind, GameKind, GameRound, GameScore } from "../domain/games";
 
 export async function loadRoundResults(billId: string, signal?: AbortSignal) {
@@ -8,10 +8,12 @@ export async function loadRoundResults(billId: string, signal?: AbortSignal) {
     readRows<GameRound>("game_rounds", { bill_id, order: "created_at.desc,id" }, signal),
     readRows<GameScore>("game_scores", { bill_id, order: "created_at,round_id,user_id" }, signal),
   ]);
+  const retryAfterMs = Math.max(rounds.error?.retryAfterMs ?? 0, scores.error?.retryAfterMs ?? 0);
+  const error = rounds.error ?? scores.error;
   return {
     rounds: rounds.data ?? [],
     scores: scores.data ?? [],
-    error: rounds.error ?? scores.error,
+    error: error && retryAfterMs > 0 ? { ...error, retryAfterMs } : error,
   };
 }
 
@@ -34,7 +36,7 @@ export function joinLobby<Draft>(
     if (signal.aborted) return false;
     if (beat.error) {
       clearPresence();
-      return false;
+      return pollFailure(beat.error);
     }
     const presence = await readRows<PresenceRow<Draft>>("lobby_presence", {
       select: "user_id,ready_for,draft,member:bill_members(name)", bill_id: `eq.${billId}`, order: "user_id",
@@ -42,7 +44,7 @@ export function joinLobby<Draft>(
     if (signal.aborted) return false;
     if (presence.error) {
       clearPresence();
-      return false;
+      return pollFailure(presence.error);
     }
     const snapshot = JSON.stringify(presence.data);
     if (snapshot !== previous) {
@@ -52,7 +54,7 @@ export function joinLobby<Draft>(
       ));
     }
     return true;
-  }, 2000);
+  }, 3000);
 }
 
 export async function createRound(billId: string, { game, kind, pct }: { game: GameKind; kind: CastigoKind; pct: number }) {

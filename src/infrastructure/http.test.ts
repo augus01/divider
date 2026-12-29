@@ -1,7 +1,10 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { photo, readRows, writeData } from "./http";
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
 
 it("encodes scoped queries and uses same-origin cookies", async () => {
   const fetcher = vi.fn().mockResolvedValue(Response.json([{ id: "a" }]));
@@ -35,4 +38,19 @@ it("returns the bytes of a private receipt response", async () => {
   expect(error).toBeNull();
   expect(data?.type).toBe("image/jpeg");
   expect(await data?.text()).toBe("image");
+});
+
+it.each([
+  ["45", 45_000],
+  ["Tue, 29 Dec 2026 05:53:45 GMT", 45_000],
+  ["invalid", undefined],
+  [null, undefined],
+])("reports Retry-After %j for throttled reads", async (header, retryAfterMs) => {
+  vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-12-29T05:53:00Z"));
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response('{"code":"THROTTLED"}', {
+    status: 429, headers: header ? { "retry-after": header } : undefined,
+  })));
+  await expect(readRows("items", {})).resolves.toMatchObject({
+    data: null, error: { status: 429, code: "THROTTLED", retryAfterMs },
+  });
 });

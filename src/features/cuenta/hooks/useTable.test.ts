@@ -132,7 +132,7 @@ describe("useTable", () => {
     await tick();
     const initial = view.render().data;
     queries.length = 0;
-    await tick(1499);
+    await tick(4999);
     expect(queries).toEqual([]);
     await tick(1);
     expect(view.render().data).toBe(initial);
@@ -140,9 +140,9 @@ describe("useTable", () => {
     expect(queries.every(({ filter }) => filter === "eq.a")).toBe(true);
 
     defer("claims")({ data: [{ item_id: "i", shares: 1 }] });
-    await tick(1500);
+    await tick(5000);
     expect(view.render().data?.claims).toEqual([{ item_id: "i", shares: 1 }]);
-    await tick(1500);
+    await tick(5000);
     expect(view.render().data?.claims).toEqual([]);
   });
 
@@ -167,12 +167,12 @@ describe("useTable", () => {
     const optimistic = [{ item_id: "item", user_id: "person", bill_id: "a", shares: 1 }];
     view.render().setData((current) => current && { ...current, claims: optimistic });
     defer("claims")({ data: null, error: { message: "claims unavailable" } });
-    await tick(1500);
+    await tick(5000);
     expect(view.render().error).toBe("No pudimos actualizar la salida. Intenta de nuevo.");
     expect(view.render().data?.claims).toBe(optimistic);
 
     queries.length = 0;
-    await tick(2999);
+    await tick(9999);
     expect(queries).toEqual([]);
     defer("claims")({ data: optimistic });
     await tick(1);

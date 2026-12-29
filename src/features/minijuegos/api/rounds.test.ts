@@ -29,7 +29,7 @@ it("sends member-scoped heartbeats and publishes only changed or expired presenc
   await vi.advanceTimersByTimeAsync(0);
   expect(rpc.mock.lastCall?.[1]).toMatchObject({ p_ready_for: "next" });
   expect(onSync).toHaveBeenCalledTimes(1);
-  await vi.advanceTimersByTimeAsync(2000);
+  await vi.advanceTimersByTimeAsync(3000);
   expect(onSync).toHaveBeenLastCalledWith([]);
   lobby.stop();
   await vi.advanceTimersByTimeAsync(12_000);
@@ -42,9 +42,9 @@ it("clears stale presence on failure and backs off", async () => {
   rpc.mockResolvedValueOnce({ error: null }).mockResolvedValueOnce({ error: { message: "not a member" } });
   const onSync = vi.fn();
   const lobby = joinLobby("bill", { me: () => ({ uid: "guest", name: "Cata", readyFor: null, draft: {} }), onSync });
-  await vi.advanceTimersByTimeAsync(2000);
+  await vi.advanceTimersByTimeAsync(3000);
   expect(onSync).toHaveBeenLastCalledWith([]);
-  await vi.advanceTimersByTimeAsync(3999);
+  await vi.advanceTimersByTimeAsync(5999);
   expect(rpc).toHaveBeenCalledTimes(2);
   await vi.advanceTimersByTimeAsync(1);
   expect(rpc).toHaveBeenCalledTimes(3);

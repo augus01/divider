@@ -5,7 +5,7 @@ import type { TableData } from "../domain/types";
 import { failureMessage } from "@/shared/errors";
 import { poll } from "@/shared/poll";
 
-const TABLE_POLL_MS = 1500;
+const TABLE_POLL_MS = 5000;
 
 type Scope = { billId: string };
 type Snapshot = {
@@ -90,7 +90,8 @@ export function useTable(billId: string) {
         if (!Object.keys(patch).length && JSON.stringify(errors) === JSON.stringify(current.errors)) return current;
         return { scope, data: { ...current.data, ...patch }, errors };
       });
-      return latest.every(({ error }) => !error);
+      const retries = latest.flatMap(({ error }) => error?.retryAfterMs ?? []);
+      return retries.length ? Math.max(...retries) : latest.every(({ error }) => !error);
     }
 
     setSnapshot({ scope, data: cache.get(billId) ?? {}, errors: {} });
