@@ -1,37 +1,9 @@
-import { settleUp, type Member } from "@/features/cuenta";
+import type { Member } from "@/features/cuenta";
+import type { PagosModel } from "@/features/pagos";
 import { money } from "@/shared/format";
 import { describeLines } from "../domain/tableView";
 import type { MesaModel } from "../hooks/useMesa";
-
-/** Quién le transfiere a quién. */
-export function Settlement({ mesa }: { mesa: MesaModel }) {
-  const { bill, members, ready, payers, closed, done, uid, cur, nameOf, amounts, tipTotal } = mesa;
-  const [onlyPayer] = payers;
-  if (onlyPayer === undefined || members.length < 2) return null;
-  const transfers = payers.size > 1 && (closed || done)
-    ? settleUp(amounts, ready, bill.host_id)
-    : [];
-  return (
-    <div role="group" aria-label="Transferencias" className="settlement">
-      <p className="eyebrow">Transferencias{transfers.length > 0 && tipTotal > 0 ? " · con propina" : ""}</p>
-      {transfers.map(({ from, to, amount }) => (
-        <div key={`${from}-${to}`} className="debe-row">
-          <span style={{ flex: 1, minWidth: 0, fontSize: 15 }}>
-            {from === uid ? `Le transfieres a ${nameOf(to)}` : to === uid ? `${nameOf(from)} te transfiere` : `${nameOf(from)} le transfiere a ${nameOf(to)}`}
-          </span>
-          <span className="num" style={{ fontSize: 16, fontWeight: 500 }}>{money(amount, cur)}</span>
-        </div>
-      ))}
-      {!transfers.length && (
-        <p className="muted" style={{ marginTop: 6, fontSize: 13 }}>
-          {payers.size === 1
-            ? onlyPayer === uid ? "Te transfieren a ti" : `Le transfieren a ${nameOf(onlyPayer)}`
-            : closed || done ? "Nadie le debe a nadie." : "Verás las transferencias cuando todo esté asignado."}
-        </p>
-      )}
-    </div>
-  );
-}
+import { Settlement } from "./Settlement";
 
 /** Total de una persona. Al tocarla se ve qué lo compone. Con `featured`, la propia va destacada y abierta. */
 export function PersonRow({ mesa, member: m, featured = false }: { mesa: MesaModel; member: Member; featured?: boolean }) {
@@ -73,18 +45,18 @@ export function PersonRow({ mesa, member: m, featured = false }: { mesa: MesaMod
   );
 }
 
-/** Lo que debe o pagó cada persona, con su detalle. */
-export function EveryoneOwes({ mesa }: { mesa: MesaModel }) {
+/** Lo que debe o paga cada persona, con su detalle. */
+export function EveryoneOwes({ mesa, pagos }: { mesa: MesaModel; pagos: PagosModel }) {
   const { members, split, cur, closed, pct } = mesa;
   return (
-    <section className="panel" style={{ padding: 24 }} aria-label={closed ? "Cada uno pagó" : "Cada uno debe"}>
-      <p className="eyebrow">{closed ? "Cada uno pagó" : "Cada uno debe"}</p>
+    <section className="panel" style={{ padding: 24 }} aria-label={closed ? "Cada uno paga" : "Cada uno debe"}>
+      <p className="eyebrow">{closed ? "Cada uno paga" : "Cada uno debe"}</p>
       <div style={{ marginTop: 12 }}>
         {members.map((m) => <PersonRow key={m.user_id} mesa={mesa} member={m} />)}
       </div>
       <div className="bar" style={{ marginTop: 16 }}><div style={{ width: `${pct}%` }} /></div>
       <p className="num muted" style={{ marginTop: 10, fontSize: 13 }}>{money(split.assigned, cur)} / {money(split.tableTotal, cur)} asignados</p>
-      <Settlement mesa={mesa} />
+      <Settlement mesa={mesa} pagos={pagos} />
     </section>
   );
 }

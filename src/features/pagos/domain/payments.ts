@@ -1,0 +1,19 @@
+import type { Transfer } from "@/features/cuenta";
+
+export type Payment = { from_user: string; to_user: string };
+
+export const isPaid = (payments: Payment[], { from, to }: Pick<Transfer, "from" | "to">) =>
+  payments.some((p) => p.from_user === from && p.to_user === to);
+
+/** Quiénes le transfieren a `uid` y quiénes de ellos todavía no marcan su pago. */
+export function incoming(transfers: Transfer[], payments: Payment[], uid: string) {
+  const mine = transfers.filter((t) => t.to === uid);
+  return { total: mine.length, pending: mine.filter((t) => !isPaid(payments, t)).map((t) => t.from) };
+}
+
+/** Las dos partes de la frase de una transferencia; el monto va entre ellas. */
+export function transferSentence({ from, to }: Pick<Transfer, "from" | "to">, uid: string, nameOf: (u: string) => string, paid: boolean): [string, string] {
+  if (from === uid) return [paid ? "Le pagaste" : "Le debes", `a ${nameOf(to)}`];
+  if (to === uid) return [`${nameOf(from)} te ${paid ? "pagó" : "debe"}`, ""];
+  return [`${nameOf(from)} le ${paid ? "pagó" : "debe"}`, `a ${nameOf(to)}`];
+}
