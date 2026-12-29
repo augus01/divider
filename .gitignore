@@ -15,7 +15,6 @@
 .env.local
 .idea
 .supabase
-.vercel
 .vscode/*
 dist
 dist-ssr
@@ -31,7 +30,6 @@ supabase/.branches
 playwright-report/
 test-results/
 
-.vercel
 .env*
 
 .secrets/
