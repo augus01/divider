@@ -20,10 +20,6 @@ export async function closeBill(
   return rpc("close_bill", { b: billId, amounts, claim_snapshot: claimSnapshot });
 }
 
-export function deleteBill(billId: string) {
-  return rpc<string[]>("delete_bill", { p_bill_id: billId });
-}
-
 export function anonymizeMyData(billId: string) {
   return rpc<void>("anonymize_my_data", { p_bill_id: billId });
 }

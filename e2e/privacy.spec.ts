@@ -96,3 +96,12 @@ test("el anfitrión ve una foto retirada y confirma antes de eliminar la salida"
   await expect(page.getByRole("heading", { name: "Mis salidas" })).toBeVisible();
   expect(deletes).toEqual([{ p_bill_id: billId }]);
 });
+
+test("el anfitrión abre la foto de la boleta desde la revisión", async ({ page }) => {
+  await stubTable(page, "host", path);
+  const pixel = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
+  await page.route(`**/api/receipts/${billId}/${receiptId}/photo`, (route) => route.fulfill({ status: 200, contentType: "image/png", body: pixel }));
+  await page.goto(`/#/b/${billId}/revision/${receiptId}`);
+  await page.getByRole("button", { name: /^Ver foto de / }).click();
+  await expect(page.getByRole("dialog", { name: /^Foto de / }).getByRole("img", { name: /^Foto de la boleta/ })).toBeVisible();
+});
