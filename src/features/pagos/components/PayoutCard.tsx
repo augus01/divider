@@ -12,7 +12,7 @@ export function PayoutCard({ pagos, uid, onlyMissing = false }: { pagos: PagosMo
       <div>
         <h2>{mine ? "Tus datos de transferencia" : "Agrega tus datos para que te transfieran"}</h2>
         <p className="ink-2">
-          {mine ? `${mine.bank} · termina en ${mine.account_number.slice(-4)}` : "Los ve solo tu grupo y se borran un día después de cerrar la cuenta."}
+          {mine ? `${mine.bank} · termina en ${mine.account_number.slice(-4)}` : "Los ve solo tu grupo y se borran un día después de cerrar la salida."}
         </p>
       </div>
       <button type="button" className={`btn btn-sm ${mine ? "btn-ghost" : "btn-primary"}`} onClick={(e) => setTrigger(e.currentTarget)}>

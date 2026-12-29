@@ -50,6 +50,6 @@ export const transferText = (d: PayoutDetails, amount: string) =>
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** Los datos bancarios se borran un día después de cerrar la cuenta. */
+/** Los datos bancarios se borran un día después de cerrar la salida. */
 export const payoutExpired = (closedAt: string | null | undefined, now = Date.now()) =>
   !!closedAt && Date.parse(closedAt) + DAY_MS <= now;

@@ -70,7 +70,7 @@ export function PayoutSheet({ trigger, initial, onSave, onDismiss }: Props) {
         <button type="submit" className="btn btn-primary btn-block" disabled={saving || !written || missingFields(details).length > 0}>
           {saving && <span className="spinner" />} Guardar datos
         </button>
-        <p className="muted payout-privacy">Los ve solo tu grupo y se borran un día después de cerrar la cuenta.</p>
+        <p className="muted payout-privacy">Los ve solo tu grupo y se borran un día después de cerrar la salida.</p>
       </form>
     </ModalSheet>
   );
