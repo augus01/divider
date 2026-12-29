@@ -4,12 +4,13 @@ import { LogoLoader } from "@/components/LogoLoader";
 import { Qr, ShareLink, joinUrl } from "@/components/Qr";
 import { TableShell, useTable } from "@/features/cuenta";
 import { prefetchRounds, useFollowHost, useRound } from "@/features/minijuegos";
-import { usePagos } from "@/features/pagos";
+import { incoming, usePagos } from "@/features/pagos";
 import { go } from "@/shared/navigation";
 import { Boletas } from "../components/Boletas";
 import { ConfirmSheet } from "../components/ConfirmSheet";
 import { EveryoneOwes } from "../components/EveryoneOwes";
 import { PendingAmount } from "../components/PendingAmount";
+import { PrivacyActions } from "../components/PrivacyActions";
 import { Resumen } from "../components/Resumen";
 import { useMesa, type MesaModel } from "../hooks/useMesa";
 
@@ -20,7 +21,7 @@ export function Mesa({ billId, uid, receiptId, summary = false }: { billId: stri
 
   if (error) return <LoadError what="la salida" onRetry={() => void reload()} />;
   if (!data) return <LogoLoader label="Abriendo la salida…" />;
-  return <MesaView {...{ data, setData, reload, uid, receiptId, summary }} />;
+  return <MesaView key={billId} {...{ data, setData, reload, uid, receiptId, summary }} />;
 }
 
 function MesaView({ summary, ...input }: Omit<Parameters<typeof useMesa>[0], "round"> & { summary: boolean }) {
@@ -29,8 +30,12 @@ function MesaView({ summary, ...input }: Omit<Parameters<typeof useMesa>[0], "ro
   const me = data.members.find((m) => m.user_id === uid);
   const round = useRound(billId, uid, me?.name ?? "");
   const pagos = usePagos(billId, uid);
-  const mesa = useMesa({ ...input, round });
-  const { closed, isHost, actionError, confirming } = mesa;
+  const model = useMesa({ ...input, round });
+  const { closed, isHost, actionError, confirming } = model;
+  const mesa = {
+    ...model,
+    receivesMoney: model.receivesMoney && (!closed || incoming(model.transfers, pagos.payments, uid).pending.length > 0),
+  };
   // Los invitados entran solos al juego cuando el anfitrión lo inicia.
   useFollowHost(round, billId, go, { enabled: !isHost && !!me, joinedAt: me?.joined_at });
 
@@ -57,6 +62,7 @@ function MesaView({ summary, ...input }: Omit<Parameters<typeof useMesa>[0], "ro
             </div>
           </>
         )}
+        <PrivacyActions billId={billId} canDelete={isHost} canAnonymize={closed && !!me} reload={input.reload} />
         <ConfirmSheet mesa={mesa} />
       </main>
     </TableShell>

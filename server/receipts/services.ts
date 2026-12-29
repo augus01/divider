@@ -1,7 +1,7 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { BedrockRuntimeClient, ConverseCommand } from "@aws-sdk/client-bedrock-runtime";
-import { GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import type { RawReceipt } from "../../src/shared/receipt.ts";
 import type { Backend } from "../auth/backend.ts";
 import { BedrockError } from "../error-log.ts";
@@ -17,6 +17,7 @@ export type Format = "jpeg" | "png" | "webp";
 export type ReceiptServices = {
   put: (key: string, bytes: Uint8Array, format: Format) => Promise<void>;
   get: (key: string) => Promise<Uint8Array>;
+  remove: (key: string) => Promise<void>;
   transcribe: (bytes: Uint8Array, format: Format) => Promise<RawReceipt>;
 };
 
@@ -30,6 +31,11 @@ function localServices(): ReceiptServices {
     },
     async get(key) {
       return readFile(path(key));
+    },
+    async remove(key) {
+      await unlink(path(key)).catch((error: unknown) => {
+        if (!(error instanceof Error && "code" in error && error.code === "ENOENT")) throw error;
+      });
     },
     async transcribe() {
       return { currency: "CLP", merchant: "Boleta de prueba", items: [{ name: "Pizza", line_total: "12000" }], total: "12000" };
@@ -67,6 +73,10 @@ export function receiptServices(config: Backend): ReceiptServices {
         throw new HttpError(422, "No pudimos leer la foto.");
       }
       return Body.transformToByteArray();
+    },
+    async remove(key) {
+      await s3.send(new DeleteObjectCommand({ Bucket: bucket, Key: key }),
+        { abortSignal: AbortSignal.timeout(10000) });
     },
     async transcribe(bytes, format) {
       if (!bedrockRegion) throw new HttpError(503, "Falta conectar el modelo de lectura de boletas.");

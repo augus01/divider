@@ -48,7 +48,9 @@ test("the payer leaves bank details once, friends copy them and the payer sees w
     const paste = form.getByLabel("Pega aquí el texto completo que te da tu banco");
     const read = form.getByLabel("Datos leídos");
     await paste.fill("Pedro Soto\nBanco de Chile\nCuenta corriente 00-123-4567");
-    await expect(form.getByText("Falta un RUT válido. Agrégalo al texto.")).toBeVisible();
+    await expect(form.getByRole("button", { name: "Guardar datos" })).toBeEnabled();
+    await paste.fill("Pedro Soto\nRUT: 12.345.678-9\nBanco de Chile\nCuenta corriente 00-123-4567");
+    await expect(form.getByText("Revisa el RUT, la cédula o el RIF. Puedes quitarlo del texto.")).toBeVisible();
     await expect(form.getByRole("button", { name: "Guardar datos" })).toBeDisabled();
     // Un texto con cédula, cuenta de 20 dígitos y aclaraciones también se separa.
     await paste.fill([
@@ -111,6 +113,10 @@ test("the payer leaves bank details once, friends copy them and the payer sees w
     await mine.getByRole("button", { name: "Ya pagué" }).click();
     await page.getByRole("button", { name: "Ya pagué" }).click();
     await expect(transfers(pedro).getByText("Ya te pagaron todos")).toBeVisible();
+    await expect(card(pedro)).toHaveCount(0);
+    await mine.getByRole("button", { name: "Deshacer" }).click();
+    await expect(card(pedro)).toContainText("Ingresa tus datos de transferencia para que puedan pagarte.");
+    await expect(mine.getByRole("button", { name: "Copiar" })).toHaveCount(0);
 
     // Alguien de fuera no lee los datos, y quien no pagó no puede dejar los suyos.
     const save = await saving;
