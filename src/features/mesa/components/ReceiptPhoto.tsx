@@ -8,17 +8,17 @@ type Props = { billId: string; receiptId: string; name: string };
 export function ReceiptPhoto({ billId, receiptId, name }: Props) {
   const [trigger, setTrigger] = useState<HTMLElement | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const [loaded, setLoaded] = useState<{ attempt: number; src: string | null } | null>(null);
+  const [loaded, setLoaded] = useState<{ attempt: number; src: string | null; removed: boolean } | null>(null);
   const current = loaded?.attempt === attempt ? loaded : null;
 
   useEffect(() => {
     if (!trigger) return;
     let src: string | null = null;
     let gone = false;
-    void fetchReceiptPhoto(billId, receiptId).then(({ data }) => {
+    void fetchReceiptPhoto(billId, receiptId).then(({ data, error }) => {
       if (gone) return;
       src = data ? URL.createObjectURL(data) : null;
-      setLoaded({ attempt, src });
+      setLoaded({ attempt, src, removed: error?.status === 404 });
     });
     return () => {
       gone = true;
@@ -37,7 +37,8 @@ export function ReceiptPhoto({ billId, receiptId, name }: Props) {
             <h2 id="photo-title">Foto de {name}</h2>
             {!current && <span className="spinner" role="status" aria-label="Cargando la foto" />}
             {current?.src && <img src={current.src} alt={`Foto de la boleta ${name}`} />}
-            {current && !current.src && (
+            {current?.removed && <p role="status">La foto ya se borró.</p>}
+            {current && !current.src && !current.removed && (
               <>
                 <div className="error" role="alert">No pudimos cargar la foto.</div>
                 <button type="button" className="btn btn-primary btn-block" onClick={() => setAttempt(attempt + 1)}>Reintentar</button>

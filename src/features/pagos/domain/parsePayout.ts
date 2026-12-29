@@ -44,7 +44,7 @@ function lines(text: string) {
     .filter(Boolean);
 }
 
-/** Separa el texto con los datos de transferencia, tal como lo entrega el banco, con o sin etiquetas. Lo que no encuentra queda vacío. */
+/** Separa el texto con los datos de transferencia tal como lo entrega el banco, con o sin etiquetas. */
 export function parsePayout(text: string): PayoutDetails {
   const found: Partial<PayoutDetails> = {};
   const numbers: string[] = [];
@@ -97,5 +97,5 @@ export function parsePayout(text: string): PayoutDetails {
     if (i >= 0) assign("document_id", numbers.splice(i, 1)[0]);
   }
   set("account_number", numbers[0]);
-  return { holder_name: "", document_id: "", bank: "", account_type: "", account_number: "", email: "", ...found };
+  return { holder_name: "", document_id: null, bank: "", account_type: "", account_number: "", email: "", ...found };
 }

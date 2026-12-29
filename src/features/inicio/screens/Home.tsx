@@ -1,6 +1,7 @@
 import { useState, type MouseEvent } from "react";
 import { NewBillSheet } from "@/features/salidas";
 import { Brand, ColorMark } from "@/components/Logo";
+import { BILL_DAYS, PAYOUT_DAYS, RECEIPT_PHOTO_DAYS } from "@/shared/retention";
 
 const STEPS = [
   ["01", "Suben los gastos", "Una foto de la boleta o anotados a mano, de una salida o de un viaje entero."],
@@ -155,6 +156,12 @@ export function Home({ onSession }: { onSession: (uid: string) => void }) {
           <h2 className="sec">La próxima boleta, que sea de todos.</h2>
           <div><button className="btn btn-primary btn-block" aria-haspopup="dialog" onClick={(e) => start(e.currentTarget)}>Nueva salida</button></div>
           <p className="eyebrow" style={{ textAlign: "center", marginTop: 4 }}>Sin instalar nada · Sin registrarte</p>
+        </section>
+
+        <section className="privacy-notice">
+          <h2>Tus datos duran lo que dura la salida.</h2>
+          <p className="ink-2">Los datos de transferencia solo los ve tu salida y se borran apenas todos marcan que pagaron, o {PAYOUT_DAYS} días después de cerrar la salida. Las fotos de boletas se borran a los {RECEIPT_PHOTO_DAYS} días y la salida completa a los {BILL_DAYS}. Puedes borrarla antes cuando quieras.</p>
+          <a href="#/privacidad">Cómo cuidamos tus datos</a>
         </section>
       </div>
 

@@ -1,0 +1,24 @@
+main.privacy-page { max-width: 660px; }
+.privacy-page section { display: grid; gap: 6px; color: var(--ink-2); }
+.privacy-page section h2 { color: var(--ink); font-size: 22px; }
+.privacy-page ul { margin: 0; padding-left: 24px; }
+.privacy-page li + li { margin-top: 6px; }
+
+.privacy-notice {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 24px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+}
+.privacy-notice h2 { font-size: 22px; }
+.privacy-notice a, .privacy-footer a { width: fit-content; text-decoration: underline; text-underline-offset: 3px; }
+.privacy-footer { padding: 14px var(--gutter) calc(14px + env(safe-area-inset-bottom)); text-align: center; font-size: 13px; color: var(--ink-2); }
+#root > .app { min-height: calc(100dvh - 48px - env(safe-area-inset-bottom)); }
+.salidas:has(+ .privacy-footer) { min-height: calc(100dvh - 48px - env(safe-area-inset-bottom)); }
+.table-shell + .privacy-footer { padding-bottom: calc(108px + env(safe-area-inset-bottom)); }
+
+.receipt-photo { display: grid; gap: 8px; margin-bottom: 12px; }
+.receipt-photo img { display: block; max-width: 100%; max-height: 360px; border-radius: var(--r-md); object-fit: contain; }

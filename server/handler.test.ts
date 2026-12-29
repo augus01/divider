@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
   create: vi.fn(),
   put: vi.fn(),
   get: vi.fn(),
+  remove: vi.fn(),
   transcribe: vi.fn(),
 }));
 
@@ -29,7 +30,7 @@ vi.mock("./auth/backend.ts", () => ({
 
 vi.mock(import("./receipts/services.ts"), async (importOriginal) => ({
   ...await importOriginal(),
-  receiptServices: () => ({ put: mocks.put, get: mocks.get, transcribe: mocks.transcribe }),
+  receiptServices: () => ({ put: mocks.put, get: mocks.get, remove: mocks.remove, transcribe: mocks.transcribe }),
 }));
 
 const app = createServer(handle);
@@ -198,6 +199,19 @@ describe("API de datos y boletas", () => {
     expect(mocks.transcribe).not.toHaveBeenCalled();
   });
 
+  it("conserva el resultado del borrado aunque falle la eliminación de la foto", async () => {
+    const photo = `receipts/${bill}/first/bab94eb8-91bf-4a8b-bfe3-dd6b6c6818ab`;
+    mocks.data.mockResolvedValue(payload([photo]));
+    mocks.remove.mockRejectedValue(new Error("S3 no disponible"));
+    const res = await fetch(`${origin}/api/data/rpc/delete_bill`, {
+      method: "POST", headers: { origin, cookie: session, "content-type": "application/json" },
+      body: JSON.stringify({ p_bill_id: bill }),
+    });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual([photo]);
+    expect(mocks.remove).toHaveBeenCalledExactlyOnceWith(photo);
+  });
+
   it("no guarda una imagen vacía", async () => {
     mocks.data.mockResolvedValue(payload([{ host_id: "guest", status: "open" }]));
     const res = await fetch(`${origin}${receipt}`, {
@@ -208,9 +222,9 @@ describe("API de datos y boletas", () => {
   });
 
   it("guarda y descarga la foto, y persiste el resultado normalizado como el anfitrión", async () => {
-    mocks.data.mockImplementation(async (url, options) => String(url).endsWith("rpc/replace_receipt")
+    mocks.data.mockImplementation(async (url) => /rpc\/(replace_receipt|record_receipt_photo)$/.test(String(url))
       ? new Response(null, { status: 204 })
-      : payload(options?.method === "PATCH" ? [{ id: bill }] : [{ host_id: "guest", status: "open" }]));
+      : payload([{ host_id: "guest", status: "open" }]));
     mocks.get.mockResolvedValue(jpg);
     mocks.transcribe.mockResolvedValue({ items: [{ name: "Pizza", line_total: "12.000" }], total: "12.000" });
 
@@ -221,6 +235,8 @@ describe("API de datos y boletas", () => {
     const { photoId } = await uploaded.json() as { photoId: string };
     const key = `receipts/${bill}/first/${photoId}`;
     expect(mocks.put).toHaveBeenCalledWith(key, jpg, "jpeg");
+    expect(mocks.data).toHaveBeenCalledWith(expect.objectContaining({ pathname: "/rest/rpc/record_receipt_photo" }),
+      expect.objectContaining({ body: JSON.stringify({ p_bill_id: bill, p_key: key }) }));
     const downloaded = await fetch(`${origin}${receipt}/${photoId}`, { headers: { cookie: session } });
     expect(downloaded.headers.get("cache-control")).toBe("no-store");
     expect(Buffer.from(await downloaded.arrayBuffer())).toEqual(jpg);
@@ -257,13 +273,15 @@ describe("API de datos y boletas", () => {
     expect(saved()).toBe(calls);
   });
 
-  it("muestra la foto guardada a quien la base le entrega la boleta, y lee igual si no puede guardarla", async () => {
+  it("muestra la foto guardada solo al anfitrión, también con la salida cerrada, y lee igual si no puede guardarla", async () => {
     const receiptId = "5d0a5b0e-6f0e-4a35-9d0c-1f2f0b7f6a11";
     const key = `receipts/${bill}/first/530fe247-1b61-45b2-b1b3-f9db2c36bf85`;
     const view = `${origin}/api/receipts/${bill}/${receiptId}/photo`;
     mocks.get.mockResolvedValue(jpg);
 
-    mocks.data.mockImplementation(async () => payload([{ photo_path: key }]));
+    const answers = (rows: unknown[], host = "guest") => async (url: unknown) =>
+      payload(String(url).includes("bills?") ? [{ host_id: host, status: "closed" }] : rows);
+    mocks.data.mockImplementation(answers([{ photo_path: key }]));
     const shown = await fetch(view, { headers: { cookie: session } });
     expect(shown.headers.get("content-type")).toBe("image/jpeg");
     expect(Buffer.from(await shown.arrayBuffer())).toEqual(jpg);
@@ -272,9 +290,11 @@ describe("API de datos y boletas", () => {
 
     mocks.get.mockClear();
     for (const rows of [[], [{ photo_path: null }], [{ photo_path: "receipts/otra-salida/first/foto" }]]) {
-      mocks.data.mockImplementation(async () => payload(rows));
+      mocks.data.mockImplementation(answers(rows));
       expect((await fetch(view, { headers: { cookie: session } })).status).toBe(404);
     }
+    mocks.data.mockImplementation(answers([{ photo_path: key }], "someone-else"));
+    expect((await fetch(view, { headers: { cookie: session } })).status).toBe(403);
     expect((await fetch(view)).status).toBe(401);
     expect(mocks.get).not.toHaveBeenCalled();
 

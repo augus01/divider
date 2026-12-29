@@ -20,6 +20,14 @@ export async function closeBill(
   return rpc("close_bill", { b: billId, amounts, claim_snapshot: claimSnapshot });
 }
 
+export function deleteBill(billId: string) {
+  return rpc<string[]>("delete_bill", { p_bill_id: billId });
+}
+
+export function anonymizeMyData(billId: string) {
+  return rpc<void>("anonymize_my_data", { p_bill_id: billId });
+}
+
 export async function claimItem(billId: string, itemId: string): Promise<Result> {
   return writeData("claims", { item_id: itemId, bill_id: billId, shares: 1 });
 }
@@ -44,7 +52,7 @@ export async function setReceiptTip(receiptId: string, pct: number): Promise<Res
   return rpc("set_receipt_tip", { p_receipt_id: receiptId, p_tip_pct: pct });
 }
 
-/** La foto guardada de una boleta; la puede ver cualquier miembro de la salida. */
+/** La foto guardada de una boleta; solo la puede ver el anfitrión. */
 export function fetchReceiptPhoto(billId: string, receiptId: string) {
   return photo(`receipts/${encodeURIComponent(billId)}/${encodeURIComponent(receiptId)}/photo`);
 }

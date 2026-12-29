@@ -182,7 +182,7 @@ export function settleUp(amounts: Record<string, number>, receipts: Receipt[], h
     net[payer] = (net[payer] ?? 0) + paid[i];
   });
 
-  const byAmount = (a: [string, number], b: [string, number]) => b[1] - a[1] || a[0].localeCompare(b[0]);
+  const byAmount = (a: [string, number], b: [string, number]) => b[1] - a[1] || Number(a[0] > b[0]) - Number(a[0] < b[0]);
   const creditors = Object.entries(net).filter(([, n]) => n > 0).sort(byAmount);
   const debtors = Object.entries(net).filter(([, n]) => n < 0).map(([u, n]): [string, number] => [u, -n]).sort(byAmount);
   const transfers: Transfer[] = [];

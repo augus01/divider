@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { ModalSheet } from "@/components/ModalSheet";
 import { SheetClose } from "@/components/SheetClose";
+import { PAYOUT_FORM_NOTICE } from "@/shared/retention";
 import { parsePayout } from "../domain/parsePayout";
 import { describePayout, missingFields, payoutText, type PayoutDetails } from "../domain/payout";
 
@@ -29,7 +30,7 @@ function Reading({ details }: { details: PayoutDetails }) {
       )}
       {missing.length > 0 && (
         <ul className="field-error" aria-label="Datos por corregir">
-          {missing.map(({ field, missing: what }) => <li key={field}>{field === "email" ? "Revisa el correo." : `Falta ${what}. Agrégalo al texto.`}</li>)}
+          {missing.map(({ field, missing: what }) => <li key={field}>{what || "Revisa el correo."}</li>)}
         </ul>
       )}
     </div>
@@ -43,9 +44,11 @@ export function PayoutSheet({ trigger, initial, onSave, onDismiss }: Props) {
   const [saving, setSaving] = useState(false);
   const details = parsePayout(text);
   const written = text.trim() !== "";
+  const canSave = written && missingFields(details).length === 0;
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (saving || !canSave) return;
     setSaving(true); setFailure(null);
     const error = await onSave(details);
     setSaving(false);
@@ -65,12 +68,13 @@ export function PayoutSheet({ trigger, initial, onSave, onDismiss }: Props) {
           <textarea className="field" data-sheet-focus rows={6} maxLength={2000} value={text} disabled={saving} placeholder={PLACEHOLDER}
             autoComplete="off" spellCheck={false} onChange={(e) => setText(e.target.value)} />
         </label>
+        <p className="muted">El RUT, la cédula o el RIF son opcionales.</p>
         {written && <Reading details={details} />}
         {failure && <div className="error" role="alert">{failure}</div>}
-        <button type="submit" className="btn btn-primary btn-block" disabled={saving || !written || missingFields(details).length > 0}>
+        <button type="submit" className="btn btn-primary btn-block" disabled={saving || !canSave}>
           {saving && <span className="spinner" />} Guardar datos
         </button>
-        <p className="muted payout-privacy">Los ve solo tu grupo y se borran un día después de cerrar la salida.</p>
+        <p className="muted payout-privacy">{PAYOUT_FORM_NOTICE}</p>
       </form>
     </ModalSheet>
   );

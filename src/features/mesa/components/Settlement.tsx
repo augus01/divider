@@ -1,5 +1,6 @@
 import { incoming, isPaid, TransferActions, transferSentence, type PagosModel } from "@/features/pagos";
 import { money } from "@/shared/format";
+import { PAYOUT_DAYS } from "@/shared/retention";
 import { joinNames } from "../domain/tableView";
 import type { MesaModel } from "../hooks/useMesa";
 
@@ -50,7 +51,7 @@ export function Settlement({ mesa, pagos, actions = false }: Props) {
       {actions && transfers.length > 0 && !closed && (
         <p className="muted transfer-note">Cuando se cierre la salida podrás copiar los datos y marcar tu pago.</p>
       )}
-      {actions && settling && payoutsExpired && <p className="muted transfer-note">Los datos de transferencia se borraron un día después del cierre.</p>}
+      {actions && settling && payoutsExpired && <p className="muted transfer-note">El plazo de {PAYOUT_DAYS} días para guardar los datos de transferencia ya venció.</p>}
       {actions && pagos.actionError && <div className="error" role="alert">{pagos.actionError}</div>}
       {actions && !pagos.loaded && pagos.loadError && (
         <div className="error" role="alert">

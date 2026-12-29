@@ -1,19 +1,6 @@
 -- Quien llega con el código a una salida cerrada ve su resumen sin sumarse a ella: la lista de
 -- personas y los montos quedan como se cerraron. El permiso de lectura se guarda aparte.
 
--- Deja sin efecto la migración anterior, que sumaba a esa persona como integrante.
-create or replace function public.join_bill(bill_code text, member_name text)
-returns uuid language plpgsql security definer set search_path = '' as $$
-declare bid uuid;
-begin
-  if auth.uid() is null then raise exception 'not authenticated'; end if;
-  select id into bid from public.bills where code = upper(bill_code) and status in ('review', 'open');
-  if bid is null then raise exception 'bill not found'; end if;
-  insert into public.bill_members (bill_id, user_id, name) values (bid, auth.uid(), member_name)
-  on conflict (bill_id, user_id) do update set name = excluded.name;
-  return bid;
-end $$;
-
 create table public.closed_bill_viewers (
   bill_id uuid not null references public.bills(id) on delete cascade,
   user_id text not null references auth."user"(id) on delete cascade,

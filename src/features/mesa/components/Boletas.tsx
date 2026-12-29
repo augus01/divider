@@ -25,7 +25,7 @@ export function Boletas({ mesa, pagos }: { mesa: MesaModel; pagos: PagosModel })
           </button>
         )}
       </div>
-      {receivesMoney && <PayoutCard pagos={pagos} uid={uid} onlyMissing />}
+      {receivesMoney && <PayoutCard pagos={pagos} uid={uid} closed={closed} onlyMissing />}
       {!closed && ready.length > 0 && <p className="muted" style={{ fontSize: 13, marginBottom: 12 }}>Abre {ready.length > 1 ? "una" : "la"} boleta para {hasItems ? "elegir tus gastos" : "ver el detalle"}.</p>}
       {ready.length
         ? ready.map((r) => <ReceiptRow key={r.id} mesa={mesa} receipt={r} />)

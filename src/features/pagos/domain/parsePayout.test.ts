@@ -44,11 +44,13 @@ describe("parsePayout", () => {
     expect(parsePayout("RIF: J-12345678-9\nCorreo: pago_s@ejemplo.com")).toMatchObject({ document_id: "J-12345678-9", email: "pago_s@ejemplo.com" });
   });
 
-  it("dice qué falta; el correo es opcional", () => {
+  it("dice qué falta; el documento y el correo son opcionales", () => {
     const missing = (text: string) => missingFields(parsePayout(text)).map(({ field }) => field);
-    expect(missing("Pedro Soto\nBanco de Chile\nCuenta corriente\n001234567")).toEqual(["document_id"]);
+    const noDocument = "Pedro Soto\nBanco de Chile\nCuenta corriente\n001234567";
+    expect(parsePayout(noDocument)).toMatchObject({ document_id: null, email: "" });
+    expect(missing(noDocument)).toEqual([]);
     expect(missing("Pedro Soto\n12.345.678-9\nBanco de Chile\nCuenta corriente\n001234567")).toEqual(["document_id"]);
-    expect(missing("")).toEqual(["holder_name", "document_id", "bank", "account_type", "account_number"]);
+    expect(missing("")).toEqual(["holder_name", "bank", "account_type", "account_number"]);
   });
 
   it("vuelve a leer lo que muestra al editar", () => {

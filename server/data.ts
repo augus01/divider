@@ -2,12 +2,14 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { consumeRateLimit, userData, type Backend } from "./auth/backend.ts";
 import { getUserToken, invalidateUserToken, rateSubject } from "./auth/session.ts";
 import { HttpError, readBody } from "./http.ts";
+import { maybeRunHourlyPurge, photoKeys, removePhotos } from "./maintenance.ts";
 
 const tables = new Set(["bills", "bill_members", "items", "claims", "receipts", "game_rounds", "game_scores", "lobby_presence",
   "payout_details", "transfer_payments"]);
 const procedures = new Set([
   "create_bill", "join_bill", "view_closed_bill", "close_bill", "split_item", "replace_receipt", "delete_receipt",
   "set_receipt_payer", "set_receipt_tip", "create_game_round", "submit_game_score", "heartbeat_lobby",
+  "delete_bill", "anonymize_my_data",
   "save_payout_details", "set_transfer_paid",
 ]);
 
@@ -37,6 +39,15 @@ export async function sendData(config: Backend, req: IncomingMessage, res: Serve
   }
   const result = await userData(config, token, path + url.search, { method, headers, body });
   if (result.status === 401) invalidateUserToken(config, req, token);
+  if (result.ok && method === "GET" && path === "bills") maybeRunHourlyPurge(config);
+  const responseBody = await result.text();
+  if (result.ok && method === "POST" && path === "rpc/delete_bill") {
+    try {
+      await removePhotos(config, photoKeys(JSON.parse(responseBody)));
+    } catch {
+      // El borrado de la mesa ya se completó; la cola conserva la foto.
+    }
+  }
   const contentType = result.headers.get("content-type");
   const retryAfter = result.status === 429 ? result.headers.get("retry-after") : null;
   res.writeHead(result.status, {
@@ -44,8 +55,7 @@ export async function sendData(config: Backend, req: IncomingMessage, res: Serve
     ...(retryAfter ? { "Retry-After": retryAfter } : {}),
     ...(result.ok ? (contentType ? { "Content-Type": contentType } : {}) : { "Content-Type": "application/json" }),
   });
-  const text = await result.text();
-  res.end(result.ok ? text : JSON.stringify(publicError(result.status, text)));
+  res.end(result.ok ? responseBody : JSON.stringify(publicError(result.status, responseBody)));
 }
 
 // La Data API describe tablas, columnas, funciones y permisos en sus errores: al navegador solo llegan

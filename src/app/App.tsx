@@ -3,7 +3,9 @@ import { checkSession } from "@/features/cuenta";
 import { errorMessage } from "@/shared/errors";
 import { Brand } from "@/components/Logo";
 import { LogoLoader } from "@/components/LogoLoader";
+import { PrivacyFooter } from "@/components/PrivacyFooter";
 import { Salidas } from "@/features/salidas/screens/Salidas";
+import "./privacy.css";
 
 const screens = {
   Join: () => import("@/features/mesa/screens/Join").then((m) => ({ default: m.Join })),
@@ -16,6 +18,7 @@ const screens = {
   Ranking: () => import("@/features/minijuegos/screens/Ranking").then((m) => ({ default: m.Ranking })),
   Invitar: () => import("@/features/mesa/screens/Invitar").then((m) => ({ default: m.Invitar })),
   Home: () => import("@/features/inicio/screens/Home").then((m) => ({ default: m.Home })),
+  Privacidad: () => import("@/features/privacidad/screens/Privacidad").then((m) => ({ default: m.Privacidad })),
 };
 const Join = lazy(screens.Join);
 const Upload = lazy(screens.Upload);
@@ -27,10 +30,12 @@ const Reflejos = lazy(screens.Reflejos);
 const Ranking = lazy(screens.Ranking);
 const Invitar = lazy(screens.Invitar);
 const Home = lazy(screens.Home);
+const Privacidad = lazy(screens.Privacidad);
 
 type BillView = "upload" | "choose" | "review" | "items" | "equal" | "invite" | "table" | "summary" | "ronda" | "reflejos" | "ranking" | "minijuegos";
 type Route =
   | { name: "landing" }
+  | { name: "privacidad" }
   | { name: "salidas" }
   | { name: "join"; code?: string }
   | { name: BillView; billId: string; arg?: string };
@@ -42,6 +47,7 @@ const VIEWS: Record<string, BillView> = {
 
 function parseHash(): Route {
   const [, a, b, view, arg] = location.hash.replace(/^#/, "").split("/");
+  if (a === "privacidad" || (!location.hash && location.pathname === "/privacidad")) return { name: "privacidad" };
   if (a === "unirse") return { name: "join" };
   if (a === "como-funciona") return { name: "landing" };
   if (a === "m" && b) return { name: "join", code: b };
@@ -50,6 +56,10 @@ function parseHash(): Route {
 }
 
 export function App() {
+  return <><AppContent /><PrivacyFooter href="#/privacidad" label="Privacidad" /></>;
+}
+
+function AppContent() {
   const [route, setRoute] = useState<Route>(parseHash);
   const [uid, setUid] = useState<string | null | undefined>(undefined);
   const [authError, setAuthError] = useState<string | null>(null);
@@ -81,12 +91,13 @@ export function App() {
 
   useLayoutEffect(() => { window.scrollTo(0, 0); }, [route]);
 
-  const inApp = route.name !== "landing" && uid != null;
+  const inApp = route.name !== "landing" && route.name !== "privacidad" && uid != null;
   useEffect(() => {
     if (inApp) for (const load of Object.values(screens)) load().catch(() => { /* se reintenta al abrirla */ });
   }, [inApp]);
 
   if (route.name === "landing") return <Suspense key="landing" fallback={<LogoLoader label="Cargando pantalla…" />}><Home onSession={onSession} /></Suspense>;
+  if (route.name === "privacidad") return <Suspense key="privacidad" fallback={<LogoLoader label="Cargando pantalla…" />}><Privacidad /></Suspense>;
 
   if (authError) {
     return (
@@ -116,7 +127,7 @@ export function App() {
   );
 }
 
-type TableRoute = Exclude<Route, { name: "landing" | "salidas" | "join" }>;
+type TableRoute = Exclude<Route, { name: "landing" | "privacidad" | "salidas" | "join" }>;
 
 function renderScreen(route: TableRoute, uid: string) {
   switch (route.name) {
