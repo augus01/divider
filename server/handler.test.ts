@@ -184,9 +184,10 @@ describe("API de datos y boletas", () => {
 
     expect(parsed.status).toBe(502);
     expect(await parsed.json()).toEqual({ error: "No pudimos completar la solicitud. Intenta de nuevo." });
-    for (const name of ["production", ""]) {
+    for (const name of ["production", "", "staging"]) {
       vi.stubEnv("AMPLIFY_ENVIRONMENT_NAME", name);
       const hidden = await fetch(`${origin}${receipt}/${photoId}/parse`, { method: "POST", headers: { origin, cookie: session } });
+      expect(hidden.status).toBe(502);
       expect(await hidden.json()).toEqual({ error: "No pudimos completar la solicitud. Intenta de nuevo." });
     }
     for (const name of ["preview", "preview-pr-50"]) {
