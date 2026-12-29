@@ -1,4 +1,4 @@
-import { api, photo, rpc } from "@/infrastructure/http";
+import { api, rpc } from "@/infrastructure/http";
 import type { Item, Receipt } from "@/features/cuenta";
 import type { Reading } from "../domain/review";
 import { failureMessage } from "@/shared/errors";
@@ -62,6 +62,7 @@ export async function readReceiptPhoto({ photoId, preview = false, ...slot }: Re
     : failureMessage(error, "No pudimos leer la boleta. Prueba con otra foto o anótala a mano."));
 }
 
-export function fetchReceiptPhoto({ photoId, ...slot }: ReceiptSlot & { photoId: string }) {
-  return photo(`${receiptPath(slot)}/${encodeURIComponent(photoId)}`);
+/** Deja en la boleta la foto cuya lectura el anfitrión acaba de aceptar. Si falla, la boleta ya quedó guardada. */
+export async function keepReceiptPhoto({ photoId, ...slot }: ReceiptSlot & { photoId: string }) {
+  await api(`${receiptPath(slot)}/${encodeURIComponent(photoId)}/keep`, { method: "POST" });
 }

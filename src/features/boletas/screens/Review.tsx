@@ -3,7 +3,7 @@ import { cachedTable, prefetchTable, receiptTip, type Bill, type Item, type Rece
 import { prefetchRounds } from "@/features/minijuegos";
 import { money } from "@/shared/format";
 import { errorMessage, MAX_AMOUNT_MESSAGE } from "@/shared/errors";
-import { saveReceipt } from "../api/receipts";
+import { keepReceiptPhoto, saveReceipt } from "../api/receipts";
 import { canSaveReview, exceedsMaxAmount, isMissingReviewAmount, mergeReading, niceName, takeReading, type Reading, type ReadingRow } from "../domain/review";
 import { parseAmount } from "@/shared/receipt";
 import { go } from "@/shared/navigation";
@@ -148,6 +148,7 @@ export function Review({ billId, receiptId, equal: startEqual }: { billId: strin
         return;
       }
       if (error) throw new Error(error);
+      if (pending.current?.photo) await keepReceiptPhoto({ billId, ...pending.current.photo });
       await prefetchTable(billId);
       go(receiptId ? `/b/${billId}` : `/b/${billId}/qr`);
     } catch (e) {

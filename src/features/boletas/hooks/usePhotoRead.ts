@@ -37,7 +37,7 @@ export function usePhotoRead(billId: string, receiptId: string | undefined, done
       const current = receiptId ? receipts.find((r) => r.id === receiptId) : receipts[0];
       const reading = await readReceiptPhoto({ billId, receiptId, photoId, preview: current?.status === "open" });
       if (reading && current) {
-        keepReading(current.id, reading);
+        keepReading(current.id, { ...reading, photo: { photoId, receiptId } });
         go(`/b/${billId}/revision/${current.id}`);
         return;
       }

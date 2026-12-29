@@ -12,6 +12,8 @@ const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 export function receiptLogPath(method: string | undefined, pathname: string) {
   if (method === "PUT") return "/api/receipts/:billId/:slot";
   if (method === "POST" && pathname.endsWith("/parse")) return "/api/receipts/:billId/:slot/:photoId/parse";
+  if (method === "POST" && pathname.endsWith("/keep")) return "/api/receipts/:billId/:slot/:photoId/keep";
+  if (method === "GET" && pathname.endsWith("/photo")) return "/api/receipts/:billId/:receiptId/photo";
   if (method === "GET") return "/api/receipts/:billId/:slot/:photoId";
   return "/api/receipts/*";
 }
@@ -34,6 +36,24 @@ async function owner(config: Backend, req: IncomingMessage, billId: string) {
   if (rows[0]?.host_id !== uid) throw new HttpError(403, "Solo el anfitrión puede leer la boleta.");
   if (rows[0].status === "closed" && req.method !== "GET") throw new HttpError(409, "La salida ya está cerrada.");
   return token;
+}
+
+/** Llave de la foto guardada de una boleta. La base solo entrega la fila a miembros de la salida. */
+async function savedPhotoKey(config: Backend, req: IncomingMessage, billId: string, receiptId: string) {
+  if (!await getSession(config, req)) throw new HttpError(401, "Tu sesión venció.");
+  const token = await getUserToken(config, req, true);
+  const answer = await userData(config, token, `receipts?id=eq.${receiptId}&bill_id=eq.${billId}&select=photo_path`);
+  if (!answer.ok) throw new HttpError(502, "No pudimos leer la boleta.");
+  const key = (await answer.json() as { photo_path: string | null }[])[0]?.photo_path;
+  if (!key?.startsWith(`receipts/${billId}/`)) throw new HttpError(404, "La boleta no tiene foto.");
+  return key;
+}
+
+async function sendImage(res: ServerResponse, bytes: Uint8Array) {
+  const format = imageFormat(bytes);
+  if (!format) throw new HttpError(422, "No pudimos leer la foto.");
+  res.writeHead(200, { "Content-Type": `image/${format}`, "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" });
+  res.end(bytes);
 }
 
 async function getImage(services: ReceiptServices, key: string, method: string | undefined, path: string) {
@@ -75,6 +95,19 @@ async function parse(
   });
 }
 
+/** Deja la foto en la boleta que se leyó con ella. Si falla, la lectura sigue siendo válida. */
+async function rememberPhoto(config: Backend, token: string, billId: string, slot: string, key: string, path: string) {
+  try {
+    const answer = await userData(config, token, "rpc/set_receipt_photo", {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ p_bill_id: billId, p_receipt_id: slot === "first" ? null : slot, p_photo_path: key }),
+    });
+    if (!answer.ok) throw new Error(`set_receipt_photo ${answer.status}`);
+  } catch (error) {
+    logRequestError("receipt.photo", "POST", path, error);
+  }
+}
+
 async function wantsPreview(req: IncomingMessage) {
   const text = (await readBody(req, 1024)).toString("utf8");
   if (!text) return false;
@@ -86,11 +119,18 @@ export async function sendReceipt(
   makeServices = receiptServices,
 ) {
   const [billId, slot, photoId, operation, extra] = url.pathname.slice("/api/receipts/".length).split("/");
+  if (req.method === "GET" && photoId === "photo" && operation === undefined && uuid.test(billId) && uuid.test(slot)) {
+    const saved = await savedPhotoKey(config, req, billId, slot);
+    const logPath = receiptLogPath(req.method, url.pathname);
+    return sendImage(res, await getImage(makeServices(config), saved, req.method, logPath));
+  }
   const upload = req.method === "PUT" && photoId === undefined;
   const download = req.method === "GET" && operation === undefined;
   const ocr = req.method === "POST" && operation === "parse";
+  // El anfitrión aceptó la lectura de una foto nueva: recién ahí la boleta pasa a mostrar esa foto.
+  const keep = req.method === "POST" && operation === "keep";
   if (!uuid.test(billId) || !(slot === "first" || uuid.test(slot)) || extra !== undefined ||
-      (!upload && !((download || ocr) && uuid.test(photoId)))) throw new HttpError(404, "Ruta no disponible.");
+      (!upload && !((download || ocr || keep) && uuid.test(photoId)))) throw new HttpError(404, "Ruta no disponible.");
   const token = await owner(config, req, billId);
   const services = makeServices(config);
   const id = upload ? randomUUID() : photoId;
@@ -109,18 +149,21 @@ export async function sendReceipt(
       if (!answer.ok || (await answer.json() as unknown[]).length === 0) throw new HttpError(409, "No pudimos guardar la foto.");
     }
     json(res, 201, { photoId: id });
+  } else if (keep) {
+    await getImage(services, key, req.method, path);
+    await rememberPhoto(config, token, billId, slot, key, path);
+    json(res, 200, { ok: true });
   } else if (download) {
-    const bytes = await getImage(services, key, req.method, path);
-    const format = imageFormat(bytes);
-    if (!format) throw new HttpError(422, "No pudimos leer la foto.");
-    res.writeHead(200, { "Content-Type": `image/${format}`, "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" });
-    res.end(bytes);
+    await sendImage(res, await getImage(services, key, req.method, path));
   } else {
     const bytes = await getImage(services, key, req.method, path);
     const answer = await parse(config, token, services, billId, slot, bytes, await wantsPreview(req));
     if (!answer) json(res, 422, { error: "Esto no parece una boleta.", code: "not_receipt" });
     else if ("reading" in answer) json(res, 200, answer);
-    else if (answer.ok) json(res, 200, { ok: true });
+    else if (answer.ok) {
+      await rememberPhoto(config, token, billId, slot, key, path);
+      json(res, 200, { ok: true });
+    }
     else {
       res.writeHead(answer.status, { "Content-Type": "application/json", "Cache-Control": "no-store" });
       res.end(await answer.text());

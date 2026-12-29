@@ -912,6 +912,34 @@ test("uploads a private receipt and reviews the local transcription", async ({ p
   await expect(page.getByText("Cuadra con la boleta")).toBeVisible();
 });
 
+test("the photo of a scanned receipt is saved and every member of the outing can open it", async ({ page, browser, baseURL, request }) => {
+  await createBill(page);
+  await page.locator('input[type="file"]').setInputFiles(picture);
+  await expect(page.getByRole("heading", { name: "¿Cómo la dividen?" })).toBeVisible();
+  await page.getByRole("button", { name: /^Por ítem/ }).click();
+  await page.getByRole("button", { name: "Todo bien, crear la salida" }).click();
+  const code = await page.locator(".qr-code").textContent();
+  await page.getByRole("button", { name: "Ir a la salida" }).click();
+  await openReceipt(page);
+  const viewed = page.waitForResponse((res) => res.url().endsWith("/photo"));
+  await page.getByRole("button", { name: /^Ver foto de/ }).click();
+  const photoURL = (await viewed).url();
+  await expect(page.getByRole("img", { name: /^Foto de la boleta/ })).toBeVisible();
+  expect((await request.get(photoURL)).status()).toBe(401);
+  await page.getByRole("button", { name: "Cerrar" }).click();
+
+  const guestContext = await browser.newContext();
+  try {
+    const guest = await guestContext.newPage();
+    await joinAs(guest, baseURL, code, "Pablo");
+    await openReceipt(guest);
+    await guest.getByRole("button", { name: /^Ver foto de/ }).click();
+    await expect(guest.getByRole("img", { name: /^Foto de la boleta/ })).toBeVisible();
+  } finally {
+    await guestContext.close();
+  }
+});
+
 test("shows OCR failure and lets the host switch to manual entry", async ({ page }) => {
   await createBill(page);
   await page.route("**/api/receipts/**/parse", (route) =>

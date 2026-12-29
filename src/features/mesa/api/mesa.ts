@@ -1,4 +1,4 @@
-import { deleteRows, rpc, writeData } from "@/infrastructure/http";
+import { deleteRows, photo, rpc, writeData } from "@/infrastructure/http";
 
 type Result = { error: { message: string } | null };
 
@@ -36,4 +36,9 @@ export async function setReceiptPayer(receiptId: string, userId: string): Promis
 
 export async function setReceiptTip(receiptId: string, pct: number): Promise<Result> {
   return rpc("set_receipt_tip", { p_receipt_id: receiptId, p_tip_pct: pct });
+}
+
+/** La foto guardada de una boleta; la puede ver cualquier miembro de la salida. */
+export function fetchReceiptPhoto(billId: string, receiptId: string) {
+  return photo(`receipts/${encodeURIComponent(billId)}/${encodeURIComponent(receiptId)}/photo`);
 }

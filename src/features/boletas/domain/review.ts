@@ -20,6 +20,8 @@ export const niceName = (m: string | null) =>
 
 /** Lo que se leyó de una foto nueva y todavía no se guarda. */
 export type Reading = {
+  /** Foto y espacio donde se subió, para dejarla en la boleta si la lectura se acepta. */
+  photo?: { photoId: string; receiptId?: string };
   merchant: string | null; total: number | null; tip_pct: number;
   items: { kind: "item" | "discount"; name: string; qty: number; line_total: number }[];
 };
