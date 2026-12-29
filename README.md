@@ -45,3 +45,7 @@ Ejecuta el lint de base y Playwright con el stack local activo. Playwright sirve
 ## Despliegue
 
 Usa la app de Amplify Gen 3 existente, **divider**. La [guía de consola](docs/architecture/AMPLIFY.md#configuración-en-la-cuenta-para-desplegar) explica cómo revisar el bucket privado `divider-receipts` y el acceso de Bedrock a Amazon Nova Pro. Prueba una boleta real y el flujo con dos invitados en `preview` antes de promover a producción. Las migraciones no transfieren mesas, identidades ni fotos históricas de Supabase.
+
+## Licencia
+
+El proyecto se distribuye bajo la [licencia MIT](LICENSE). La skill copiada en `.agents/skills/aws-amplify/` conserva su [licencia Apache 2.0 de AWS](.agents/skills/aws-amplify/LICENSE).
