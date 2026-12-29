@@ -64,11 +64,11 @@ function MesaView({ summary, ...input }: Omit<Parameters<typeof useMesa>[0], "ro
 function MesaTitle({ mesa: { closed, done, hasItems } }: { mesa: MesaModel }) {
   return (
     <div className="mesa-title">
-      <h1>{closed ? "Cuenta cerrada" : done && !hasItems ? "Partes iguales" : "Elige tus gastos"}</h1>
+      <h1>{closed ? "Salida cerrada" : done && !hasItems ? "Partes iguales" : "Elige tus gastos"}</h1>
       <p className="lede" style={{ marginTop: 12 }}>
         {closed
           ? "Quedó guardada en Mis salidas."
-          : "Tu grupo ve los montos en vivo. El anfitrión cierra la cuenta desde Resumen."}
+          : "Tu grupo ve los montos en vivo. El anfitrión cierra la salida desde Resumen."}
       </p>
     </div>
   );

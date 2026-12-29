@@ -82,7 +82,7 @@ function Lobby({ billId, uid, me, members, hostId }: { billId: string; uid: stri
             </button>
           )}
         </div>
-        <h1 className="h-screen">Lobby de la mesa</h1>
+        <h1 className="h-screen">Lobby de la salida</h1>
         <p className="lede" style={{ marginTop: 10, fontSize: 15 }}>El juego parte cuando todos confirman que están listos.</p>
       </div>
 
@@ -113,25 +113,25 @@ function Lobby({ billId, uid, me, members, hostId }: { billId: string; uid: stri
 
       {(startError || r.error) && <div className="error" role="alert">{startError ?? r.error}</div>}
 
-      <div className="stack" style={{ marginTop: "auto", gap: 8 }}>
+      {isHost ? (
+        <button className="btn btn-primary btn-block lobby-cta" disabled={!lobby.allReady || starting || !!launching} onClick={() => { void handleStart(); }}>
+          {starting ? <><span className="spinner" style={{ width: 16, height: 16, borderWidth: 2 }} /> Iniciando…</>
+            : lobby.allReady ? `Iniciar ${game.t}`
+            : `Esperando a ${lobby.waiting.join(", ")} (${lobby.readyCount}/${lobby.total})`}
+        </button>
+      ) : (
+        <button className={`btn btn-block lobby-cta ${r.ready ? "btn-ink" : "btn-primary"}`} aria-pressed={r.ready} onClick={() => r.setReady(!r.ready)}>
+          {r.ready ? "Listo · Toca para cancelar" : "Estoy listo"}
+        </button>
+      )}
+
+      <div className="stack" style={{ gap: 8 }}>
         {isHost ? (
-          <>
-            <button className="btn btn-primary btn-block" disabled={!lobby.allReady || starting || !!launching} onClick={() => { void handleStart(); }}>
-              {starting ? <><span className="spinner" style={{ width: 16, height: 16, borderWidth: 2 }} /> Iniciando…</>
-                : lobby.allReady ? `Iniciar ${game.t}`
-                : `Esperando a ${lobby.waiting.join(", ")} (${lobby.readyCount}/${lobby.total})`}
-            </button>
-            <button type="button" className="btn btn-ghost btn-md btn-block" onClick={(e) => setConfigTrigger(e.currentTarget)}>Cambiar juego</button>
-          </>
+          <button type="button" className="btn btn-ghost btn-md btn-block" onClick={(e) => setConfigTrigger(e.currentTarget)}>Cambiar juego</button>
         ) : (
-          <>
-            <button className={`btn btn-block ${r.ready ? "btn-ink" : "btn-primary"}`} aria-pressed={r.ready} onClick={() => r.setReady(!r.ready)}>
-              {r.ready ? "Listo · Toca para cancelar" : "Estoy listo"}
-            </button>
-            <p className="muted" style={{ textAlign: "center", fontSize: 13 }}>
-              {lobby.allReady ? `Todos listos. Esperando a que ${hostName} inicie el juego.` : `Cuando todos marquen listo, ${hostName} podrá iniciar la partida.`}
-            </p>
-          </>
+          <p className="muted" style={{ textAlign: "center", fontSize: 13 }}>
+            {lobby.allReady ? `Todos listos. Esperando a que ${hostName} inicie el juego.` : `Cuando todos marquen listo, ${hostName} podrá iniciar la partida.`}
+          </p>
         )}
         {pending && (
           <button className="btn btn-ghost btn-md btn-block" onClick={() => enter(pending)}>Entrar a la ronda de {GAMES[pending.game].t} en curso</button>

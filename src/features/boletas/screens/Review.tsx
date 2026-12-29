@@ -218,7 +218,7 @@ export function Review({ billId, receiptId, equal: startEqual }: { billId: strin
                           onChange={(e) => update(r.key, { qty: parseInt(e.target.value.replace(/\D/g, "").slice(0, 4), 10) || 0 })} /></label>
                       : null}
                     <label style={{ gridColumn: r.kind === "item" ? undefined : "1 / 3" }}><span className="eyebrow">{r.kind === "item" ? "Detalle" : "Descuento"}</span>
-                      <input className="field" autoFocus value={r.name} placeholder={r.kind === "item" ? "Ej: Lomo vetado" : "Descuento"}
+                      <input className="field" autoFocus value={r.name} placeholder={r.kind === "item" ? "Ej: Pizza" : "Descuento"}
                         onChange={(e) => update(r.key, { name: e.target.value })} /></label>
                     <label><span className="eyebrow">Monto</span><input className="field mono" inputMode="numeric" maxLength={15} value={r.amount} placeholder="0"
                       aria-invalid={missing || undefined} aria-describedby={missing ? warningId : undefined}
@@ -282,7 +282,7 @@ export function Review({ billId, receiptId, equal: startEqual }: { billId: strin
 
       {error && <div className="error">{error}</div>}
 
-      <div className="sticky-cta">
+      <div className="end-cta">
         <button className="btn btn-primary btn-block" onClick={(e) => void save(e.currentTarget)} disabled={!bill || !ok || saving}>
           {saving && <span className="spinner" />} {fromMesa ? "Guardar cambios" : extra ? "Agregar a la salida" : "Todo bien, crear la salida"}
         </button>

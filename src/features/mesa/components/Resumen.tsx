@@ -61,7 +61,7 @@ function CloseCard({ mesa }: { mesa: MesaModel }) {
   return (
     <section className="close-card" aria-labelledby="close-title">
       <div className="topbar">
-        <h2 id="close-title">Cerrar cuenta</h2>
+        <h2 id="close-title">Cerrar salida</h2>
         <span className={`pill ${ready ? "pill-menta" : "pill-brasa"}`}>{label}</span>
       </div>
       {split.missing === 0 && (
@@ -70,7 +70,7 @@ function CloseCard({ mesa }: { mesa: MesaModel }) {
       {!isHost && <p className="ink-2">La cierra el anfitrión.</p>}
       {isHost && (ready ? (
         <button type="button" className="btn btn-primary btn-block" onClick={(e) => askConfirmation(e.currentTarget)} disabled={busy}>
-          {closing ? "Cerrando…" : "Cerrar cuenta"}
+          {closing ? "Cerrando…" : "Cerrar salida"}
         </button>
       ) : (
         <a href={`#/b/${billId}`} className="btn btn-ghost btn-block">Ir a Boletas</a>
@@ -87,7 +87,7 @@ export function Resumen({ mesa }: { mesa: MesaModel }) {
     <>
       <div className="mesa-head">
         <div>
-          <h1>{closed ? "Cuenta cerrada" : "Resumen"}</h1>
+          <h1>{closed ? "Salida cerrada" : "Resumen"}</h1>
           {closed && <p className="ink-2">Quedó guardada en Mis salidas.</p>}
         </div>
       </div>

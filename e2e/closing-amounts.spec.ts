@@ -27,7 +27,7 @@ test("with leftover pesos, tip and a surcharge, everyone sees before closing exa
   await page.getByLabel("Total de la boleta").fill("187651");
   await page.getByRole("button", { name: "Todo bien, crear la salida" }).click();
   const code = await page.locator(".qr-code").textContent();
-  await page.getByRole("button", { name: "Ir a la cuenta" }).click();
+  await page.getByRole("button", { name: "Ir a la salida" }).click();
   await page.getByRole("link", { name: "Ver boleta" }).click();
   await page.getByRole("group", { name: /^Propina de/ }).getByRole("button", { name: "10%" }).click();
 
@@ -67,7 +67,7 @@ test("with leftover pesos, tip and a surcharge, everyone sees before closing exa
       await expect.poll(() => shownAmounts(guest, "Cada uno debe", NAMES[i + 1])).toEqual(before);
     }
 
-    await page.getByRole("button", { name: "Cerrar cuenta" }).click();
+    await page.getByRole("button", { name: "Cerrar salida" }).click();
     const dialog = page.getByRole("dialog");
     const confirmed = await dialog.getByLabel("Cada uno paga, con el juego").locator("dd").allInnerTexts();
     expect(confirmed.map(pesos).toSorted()).toEqual(Object.values(before).toSorted());
