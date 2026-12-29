@@ -1,6 +1,6 @@
 import { createServer } from "node:http";
 import { createHash } from "node:crypto";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { rateSubject } from "./auth/session.ts";
 import { handle } from "./handler.ts";
 
@@ -54,6 +54,8 @@ beforeEach(() => {
   mocks.auth.mockImplementation(async (path) =>
     path === "token" ? payload({ token: "user-jwt" }) : payload({ user: { id: "guest" } }));
 });
+
+afterEach(() => vi.restoreAllMocks());
 
 describe("sesión invitada", () => {
   it("usa el cliente verificado por Hosting y no el prefijo que envía el cliente", () => {
@@ -162,5 +164,66 @@ describe("API de datos y boletas", () => {
     expect(JSON.parse(String(options?.body))).toMatchObject({
       p_bill_id: bill, p_receipt: { total: 12000, parse_ok: true },
     });
+  });
+});
+
+describe("diagnóstico de errores de boletas", () => {
+  const photo = `${receipt}/530fe247-1b61-45b2-b1b3-f9db2c36bf85`;
+  const awsError = (name: string, message: string, httpStatusCode: number) => Object.assign(new Error(message), {
+    name,
+    $metadata: { httpStatusCode, requestId: "aws-request-123", extendedRequestId: "not-for-logs" },
+    stack: "stack-not-for-logs",
+  });
+
+  beforeEach(() => {
+    mocks.data.mockResolvedValue(payload([{ host_id: "guest", status: "open" }]));
+  });
+
+  it("registra una falla inesperada al subir sin exponer la cookie, el cuerpo ni la consulta", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    mocks.put.mockRejectedValue(awsError("AccessDenied", "Access Denied; Cookie: secret; image: raw-bytes", 403));
+    const res = await fetch(`${origin}${receipt}?token=secret`, {
+      method: "PUT", headers: { origin, cookie: session, "content-type": "image/jpeg" }, body: jpg,
+    });
+    expect(res.status).toBe(502);
+    expect(await res.json()).toEqual({ error: "No pudimos completar la solicitud. Intenta de nuevo." });
+    expect(log.mock.calls).toEqual([["api.unhandled", {
+      method: "PUT", path: "/api/receipts/:billId/:slot",
+      name: "AccessDenied", message: "Access Denied", httpStatusCode: 403, requestId: "aws-request-123",
+    }]]);
+  });
+
+  it("registra la falla de S3 al leer para transcribir, sin registrarla dos veces", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    mocks.get.mockRejectedValue(awsError("NoSuchBucket", "The specified bucket does not exist", 404));
+    const res = await fetch(`${origin}${photo}/parse`, { method: "POST", headers: { origin, cookie: session } });
+    expect(res.status).toBe(502);
+    expect(await res.json()).toEqual({ error: "No pudimos descargar la foto." });
+    expect(mocks.transcribe).not.toHaveBeenCalled();
+    expect(log.mock.calls).toEqual([["receipt.get", {
+      method: "POST", path: "/api/receipts/:billId/:slot/:photoId/parse",
+      name: "NoSuchBucket", message: "The specified bucket does not exist", httpStatusCode: 404, requestId: "aws-request-123",
+    }]]);
+  });
+
+  it("no registra una foto que no existe", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    mocks.get.mockRejectedValue(awsError("NoSuchKey", "The specified key does not exist", 404));
+    const res = await fetch(`${origin}${photo}`, { headers: { cookie: session } });
+    expect(res.status).toBe(404);
+    expect(await res.json()).toEqual({ error: "La foto no existe." });
+    expect(log).not.toHaveBeenCalled();
+  });
+
+  it("registra el nombre y la solicitud de Bedrock sin copiar un mensaje no reconocido", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    mocks.get.mockResolvedValue(jpg);
+    mocks.transcribe.mockRejectedValue(awsError("ValidationException", "Unrecognized input: private-data", 400));
+    const res = await fetch(`${origin}${photo}/parse`, { method: "POST", headers: { origin, cookie: session } });
+    expect(res.status).toBe(502);
+    expect(log.mock.calls).toEqual([["api.unhandled", {
+      method: "POST", path: "/api/receipts/:billId/:slot/:photoId/parse",
+      name: "ValidationException", message: "Unrecognized error message omitted", httpStatusCode: 400, requestId: "aws-request-123",
+    }]]);
   });
 });

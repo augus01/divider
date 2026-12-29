@@ -69,7 +69,7 @@ export function receiptServices(config: Backend): ReceiptServices {
           { text: "Transcribe esta boleta." },
         ] }],
         inferenceConfig: { maxTokens: 4096 },
-        toolConfig: { tools: [TOOL], toolChoice: { tool: { name: "record_receipt" } } },
+        toolConfig: { tools: [TOOL], toolChoice: { any: {} } },
       }), { abortSignal: AbortSignal.timeout(25000) });
       const draft = result.output?.message?.content?.find((block) => block.toolUse?.name === "record_receipt")?.toolUse?.input;
       if (!draft || typeof draft !== "object" || !("items" in draft) || !Array.isArray(draft.items)) {
