@@ -12,7 +12,7 @@ const TABLES: Record<TablePart, string> = {
 const query: Record<TablePart, Record<string, string>> = {
   bill: {},
   members: { order: "joined_at,user_id" },
-  receipts: { select: "id,bill_id,status,split_mode,merchant,total,parse_ok,tip_pct,paid_by,photo_path", order: "created_at,id" },
+  receipts: { select: "id,bill_id,status,split_mode,merchant,total,parse_ok,tip_pct,tip_amount,paid_by,photo_path,raw_parse", order: "created_at,id" },
   items: { order: "position,id" },
   claims: { order: "item_id,user_id" },
 };
@@ -32,4 +32,8 @@ export async function createBill(hostName: string): Promise<string> {
   const { data, error } = await rpc<Bill>("create_bill", { host_name: hostName });
   if (error) throw new Error(failureMessage(error, "No pudimos crear la salida. Intenta de nuevo."));
   return data.id;
+}
+
+export function deleteBill(billId: string) {
+  return rpc<string[]>("delete_bill", { p_bill_id: billId });
 }

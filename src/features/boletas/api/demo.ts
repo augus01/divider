@@ -41,7 +41,7 @@ export async function loadDemoReceipt(billId: string, receiptId?: string) {
     items: rows,
     receipt: {
       status: "review", merchant, currency: "CLP",
-      subtotal, discount_total: discountTotal, total: subtotal + discountTotal, tip_pct: 0, parse_ok: true,
+      subtotal, discount_total: discountTotal, total: subtotal + discountTotal, tip_pct: 0, tip_amount: null, parse_ok: true,
     },
   });
   if (error) throw new Error(error);

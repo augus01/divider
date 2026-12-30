@@ -255,8 +255,26 @@ describe("API de datos y boletas", () => {
       method: "POST", headers: { origin, cookie: session, "content-type": "application/json" }, body: JSON.stringify({ preview: true }),
     });
     expect(await preview.json()).toEqual({ reading: {
-      merchant: null, total: 12000, tip_pct: 0,
-      items: [{ kind: "item", position: 0, name: "Pizza", qty: 1, unit_price: null, line_total: 12000 }],
+      merchant: null, total: 12000, tip_pct: 0, tip_amount: null, printed_tip: 0, issues: [],
+      items: [{ kind: "item", position: 0, name: "Pizza", qty: 1, unit_price: null, line_total: 12000, needs_review: false, review_reason: null }],
+    } });
+    mocks.transcribe.mockResolvedValueOnce({
+      merchant: "Mesa 17",
+      items: [{ name: "Hamburguesa", qty: "2", line_total: "53.400" }],
+      discounts: [{ name: "Descuento 40%", amount: "-21.360" }],
+      subtotal: "53.400",
+      tip_amount: "5.340",
+      total: "37.380",
+    });
+    const exactTipPreview = await fetch(`${origin}${receipt}/${photoId}/parse`, {
+      method: "POST", headers: { origin, cookie: session, "content-type": "application/json" }, body: JSON.stringify({ preview: true }),
+    });
+    expect(await exactTipPreview.json()).toEqual({ reading: {
+      merchant: "Mesa 17", total: 32040, tip_pct: 0, tip_amount: 5340, printed_tip: 5340, issues: [],
+      items: [
+        { kind: "item", position: 0, name: "Hamburguesa", qty: 2, unit_price: null, line_total: 53400, needs_review: false, review_reason: null },
+        { kind: "discount", position: 1000, name: "Descuento 40%", qty: 1, unit_price: null, line_total: -21360, needs_review: false, review_reason: null },
+      ],
     } });
     expect(saved()).toBe(calls);
     const linked = () => mocks.data.mock.calls.filter(([path]) => String(path).endsWith("rpc/set_receipt_photo")).length;
@@ -273,14 +291,14 @@ describe("API de datos y boletas", () => {
     expect(saved()).toBe(calls);
   });
 
-  it("muestra la foto guardada solo al anfitrión, también con la salida cerrada, y lee igual si no puede guardarla", async () => {
+  it("muestra la foto guardada a quien integra la salida, y lee igual si no puede guardarla", async () => {
     const receiptId = "5d0a5b0e-6f0e-4a35-9d0c-1f2f0b7f6a11";
     const key = `receipts/${bill}/first/530fe247-1b61-45b2-b1b3-f9db2c36bf85`;
     const view = `${origin}/api/receipts/${bill}/${receiptId}/photo`;
     mocks.get.mockResolvedValue(jpg);
 
-    const answers = (rows: unknown[], host = "guest") => async (url: unknown) =>
-      payload(String(url).includes("bills?") ? [{ host_id: host, status: "closed" }] : rows);
+    const answers = (rows: unknown[], member = true) => async (url: unknown) =>
+      payload(String(url).includes("bill_members?") ? (member ? [{ user_id: "guest" }] : []) : rows);
     mocks.data.mockImplementation(answers([{ photo_path: key }]));
     const shown = await fetch(view, { headers: { cookie: session } });
     expect(shown.headers.get("content-type")).toBe("image/jpeg");
@@ -293,7 +311,7 @@ describe("API de datos y boletas", () => {
       mocks.data.mockImplementation(answers(rows));
       expect((await fetch(view, { headers: { cookie: session } })).status).toBe(404);
     }
-    mocks.data.mockImplementation(answers([{ photo_path: key }], "someone-else"));
+    mocks.data.mockImplementation(answers([{ photo_path: key }], false));
     expect((await fetch(view, { headers: { cookie: session } })).status).toBe(403);
     expect((await fetch(view)).status).toBe(401);
     expect(mocks.get).not.toHaveBeenCalled();

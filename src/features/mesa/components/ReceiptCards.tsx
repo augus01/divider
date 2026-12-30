@@ -7,7 +7,13 @@ import { ReceiptPhoto } from "./ReceiptPhoto";
 
 type CardProps = { mesa: MesaModel; receipt: Receipt };
 
-const receiptSummary = (r: Receipt, cur: string) => `${r.split_mode === "equal" ? "Partes iguales" : "Por ítem"} · ${money(r.total ?? 0, cur)}${r.tip_pct > 0 ? ` + propina ${r.tip_pct}% ${money(receiptTip(r), cur)}` : " · sin propina"}`;
+const receiptSummary = (r: Receipt, cur: string) => {
+  const tip = receiptTip(r);
+  const tipText = tip > 0
+    ? r.tip_amount != null ? ` + propina ${money(tip, cur)}` : ` + propina ${r.tip_pct}% ${money(tip, cur)}`
+    : " · sin propina";
+  return `${r.split_mode === "equal" ? "Partes iguales" : "Por ítem"} · ${money(r.total ?? 0, cur)}${tipText}`;
+};
 
 function PayerLine({ mesa, receipt: r }: CardProps) {
   const { members, payerOf, nameOf, receiptName, isHost, closed, busy, setPayer } = mesa;
@@ -24,7 +30,8 @@ function PayerLine({ mesa, receipt: r }: CardProps) {
 
 function TipLine({ mesa: { isHost, closed, busy, receiptName, setTip }, receipt: r }: CardProps) {
   if (!isHost || closed) return null;
-  return <TipPicker confirm label={`Propina de ${receiptName(r)}`} value={r.tip_pct} disabled={busy} onChange={(pct) => void setTip(r, pct)} />;
+  return <TipPicker confirm label={`Propina de ${receiptName(r)}`} value={r.tip_pct} amount={r.tip_amount ?? null} disabled={busy}
+    onChange={(next) => void setTip(r, next)} />;
 }
 
 /** Fila de una boleta cuando la mesa tiene varias. */
@@ -70,12 +77,16 @@ export function ReceiptDetail({ mesa, receipt: r }: CardProps) {
           </div>
         )}
       </div>
-      <h2>{receiptName(r)}</h2>
-      <p className="muted num" style={{ marginTop: 4, fontSize: 14 }}>{receiptSummary(r, cur)}</p>
+      <div className="receipt-head">
+        <div>
+          <h2>{receiptName(r)}</h2>
+          <p className="muted num" style={{ marginTop: 4, fontSize: 14 }}>{receiptSummary(r, cur)}</p>
+        </div>
+        {r.photo_path && members.some((m) => m.user_id === uid) && <ReceiptPhoto billId={billId} receiptId={r.id} name={receiptName(r)} />}
+      </div>
       <div className="receipt-facts">
         <PayerLine mesa={mesa} receipt={r} />
         <TipLine mesa={mesa} receipt={r} />
-        {isHost && r.photo_path && <ReceiptPhoto billId={billId} receiptId={r.id} name={receiptName(r)} />}
         <section className="num" aria-label="Tu parte">
           <p><span>Tu parte de la salida</span> <strong>{money(finalOf(uid), cur)}</strong></p>
           {breakdown && <p className="muted">{breakdown}</p>}

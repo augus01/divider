@@ -38,9 +38,14 @@ async function owner(config: Backend, req: IncomingMessage, billId: string) {
   return token;
 }
 
-/** Llave de la foto guardada de una boleta. Solo la lee el anfitrión, también con la salida cerrada. */
+/** Llave de la foto guardada de una boleta. La lee cualquier integrante de la salida; quien solo mira una salida cerrada, no. */
 async function savedPhotoKey(config: Backend, req: IncomingMessage, billId: string, receiptId: string) {
-  const token = await owner(config, req, billId);
+  const uid = await getSession(config, req);
+  if (!uid) throw new HttpError(401, "Tu sesión venció.");
+  const token = await getUserToken(config, req);
+  const member = await userData(config, token, `bill_members?bill_id=eq.${billId}&user_id=eq.${encodeURIComponent(uid)}&select=user_id`);
+  if (!member.ok) throw new HttpError(502, "No pudimos leer la salida.");
+  if ((await member.json() as unknown[]).length === 0) throw new HttpError(403, "Solo quienes están en la salida pueden ver la foto.");
   const answer = await userData(config, token, `receipts?id=eq.${receiptId}&bill_id=eq.${billId}&select=photo_path`);
   if (!answer.ok) throw new HttpError(502, "No pudimos leer la boleta.");
   const key = (await answer.json() as { photo_path: string | null }[])[0]?.photo_path;
@@ -78,18 +83,41 @@ async function parse(
   const n = normalize(raw);
   if (raw.is_receipt === false || (n.items.length === 0 && !n.total)) return null;
   const items = [
-    ...n.items.map((item, position) => ({ kind: "item", position, ...item })),
+    ...n.items.map((item, position) => ({
+      kind: "item" as const, position, name: item.name, qty: item.qty, unit_price: item.unit_price, line_total: item.line_total,
+    })),
     ...n.discounts.map((discount, i) => ({
-      kind: "discount", position: 1000 + i, name: discount.name, qty: 1, unit_price: null, line_total: discount.amount,
+      kind: "discount" as const, position: 1000 + i, name: discount.name, qty: 1, unit_price: null, line_total: discount.amount,
     })),
   ];
-  if (preview) return { reading: { merchant: n.merchant, total: n.total, tip_pct: n.tip_pct, items } };
+  if (preview) {
+    return {
+      reading: {
+        merchant: n.merchant,
+        total: n.total,
+        tip_pct: n.tip_pct,
+        tip_amount: n.tip_fixed,
+        printed_tip: n.tip_amount,
+        issues: n.issues,
+        items: [
+          ...n.items.map((item, position) => ({
+            kind: "item" as const, position, name: item.name, qty: item.qty, unit_price: item.unit_price,
+            line_total: item.line_total, needs_review: item.needs_review, review_reason: item.review_reason,
+          })),
+          ...n.discounts.map((discount, i) => ({
+            kind: "discount" as const, position: 1000 + i, name: discount.name, qty: 1, unit_price: null,
+            line_total: discount.amount, needs_review: false, review_reason: null,
+          })),
+        ],
+      },
+    };
+  }
   return userData(config, token, "rpc/replace_receipt", {
     method: "POST", headers: { "content-type": "application/json" },
     body: JSON.stringify({
       p_bill_id: billId, p_receipt_id: slot === "first" ? null : slot, p_items: items,
       p_receipt: { status: "review", merchant: n.merchant, currency: n.currency, subtotal: n.subtotal,
-        discount_total: n.discount_total, total: n.total, tip_pct: n.tip_pct, parse_ok: n.ok, raw_parse: raw },
+        discount_total: n.discount_total, total: n.total, tip_pct: n.tip_pct, tip_amount: n.tip_fixed, parse_ok: n.ok, raw_parse: raw },
     }),
   });
 }

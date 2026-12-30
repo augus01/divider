@@ -2,6 +2,7 @@ import { useState } from "react";
 import { money } from "@/shared/format";
 import { storedName } from "@/shared/storedName";
 import { useSalidas, type Salida } from "../hooks/useSalidas";
+import { DeleteSalida } from "../components/DeleteSalida";
 import { NewBillSheet } from "../components/NewBillSheet";
 import { useNewBill } from "../hooks/useNewBill";
 import { Brand } from "@/components/Logo";
@@ -20,7 +21,7 @@ const people = (n: number) => `${n} ${n === 1 ? "persona" : "personas"}`;
 const title = (s: Salida) => s.merchant?.trim() || "Salida sin nombre";
 
 export function Salidas({ uid, onSession }: { uid: string | null; onSession: (uid: string) => void }) {
-  const { salidas, loading, error: loadError, retry } = useSalidas(uid);
+  const { salidas, loading, error: loadError, retry, removeSalida } = useSalidas(uid);
   const { busy, error, create } = useNewBill(onSession);
   const [ask, setAsk] = useState<{ trigger: HTMLButtonElement; demo: boolean } | null>(null);
   const open = salidas.filter((s) => s.status !== "closed");
@@ -70,28 +71,31 @@ export function Salidas({ uid, onSession }: { uid: string | null; onSession: (ui
             <p className="eyebrow" style={{ marginBottom: 12 }}>En curso</p>
             <div className="salidas-grid">
               {open.map((s) => (
-                <a key={s.billId} href={`#/b/${s.billId}${s.status === "review" ? "/division" : ""}`} className="panel salida-live">
-                  <div className="topbar" style={{ minHeight: 0 }}>
-                    <p className="eyebrow row" style={{ gap: 8, fontWeight: 500 }}>
-                      <span className="dot" style={{ width: 8, height: 8, background: "var(--menta)" }} />
-                      {s.status === "open" ? "En vivo" : "Revisando boleta"} · {people(s.people)}
-                    </p>
-                    <p className="eyebrow">{shortDate(s.date)}<span className="salidas-desk"> · {s.code}</span></p>
-                  </div>
-                  <p className="salida-live-title">{title(s)}</p>
-                  {s.live && (
-                    <>
-                      <div className="bar"><div style={{ width: `${s.live.pct}%` }} /></div>
-                      <div className="topbar" style={{ marginTop: 10, minHeight: 0 }}>
-                        <span style={{ fontSize: 13, color: "var(--on-panel-2)" }}>
-                          {s.live.items ? `${s.live.owned} de ${s.live.items} asignados` : "En partes iguales"}
-                          <span className="salidas-desk"> · Total {money(s.total, s.currency)}</span>
-                        </span>
-                        <span className="num salida-live-amt">Tu parte {money(s.live.myPart, s.currency)}</span>
-                      </div>
-                    </>
-                  )}
-                </a>
+                <article key={s.billId} className="panel salida-live">
+                  <a href={`#/b/${s.billId}${s.status === "review" ? "/division" : ""}`} className="salida-live-link">
+                    <div className="topbar salida-live-top" style={{ minHeight: 0 }}>
+                      <p className="eyebrow row" style={{ gap: 8, fontWeight: 500 }}>
+                        <span className="dot" style={{ width: 8, height: 8, background: "var(--menta)" }} />
+                        {s.status === "open" ? "En vivo" : "Revisando boleta"} · {people(s.people)}
+                      </p>
+                      <p className="eyebrow">{shortDate(s.date)}<span className="salidas-desk"> · {s.code}</span></p>
+                    </div>
+                    <p className="salida-live-title">{title(s)}</p>
+                    {s.live && (
+                      <>
+                        <div className="bar"><div style={{ width: `${s.live.pct}%` }} /></div>
+                        <div className="topbar" style={{ marginTop: 10, minHeight: 0 }}>
+                          <span style={{ fontSize: 13, color: "var(--on-panel-2)" }}>
+                            {s.live.items ? `${s.live.owned} de ${s.live.items} asignados` : "En partes iguales"}
+                            <span className="salidas-desk"> · Total {money(s.total, s.currency)}</span>
+                          </span>
+                          <span className="num salida-live-amt">Tu parte {money(s.live.myPart, s.currency)}</span>
+                        </div>
+                      </>
+                    )}
+                  </a>
+                  {s.isHost && <DeleteSalida billId={s.billId} name={title(s)} variant="live" onDeleted={removeSalida} />}
+                </article>
               ))}
             </div>
           </section>
@@ -102,14 +106,17 @@ export function Salidas({ uid, onSession }: { uid: string | null; onSession: (ui
             <p className="eyebrow" style={{ marginBottom: 12 }}>Anteriores</p>
             <div className="list">
               {past.map((s) => (
-                <a key={s.billId} href={`#/b/${s.billId}/resumen`} className="list-row salida-row">
-                  <div style={{ minWidth: 0, flex: "1 1 auto" }}>
-                    <p className="name">{title(s)}</p>
-                    <p className="sub">{shortDate(s.date)} · {people(s.people)}</p>
-                  </div>
-                  <p className="num salidas-desk salida-total">{money(s.total, s.currency)}</p>
-                  <span className="pill pill-gray num">Pagaste {money(s.amountDue, s.currency)}</span>
-                </a>
+                <div key={s.billId} className="list-row salida-row">
+                  <a href={`#/b/${s.billId}/resumen`} className="salida-row-link">
+                    <div style={{ minWidth: 0, flex: "1 1 auto" }}>
+                      <p className="name">{title(s)}</p>
+                      <p className="sub">{shortDate(s.date)} · {people(s.people)}</p>
+                    </div>
+                    <p className="num salidas-desk salida-total">{money(s.total, s.currency)}</p>
+                    <span className="pill pill-gray num">Pagaste {money(s.amountDue, s.currency)}</span>
+                  </a>
+                  {s.isHost && <DeleteSalida billId={s.billId} name={title(s)} variant="past" onDeleted={removeSalida} />}
+                </div>
               ))}
             </div>
           </section>

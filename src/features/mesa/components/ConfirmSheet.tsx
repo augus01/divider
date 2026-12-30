@@ -23,7 +23,7 @@ export function ConfirmSheet({ mesa }: { mesa: MesaModel }) {
             {ready.map((r) => (
               <Fragment key={r.id}>
                 <dt>{receiptName(r)}</dt><dd>{money(r.total ?? 0, cur)}</dd>
-                <dt className="tip">{r.tip_pct > 0 ? `Propina ${r.tip_pct}%` : "Sin propina"}</dt><dd className="tip">{money(receiptTip(r), cur)}</dd>
+                <dt className="tip">{receiptTip(r) > 0 ? r.tip_amount != null ? "Propina" : `Propina ${r.tip_pct}%` : "Sin propina"}</dt><dd className="tip">{money(receiptTip(r), cur)}</dd>
               </Fragment>
             ))}
             <dt className="total">Total a pagar</dt><dd className="total">{money(split.tableTotal + tipTotal, cur)}</dd>
