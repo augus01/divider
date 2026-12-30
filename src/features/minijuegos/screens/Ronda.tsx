@@ -120,7 +120,7 @@ function Lobby({ billId, uid, me, members, hostId, currency }: {
         <div className="lobby-banner-top">
           <span className="lobby-cover"><GameCover game={r.game} /></span>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <p className="eyebrow">Juego elegido{!isHost && " · lo elige el anfitrión"}</p>
+            <p className="eyebrow">{isChanceGame(r.game) ? "Para los más valientes" : "Juego elegido"}{!isHost && " · lo elige el anfitrión"}</p>
             <h2>{game.t}</h2>
           </div>
           {isHost && <button type="button" className="lobby-change" onClick={(e) => setConfigTrigger(e.currentTarget)}>Cambiar</button>}
