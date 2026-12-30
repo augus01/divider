@@ -6,6 +6,7 @@ const PAYMENT_LINE = /\b(?:t\.?\s*cr[eé]dito|t\.?\s*d[eé]bito|tar\.?\s*cr[eé]
 const TAX_LINE = /^(?:monto\s+neto|total\s+neto|neto|total\s+afecto|monto\s+afecto|total\s+exento|monto\s+exento|total\s+iva|iva(?:\s*\(?\s*19(?:[.,]0+)?\s*%?\)?)?|el\s+iva\b.*)\s*\$?$/i;
 const NOISE_LINE = /\b(?:acumulaci[oó]n\s+mi\s+club|total\s+acumulado|puntos\s+cencosud|total\s*\/\s*comensal|n[uú]mero\s+de\s+art[ií]culos|total\s+n[uú]mero\s+de\s+artic)\b/i;
 const DISCOUNT_SUMMARY_LINE = /^(?:total\s+)?descuentos?(?:\s+de\s+client(?:e)?)?\s*\$?$/i;
+const MODIFIER_CONTINUATION = /^(?:\d{1,2}\s+)?(?:c\.\s+|s\/\s*|\+|(?:con|sin)\s+)/i;
 
 export const MAX_AMOUNT = 100_000_000;
 
@@ -21,8 +22,11 @@ export function currencyCode(input: unknown): string | undefined {
 export function parseAmount(input: string | number | null | undefined): number | null {
   if (input == null) return null;
   if (typeof input === "number") return Math.round(input);
-  const s = input.trim();
+  let s = input.trim();
   if (!s) return null;
+  // Si viene un prefijo de cantidad antes de "$" (ej. "x 2 $5,580"), conserva solo el monto monetario.
+  const dollarAt = s.lastIndexOf("$");
+  if (dollarAt > 0 && /\d/.test(s.slice(0, dollarAt))) s = s.slice(dollarAt);
   const negative = /^-|-$|^\(.*\)$/.test(s.replace(/\s|\$/g, ""));
   let body = s.replace(/[^\d.,]/g, "").replace(/[.,]+$/, "");
   if (!body) return null;
@@ -47,6 +51,33 @@ export function isTooLargeAmount(input: string | number | null | undefined): boo
   return amount != null && Math.abs(amount) > MAX_AMOUNT;
 }
 
+/** Separa una cantidad embebida en `line_total` (ej. "x 2 $5,580", "x 2 $0", "2x1.490 $2.980"). */
+export function splitLineTotalQty(input: string | undefined): {
+  qtyFromLine: number | null;
+  unitFromLine: number | null;
+  amountText: string | undefined;
+} {
+  const s = (input ?? "").trim();
+  if (!s) return { qtyFromLine: null, unitFromLine: null, amountText: input };
+  const triple = s.match(/^(\d{1,3})\s*[x×*]\s*\$?\s*([\d.,]+)\s+\$?\s*([\d.,]+.*)$/i);
+  if (triple) {
+    const qty = Number(triple[1]);
+    const unit = readAmount(triple[2]);
+    if (qty > 0 && qty <= 9999) {
+      return { qtyFromLine: qty, unitFromLine: unit != null && unit > 0 ? unit : null, amountText: triple[3].trim() };
+    }
+  }
+  const prefixed = s.match(/^(?:[x×*]\s*(\d{1,3})\s+\$?\s*([\d.,]+.*)|(\d{1,3})\s+\$\s*([\d.,]+.*))$/i);
+  if (prefixed) {
+    const qty = Number(prefixed[1] ?? prefixed[3]);
+    const amountText = (prefixed[2] ?? prefixed[4] ?? "").trim();
+    if (qty > 0 && qty <= 9999 && amountText) {
+      return { qtyFromLine: qty, unitFromLine: null, amountText };
+    }
+  }
+  return { qtyFromLine: null, unitFromLine: null, amountText: input };
+}
+
 export type ParsedQty = {
   qty: number;
   unitFromQty: number | null;
@@ -67,7 +98,6 @@ export function parseQtyInfo(input?: string): ParsedQty {
   if (WEIGHT_OR_VOLUME.test(s) || /^[x×*]?\s*\d+[.,]\d+\s*$/i.test(s)) {
     return { qty: 1, unitFromQty: null, valid: true };
   }
-  // Formatos "2X1.490", "2 X $1.000", "3 pc @ 8.490", "1x3490c/u".
   const pair = s.match(/^(\d+)\s*(?:[x×*]|pc\s*@|@)\s*\$?\s*([\d.,]+)(?:\s*c\/u)?$/i);
   if (pair) {
     const qty = Number(pair[1]);
@@ -77,7 +107,6 @@ export function parseQtyInfo(input?: string): ParsedQty {
     }
     return { qty: 1, unitFromQty: null, valid: false };
   }
-  // Formato "x 2 $5,580" (el monto es total de línea, no precio unitario).
   const prefixedTotal = s.match(/^[x×*]\s*(\d+)\s+\$\s*[\d.,]+$/i);
   if (prefixedTotal) {
     const qty = Number(prefixedTotal[1]);
@@ -128,6 +157,51 @@ export function extractTipMoney(input: string | undefined): number | null {
 export const isNonBillableName = (name: string) =>
   PAYMENT_LINE.test(name) || TAX_LINE.test(name.trim()) || NOISE_LINE.test(name);
 
+export const isModifierContinuation = (name: string) => MODIFIER_CONTINUATION.test(name.trim());
+
+/** Une filas de sabor/preparación separadas por el OCR (ej. "3 CRISTAL 500CC" "" + "C. CHELADA" "$8.970"). */
+export function mergeRawContinuations<T extends { name: string; qty?: string; unit_price?: string; line_total?: string }>(
+  rawItems: T[],
+): T[] {
+  const out: T[] = [];
+  for (const item of rawItems) {
+    const name = (item.name ?? "").trim();
+    const prev = out[out.length - 1];
+    if (prev && name && isModifierContinuation(name)) {
+      const prevHasLine = (prev.line_total ?? "").trim() !== "";
+      const curHasLine = (item.line_total ?? "").trim() !== "";
+      const cleanMod = name.replace(/^\d{1,2}\s+(?=c\.\s+)/i, "");
+      if (!prevHasLine && curHasLine) {
+        out[out.length - 1] = { ...prev, name: `${prev.name.trim()} ${cleanMod}`.trim(), line_total: item.line_total };
+        continue;
+      }
+      if (!curHasLine || parseAmount(item.line_total) === 0) {
+        out[out.length - 1] = { ...prev, name: `${prev.name.trim()} ${cleanMod}`.trim() };
+        continue;
+      }
+    }
+    out.push(item);
+  }
+  return out;
+}
+
+/** Detecta si la columna `Uds.` quedó pegada al inicio de `name` en varias filas ("3 CRISTAL 500CC", "1 ROYAL 500CC"). */
+export function hasLeadingColumnQty(rawItems: { name: string; qty?: string }[]): boolean {
+  const nonEmpty = rawItems.filter((it) => (it.name ?? "").trim() !== "");
+  if (nonEmpty.length < 2) return false;
+  let matches = 0;
+  let hasUnitOne = false;
+  for (const it of nonEmpty) {
+    if ((it.qty ?? "").trim()) continue;
+    const m = it.name.trim().match(/^(\d{1,2})\s+([A-Za-zÁÉÍÓÚÑáéíóúñ].*)$/);
+    if (m) {
+      matches++;
+      if (m[1] === "1") hasUnitOne = true;
+    }
+  }
+  return matches >= 2 && (hasUnitOne || matches / nonEmpty.length >= 0.4);
+}
+
 /** Extrae prefijo "2X750 PROTTZOSFRUT" solo si cantidad × precio coincide con el monto de la línea. */
 export function extractNameQtyPrefix(name: string, lineTotal: number | null) {
   if (lineTotal == null || lineTotal <= 0) return null;
@@ -139,10 +213,11 @@ export function extractNameQtyPrefix(name: string, lineTotal: number | null) {
   return { qty, unit, name: m[3].trim() };
 }
 
-/** Elimina líneas resumen duplicadas dentro de `discounts` y usa `discounts_summary` solo si no hay detalle. */
+/** Elimina líneas resumen duplicadas dentro de `discounts` y usa `discounts_summary` solo si es coherente y no es la propina. */
 export function deduplicateDiscounts(
   rawList: { name: string; amount: number }[],
   summaryText: string | undefined,
+  guard: { tipAmount: number; itemsSum: number; printedRefs: (number | null)[] },
 ): { name: string; amount: number }[] {
   const list = [...rawList];
   if (list.length >= 2) {
@@ -155,8 +230,11 @@ export function deduplicateDiscounts(
   }
   if (list.length === 0 && summaryText) {
     const summaryAmount = readAmount(summaryText);
-    if (summaryAmount != null && summaryAmount !== 0) {
-      list.push({ name: "Descuentos", amount: -Math.abs(summaryAmount) });
+    const absSummary = summaryAmount != null ? Math.abs(summaryAmount) : 0;
+    const isTip = absSummary > 0 && absSummary === guard.tipAmount;
+    const alreadyBalanced = guard.itemsSum > 0 && guard.printedRefs.some((ref) => ref === guard.itemsSum);
+    if (absSummary > 0 && !isTip && !alreadyBalanced) {
+      list.push({ name: "Descuentos", amount: -absSummary });
     }
   }
   return list;

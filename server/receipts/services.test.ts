@@ -88,8 +88,11 @@ it.each([["amazon.nova-pro-v1:0", novaId], [novaId, novaId], [novaArn, novaArn]]
     const schema = input.toolConfig.tools[0].toolSpec.inputSchema.json;
     expect(Object.keys(schema)).toEqual(["type", "properties", "required"]);
     expect(Object.keys(schema.properties)).toEqual(expect.arrayContaining([
-      "discounts_summary", "tax_net", "tax_iva", "total_without_tip", "tip_amount", "tip_percent",
+      "tax_net", "tax_iva", "total_without_tip", "tip_amount", "tip_percent",
     ]));
+    expect(schema.properties).not.toHaveProperty("discounts_summary");
+    expect(Object.keys(schema.properties.items.items.properties)[0]).toBe("qty");
+    expect(schema.properties.items.items.required).toEqual(["qty", "name", "line_total"]);
   },
 );
 
