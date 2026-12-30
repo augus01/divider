@@ -52,7 +52,19 @@ test("the game is chosen from a cover flow by swiping, tapping a cover or using 
   await openLobby(page);
   await openPicker(page);
   const sheet = page.getByRole("dialog", { name: "Elige el juego" });
-  await expect(sheet.getByRole("group", { name: "Juego", exact: true }).getByRole("radio")).toHaveCount(10);
+  await expect(sheet.getByRole("tab", { name: "Clásicos" })).toHaveAttribute("aria-selected", "true");
+  await expect(sheet.getByRole("group", { name: "Juego", exact: true }).getByRole("radio")).toHaveCount(8);
+  await expect(picked(page)).toHaveText("Reflejos");
+
+  // La sección «Para los más valientes» agrupa Ruleta y Cara o sello en su propio carrusel.
+  await sheet.getByRole("tab", { name: "Para los más valientes" }).click();
+  const braveGroup = sheet.getByRole("group", { name: "Para los más valientes", exact: true });
+  await expect(braveGroup.getByRole("radio")).toHaveCount(2);
+  await expect(picked(page)).toHaveText("Ruleta");
+  await braveGroup.getByRole("radio", { name: /^Ruleta\./ }).focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(picked(page)).toHaveText("Cara o sello");
+  await sheet.getByRole("tab", { name: "Clásicos" }).click();
   await expect(picked(page)).toHaveText("Reflejos");
 
   // Mientras se arrastra se ve el juego del centro, pero se elige recién al soltar.
@@ -253,6 +265,9 @@ async function createEqualTableWithGuest(page: Page, browser: Parameters<Paramet
 
 async function pickGame(page: Page, game: string) {
   await openPicker(page);
+  if (game === "Ruleta" || game === "Cara o sello") {
+    await page.getByRole("tab", { name: "Para los más valientes" }).click();
+  }
   const radio = page.getByRole("radio", { name: new RegExp(`^${game}\\.`) });
   await radio.focus();
   await page.keyboard.press("Space");
