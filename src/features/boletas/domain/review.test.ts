@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canSaveReview, keepReading, mergeReading, takeReading, type Reading } from "./review";
+import { canSaveReview, keepReading, mergeReading, reviewFromReceipt, takeReading, type Reading } from "./review";
 
 describe("canSaveReview", () => {
   const pizza = { kind: "item", name: "Pizza", amount: "8000" } as const;
@@ -54,5 +54,31 @@ describe("mergeReading", () => {
     keepReading("r1", reading([]));
     expect(takeReading("r1")).toBeDefined();
     expect(takeReading("r1")).toBeUndefined();
+  });
+});
+
+describe("reviewFromReceipt", () => {
+  it("marca por revisar ítems y diferencias a partir de raw_parse en código", () => {
+    const receipt = {
+      status: "review" as const,
+      raw_parse: {
+        items: [
+          { name: "Hielo cubos", qty: "2", unit_price: "1.490", line_total: "3.500" },
+          { name: "Bebida", qty: "1", line_total: "2.000" },
+        ],
+        tip_amount: "550",
+        tip_percent: "10%",
+        total: "6.050",
+      },
+    };
+    const items = [
+      { id: "i1", bill_id: "b1", receipt_id: "r1", kind: "item" as const, name: "Hielo cubos", qty: 2, unit_price: 1490, line_total: 3500, position: 0 },
+      { id: "i2", bill_id: "b1", receipt_id: "r1", kind: "item" as const, name: "Bebida", qty: 1, unit_price: null, line_total: 2000, position: 1 },
+    ];
+    const { rows, issues, printedTip } = reviewFromReceipt(receipt, items);
+    expect(rows[0]).toMatchObject({ qty: 2, needsReview: true, reviewReason: "Cantidad × precio unitario no coincide con el monto" });
+    expect(rows[1]).toMatchObject({ qty: 1, needsReview: false, reviewReason: null });
+    expect(issues).toEqual([]);
+    expect(printedTip).toBe(550);
   });
 });
