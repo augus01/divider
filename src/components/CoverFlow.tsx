@@ -1,6 +1,6 @@
 import { useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 
-export type CoverItem<Id extends string> = { id: Id; title: string; text: string; tint: string; cover: ReactNode };
+export type CoverItem<Id extends string> = { id: Id; title: string; text: string; tint: string; cover: ReactNode; badge?: string };
 
 type Props<Id extends string> = {
   legend: string;
@@ -98,6 +98,7 @@ export function CoverFlow<Id extends string>({ legend, name, hint, items, value,
         ))}
       </div>
       <div className="coverflow-caption" aria-hidden="true">
+        {shown.badge && <span className="pill pill-brasa coverflow-badge">{shown.badge}</span>}
         <p className="t">{shown.title}</p>
         <p className="d">{shown.text}</p>
         <p className="hint">{hint}</p>
