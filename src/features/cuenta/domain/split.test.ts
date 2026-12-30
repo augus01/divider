@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { computeSplit, closingAmounts, settleUp } from "./split";
+import { computeSplit, closingAmounts, receiptTip, settleUp } from "./split";
 import type { Item, Member, Receipt } from "./types";
 
 const m = (u: string): Member => ({ bill_id: "b", user_id: u, name: u, is_host: u === "a" });
@@ -176,6 +176,16 @@ describe("varias boletas y partes iguales", () => {
     expect(computeSplit([], [], members, []).done).toBe(false);
     expect(computeSplit([it_("x", 1000)], [], members, [receipt(1000)]).done).toBe(false);
   });
+
+  it("aplica el monto exacto de propina (tip_amount) sobre boletas con descuento sin aproximar porcentaje", () => {
+    const discounted = receipt(32040, { tip_pct: 0, tip_amount: 5340 });
+    expect(receiptTip(discounted)).toBe(5340);
+    const items = [it_("a", 26700), it_("b", 26700), it_("d", -21360, "discount")];
+    const s = computeSplit(items, [claim("a", "a"), claim("b", "b")], ["a", "b"].map(m), [discounted]);
+    expect(s.owed).toEqual({ a: 16020, b: 16020 });
+    expect(s.tips).toEqual({ a: 2670, b: 2670 });
+    expect(closingAmounts(s, ["a", "b"].map(m))).toEqual({ a: 18690, b: 18690 });
+  });
 });
 
 describe("settleUp", () => {
@@ -198,6 +208,8 @@ describe("settleUp", () => {
   it("reconoce la propina a quien pagó la boleta que la lleva", () => {
     const withTip = receipt(10000, { id: "2", paid_by: "b", tip_pct: 10 });
     expect(after({ a: 10500, b: 10500 }, [paid("1", 10000), withTip])).toEqual([{ from: "a", to: "b", amount: 500 }]);
+    const withExactTip = receipt(32040, { id: "2", paid_by: "b", tip_pct: 0, tip_amount: 5340 });
+    expect(after({ a: 23690, b: 23690 }, [paid("1", 10000), withExactTip])).toEqual([{ from: "a", to: "b", amount: 13690 }]);
   });
 
   it("cuadra con varios pagadores y montos que no dividen exacto", () => {

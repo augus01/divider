@@ -45,9 +45,9 @@ export function activeReceipts(receipts: Receipt[]) {
   return open.length ? open : receipts;
 }
 
-/** Propina de una boleta, redondeada a entero. */
-export const receiptTip = (receipt: Pick<Receipt, "total" | "tip_pct">) =>
-  Math.round(((receipt.total ?? 0) * receipt.tip_pct) / 100);
+/** Propina de una boleta: monto exacto si existe, o porcentaje redondeado a entero. */
+export const receiptTip = (receipt: Pick<Receipt, "total" | "tip_pct" | "tip_amount">) =>
+  receipt.tip_amount != null ? Math.max(0, receipt.tip_amount) : Math.round(((receipt.total ?? 0) * receipt.tip_pct) / 100);
 
 /** Parte de cada miembro en una boleta que se divide pareja. */
 export function equalShares(total: number, members: Pick<Member, "user_id">[]) {

@@ -33,6 +33,7 @@ export function Review({ billId, receiptId, equal: startEqual }: { billId: strin
   const [editing, setEditing] = useState<string | null>(null);
   const [totalText, setTotalText] = useState("");
   const [tipPct, setTipPct] = useState(0);
+  const [tipAmount, setTipAmount] = useState<number | null>(null);
   const [printedTip, setPrintedTip] = useState(0);
   const [issues, setIssues] = useState<ReviewIssue[]>([]);
   const [loading, setLoading] = useState(true);
@@ -58,6 +59,7 @@ export function Review({ billId, receiptId, equal: startEqual }: { billId: strin
       setTitle(niceName(current?.merchant ?? null));
       setTotalText(current?.total != null ? String(current.total) : "");
       setTipPct(current?.tip_pct ?? 0);
+      setTipAmount(current?.tip_amount ?? null);
       const list = items.filter((i) => i.receipt_id === current?.id);
       if (current && pending.current === null) pending.current = takeReading(current.id);
       const reading = pending.current;
@@ -69,7 +71,8 @@ export function Review({ billId, receiptId, equal: startEqual }: { billId: strin
         setRows(merged.rows); setGone(merged.gone); setEditing(null);
         setTotalText(reading.total != null ? String(reading.total) : "");
         setTipPct(reading.tip_pct);
-        setPrintedTip(reading.tip_amount ?? 0);
+        setTipAmount(reading.tip_amount ?? null);
+        setPrintedTip(reading.printed_tip ?? reading.tip_amount ?? 0);
         setIssues(reading.issues ?? []);
       } else if (list.length) {
         const reviewed = reviewFromReceipt(current, list);
@@ -151,7 +154,7 @@ export function Review({ billId, receiptId, equal: startEqual }: { billId: strin
           };
         }),
         receipt: {
-          total, tip_pct: tipPct, status: "open", merchant: title.trim() || receipt?.merchant || null,
+          total, tip_pct: tipPct, tip_amount: tipAmount, status: "open", merchant: title.trim() || receipt?.merchant || null,
           split_mode: equal ? "equal" : "items",
           ...(equal ? { discount_total: 0, subtotal: total } : { discount_total: -discountSum, subtotal: itemsSum }),
         },
@@ -182,7 +185,7 @@ export function Review({ billId, receiptId, equal: startEqual }: { billId: strin
   const [backPath, backLabel] = fromMesa ? [`/b/${billId}`, "Volver a la salida"]
     : chosen ? [`/b/${billId}/division${suffix}`, "Volver a elegir cómo dividir"]
     : [`/b/${billId}/boleta${suffix}`, "Volver a la foto"];
-  const calculatedTip = total != null && total > 0 ? receiptTip({ total, tip_pct: tipPct }) : 0;
+  const calculatedTip = total != null && total > 0 ? receiptTip({ total, tip_pct: tipPct, tip_amount: tipAmount }) : 0;
 
   return (
     <main className="app" style={{ paddingTop: 16 }}
@@ -263,9 +266,10 @@ export function Review({ billId, receiptId, equal: startEqual }: { billId: strin
       </>}
 
       <div>
-        <TipPicker label="Propina de la boleta" value={tipPct} onChange={setTipPct} />
+        <TipPicker label="Propina de la boleta" value={tipPct} amount={tipAmount}
+          onChange={({ tip_pct, tip_amount }) => { setTipPct(tip_pct); setTipAmount(tip_amount); }} />
         <p className="num ink-2" style={{ marginTop: 8, fontSize: 13 }}>
-          {tipPct > 0 && total != null && total > 0
+          {calculatedTip > 0 && total != null && total > 0
             ? `Propina ${money(calculatedTip, currency)} · Total con propina ${money(total + calculatedTip, currency)}`
             : "Déjala en 0% si no corresponde o si ya viene incluida en el total."}
         </p>

@@ -8,7 +8,7 @@ type ReceiptDraft = {
   /** Sin valor, la primera boleta de la mesa. */
   receiptId: string | null;
   items: (Omit<Item, "id" | "bill_id" | "receipt_id"> & { id?: string })[];
-  receipt: Partial<Pick<Receipt, "status" | "split_mode" | "merchant" | "total" | "parse_ok" | "tip_pct">> & {
+  receipt: Partial<Pick<Receipt, "status" | "split_mode" | "merchant" | "total" | "parse_ok" | "tip_pct" | "tip_amount">> & {
     currency?: string; subtotal: number | null; discount_total: number;
   };
   /** Ítems reclamados que el anfitrión ya aceptó cambiar. */

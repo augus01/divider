@@ -1,42 +1,73 @@
 import { useState } from "react";
+import { MAX_AMOUNT } from "@/shared/receipt";
 
 const PRESETS = [0, 10];
-const MAX = 100;
+const MAX_PCT = 100;
 
-/** Propina de una boleta: 0%, 10% u otro porcentaje. Con `confirm`, el porcentaje propio se aplica al tocar Guardar. */
-export function TipPicker({ value, onChange, disabled, label, confirm }: {
-  value: number; onChange: (pct: number) => void; disabled?: boolean; label: string; confirm?: boolean;
+export type TipValue = { tip_pct: number; tip_amount: number | null };
+
+/** Propina de una boleta: 0%, 10%, otro porcentaje o el monto exacto leído de la boleta. */
+export function TipPicker({ value, amount = null, onChange, disabled, label, confirm }: {
+  value: number; amount?: number | null; onChange: (next: TipValue) => void; disabled?: boolean; label: string; confirm?: boolean;
 }) {
-  const [text, setText] = useState<string | null>(null);
-  const custom = text !== null || !PRESETS.includes(value);
-  const shown = text ?? String(value);
-  const pct = Math.min(MAX, Number(shown));
+  const [pctText, setPctText] = useState<string | null>(null);
+  const [amountText, setAmountText] = useState<string | null>(null);
+  const fixedMode = amountText !== null || (pctText === null && amount != null);
+  const customPct = !fixedMode && (pctText !== null || !PRESETS.includes(value));
+  const shownPct = pctText ?? String(value);
+  const pct = Math.min(MAX_PCT, Number(shownPct));
+  const shownAmount = amountText ?? (amount != null ? String(amount) : "");
+  const parsedAmount = Math.min(MAX_AMOUNT, Number(shownAmount) || 0);
 
   return (
     <div className="tip-picker" role="group" aria-label={label}>
       <span>Propina</span>
       {PRESETS.map((preset) => (
-        <button key={preset} type="button" className="tip-option" disabled={disabled} aria-pressed={!custom && value === preset}
-          onClick={() => { setText(null); if (value !== preset) onChange(preset); }}>{preset}%</button>
+        <button key={preset} type="button" className="tip-option" disabled={disabled}
+          aria-pressed={!fixedMode && !customPct && value === preset}
+          onClick={() => {
+            setPctText(null); setAmountText(null);
+            if (amount != null || value !== preset) onChange({ tip_pct: preset, tip_amount: null });
+          }}>{preset}%</button>
       ))}
-      {custom ? (
+      {fixedMode ? (
         <>
           <span className="tip-custom">
-            <input inputMode="numeric" autoFocus={text !== null} aria-label={`${label}, porcentaje`} value={shown} placeholder="0" disabled={disabled}
+            $<input inputMode="numeric" style={{ width: 84 }} aria-label={`${label}, monto`} value={shownAmount} placeholder="0" disabled={disabled}
+              onChange={(e) => {
+                const digits = e.target.value.replace(/\D/g, "").slice(0, 9);
+                const capped = digits ? String(Math.min(MAX_AMOUNT, Number(digits))) : "";
+                setAmountText(capped);
+                if (!confirm) onChange(capped ? { tip_pct: 0, tip_amount: Number(capped) } : { tip_pct: 0, tip_amount: null });
+              }} />
+          </span>
+          {confirm && amountText !== null && (
+            <button type="button" className="btn btn-primary btn-sm" disabled={disabled || amountText === ""}
+              onClick={() => {
+                setAmountText(null);
+                if (parsedAmount !== amount) onChange(parsedAmount > 0 ? { tip_pct: 0, tip_amount: parsedAmount } : { tip_pct: 0, tip_amount: null });
+              }}>Guardar</button>
+          )}
+        </>
+      ) : customPct ? (
+        <>
+          <span className="tip-custom">
+            <input inputMode="numeric" autoFocus={pctText !== null} aria-label={`${label}, porcentaje`} value={shownPct} placeholder="0" disabled={disabled}
               onChange={(e) => {
                 const next = e.target.value.replace(/\D/g, "").slice(0, 3);
-                const capped = next && String(Math.min(MAX, Number(next)));
-                setText(capped);
-                if (!confirm) onChange(Number(capped));
+                const capped = next && String(Math.min(MAX_PCT, Number(next)));
+                setPctText(capped);
+                if (!confirm) onChange({ tip_pct: Number(capped), tip_amount: null });
               }} />%
           </span>
-          {confirm && text !== null && (
-            <button type="button" className="btn btn-primary btn-sm" disabled={disabled || text === ""}
-              onClick={() => { setText(null); if (pct !== value) onChange(pct); }}>Guardar</button>
+          {confirm && pctText !== null && (
+            <button type="button" className="btn btn-primary btn-sm" disabled={disabled || pctText === ""}
+              onClick={() => { setPctText(null); if (pct !== value || amount != null) onChange({ tip_pct: pct, tip_amount: null }); }}>Guardar</button>
           )}
         </>
       ) : (
-        <button type="button" className="tip-option" disabled={disabled} aria-pressed={false} onClick={() => setText("")}>Otra</button>
+        <button type="button" className="tip-option" disabled={disabled} aria-pressed={false}
+          onClick={() => { setAmountText(null); setPctText(""); }}>Otra</button>
       )}
     </div>
   );

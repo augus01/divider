@@ -114,6 +114,15 @@ describe("tableView", () => {
     expect(ana.amounts.beto).toBeGreaterThan(before.beto);
   });
 
+  it("abierta: respeta tip_amount exacto cuando la boleta trae propina sugerida fija", () => {
+    const fixed = data("open");
+    fixed.receipts = [{ ...fixed.receipts[0], total: 32_040, tip_pct: 0, tip_amount: 5_340 }];
+    const view = tableView(fixed, "ana", noGames);
+    expect(view.tipTotal).toBe(5_340);
+    expect(view.finalOf("ana")).toBe(18_690);
+    expect(view.finalOf("beto")).toBe(18_690);
+  });
+
   it("cerrada: las rondas ya no cambian lo guardado", () => {
     expect(tableView(data("closed"), "ana", betoLost).amounts).toEqual({ ana: 5_700, beto: 5_300 });
   });
