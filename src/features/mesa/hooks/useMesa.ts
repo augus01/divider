@@ -124,10 +124,10 @@ export function useMesa({ data, setData, reload, uid, receiptId, round }: MesaIn
     setClaimPending(false);
   }
 
-  async function setTip(receipt: Receipt, pct: number) {
+  async function setTip(receipt: Receipt, next: { tip_pct: number; tip_amount: number | null }) {
     if (closed || busy) return;
     setClaimPending(true); setActionError(null);
-    const { error } = await setReceiptTip(receipt.id, pct);
+    const { error } = await setReceiptTip(receipt.id, next.tip_pct, next.tip_amount);
     if (error) setActionError(failureMessage(error, "No pudimos guardar la propina. Intenta de nuevo."));
     await reload();
     setClaimPending(false);

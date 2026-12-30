@@ -1,6 +1,6 @@
-/** Reduce la foto a ≤2048px y JPEG para que suba rápido y conserve legible el texto fino en Bedrock. */
+/** Reduce la foto a ≤2048px y JPEG respetando orientación EXIF para subir rápido y mantener legible el texto fino en Bedrock. */
 export async function compressImage(file: Blob, maxSide = 2048, quality = 0.85): Promise<Blob> {
-  const bitmap = await createImageBitmap(file);
+  const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" }).catch(() => createImageBitmap(file));
   const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(bitmap.width * scale);

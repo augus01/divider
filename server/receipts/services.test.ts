@@ -85,7 +85,11 @@ it.each([["amazon.nova-pro-v1:0", novaId], [novaId, novaId], [novaArn, novaArn]]
     await expect(receiptServices(config).transcribe(photo, "png")).resolves.toEqual(draft);
     const { input } = mocks.bedrock.send.mock.calls[0][0];
     expect(input).toMatchObject({ modelId, toolConfig: { toolChoice: { tool: { name: "record_receipt" } } } });
-    expect(Object.keys(input.toolConfig.tools[0].toolSpec.inputSchema.json)).toEqual(["type", "properties", "required"]);
+    const schema = input.toolConfig.tools[0].toolSpec.inputSchema.json;
+    expect(Object.keys(schema)).toEqual(["type", "properties", "required"]);
+    expect(Object.keys(schema.properties)).toEqual(expect.arrayContaining([
+      "discounts_summary", "tax_net", "tax_iva", "total_without_tip", "tip_amount", "tip_percent",
+    ]));
   },
 );
 

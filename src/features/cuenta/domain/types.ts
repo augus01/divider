@@ -37,8 +37,10 @@ export type Receipt = {
   merchant: string | null;
   total: number | null;
   parse_ok: boolean | null;
-  /** Propina que se suma al total; 0 si no corresponde o ya viene incluida. */
+  /** Propina porcentual que se suma al total cuando `tip_amount` no está definido; 0 si no corresponde. */
   tip_pct: number;
+  /** Propina exacta en pesos leída o fijada para la boleta; cuando existe, manda sobre `tip_pct`. */
+  tip_amount?: number | null;
   /** Miembro que la pagó; sin valor, el anfitrión. */
   paid_by?: string | null;
   /** Llave de la foto con la que se leyó; sin valor, se anotó a mano. */

@@ -96,7 +96,8 @@ async function parse(
         merchant: n.merchant,
         total: n.total,
         tip_pct: n.tip_pct,
-        tip_amount: n.tip_amount,
+        tip_amount: n.tip_fixed,
+        printed_tip: n.tip_amount,
         issues: n.issues,
         items: [
           ...n.items.map((item, position) => ({
@@ -116,7 +117,7 @@ async function parse(
     body: JSON.stringify({
       p_bill_id: billId, p_receipt_id: slot === "first" ? null : slot, p_items: items,
       p_receipt: { status: "review", merchant: n.merchant, currency: n.currency, subtotal: n.subtotal,
-        discount_total: n.discount_total, total: n.total, tip_pct: n.tip_pct, parse_ok: n.ok, raw_parse: raw },
+        discount_total: n.discount_total, total: n.total, tip_pct: n.tip_pct, tip_amount: n.tip_fixed, parse_ok: n.ok, raw_parse: raw },
     }),
   });
 }

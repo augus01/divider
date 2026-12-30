@@ -35,7 +35,7 @@ export async function fetchOpenTables(billIds: string[]) {
   return {
     members: members.data,
     // El avance no muestra propina, por eso no se pide.
-    receipts: receipts.data.map((receipt) => ({ ...receipt, tip_pct: 0 })),
+    receipts: receipts.data.map((receipt) => ({ ...receipt, tip_pct: 0, tip_amount: null })),
     items: items.data,
     claims: claims.data,
   };

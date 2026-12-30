@@ -44,8 +44,8 @@ export async function setReceiptPayer(receiptId: string, userId: string): Promis
   return rpc("set_receipt_payer", { p_receipt_id: receiptId, p_user_id: userId });
 }
 
-export async function setReceiptTip(receiptId: string, pct: number): Promise<Result> {
-  return rpc("set_receipt_tip", { p_receipt_id: receiptId, p_tip_pct: pct });
+export async function setReceiptTip(receiptId: string, pct: number, amount: number | null = null): Promise<Result> {
+  return rpc("set_receipt_tip", { p_receipt_id: receiptId, p_tip_pct: pct, p_tip_amount: amount });
 }
 
 /** La foto guardada de una boleta; la puede ver cualquier integrante de la salida. */

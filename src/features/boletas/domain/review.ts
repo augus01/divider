@@ -25,7 +25,8 @@ export type Reading = {
   merchant: string | null;
   total: number | null;
   tip_pct: number;
-  tip_amount?: number;
+  tip_amount?: number | null;
+  printed_tip?: number;
   issues?: ReviewIssue[];
   items: {
     kind: "item" | "discount";
