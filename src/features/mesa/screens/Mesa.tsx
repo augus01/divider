@@ -45,7 +45,7 @@ function MesaView({ summary, ...input }: Omit<Parameters<typeof useMesa>[0], "ro
   const alert = actionError && !confirming && <div className="error" role="alert">{actionError}</div>;
   return (
     <TableShell data={data} uid={uid} tab={summary ? "resumen" : "boletas"}>
-      <main className={`app${summary ? "" : " mesa-page"}`}>
+      <main className={`app mesa-fit${summary ? "" : " mesa-page"}`}>
         {summary ? <><Resumen mesa={mesa} pagos={pagos} />{alert}</> : (
           <>
             <MesaTitle mesa={mesa} />
@@ -62,7 +62,7 @@ function MesaView({ summary, ...input }: Omit<Parameters<typeof useMesa>[0], "ro
             </div>
           </>
         )}
-        <PrivacyActions billId={billId} canDelete={isHost} canAnonymize={closed && !!me} reload={input.reload} />
+        <PrivacyActions billId={billId} canAnonymize={closed && !!me} reload={input.reload} />
         <ConfirmSheet mesa={mesa} />
       </main>
     </TableShell>

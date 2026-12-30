@@ -1,0 +1,50 @@
+import { useId, useState } from "react";
+import { ModalSheet } from "@/components/ModalSheet";
+import { failureMessage } from "@/shared/errors";
+import { go } from "@/shared/navigation";
+import { deleteBill } from "../api/bills";
+
+const LABEL = "Borrar esta salida";
+
+/** Papelera de la barra de la salida: el anfitrión la borra después de confirmar. */
+export function DeleteBill({ billId }: { billId: string }) {
+  const id = useId();
+  const [trigger, setTrigger] = useState<HTMLButtonElement | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function confirm() {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    const { error } = await deleteBill(billId);
+    setBusy(false);
+    if (error) return setError(failureMessage(error, "No pudimos borrar la salida. Intenta de nuevo."));
+    setTrigger(null);
+    go("/");
+  }
+
+  return (
+    <>
+      <button type="button" className="table-trash" aria-label={LABEL} title={LABEL}
+        onClick={(e) => { setError(null); setTrigger(e.currentTarget); }}>
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" />
+        </svg>
+      </button>
+      {trigger && (
+        <ModalSheet labelledBy={id} trigger={trigger} onDismiss={() => setTrigger(null)} dismissible={!busy}>
+          <div className="sheet">
+            <h2 id={id}>¿Borrar esta salida?</h2>
+            <p className="ink-2">Se borrarán la salida, sus datos y las fotos de las boletas. No se puede deshacer.</p>
+            {error && <div className="error" role="alert">{error}</div>}
+            <button data-sheet-focus type="button" className="btn btn-ghost btn-block" disabled={busy} onClick={() => setTrigger(null)}>Cancelar</button>
+            <button type="button" className="btn btn-brasa btn-block" disabled={busy} onClick={() => void confirm()}>
+              {busy && <span className="spinner" />} {LABEL}
+            </button>
+          </div>
+        </ModalSheet>
+      )}
+    </>
+  );
+}

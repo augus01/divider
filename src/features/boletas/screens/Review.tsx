@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { cachedTable, prefetchTable, receiptTip, type Bill, type Receipt, type TableData } from "@/features/cuenta";
 import { prefetchRounds } from "@/features/minijuegos";
 import { money } from "@/shared/format";
@@ -8,7 +8,8 @@ import { go } from "@/shared/navigation";
 import { LogoLoader } from "@/components/LogoLoader";
 import { TipPicker } from "@/components/TipPicker";
 import { ModalSheet } from "@/components/ModalSheet";
-import { keepReceiptPhoto, saveReceipt } from "../api/receipts";
+import { PhotoThumb } from "@/components/PhotoThumb";
+import { fetchReviewPhoto, keepReceiptPhoto, saveReceipt } from "../api/receipts";
 import { ReviewTable } from "../components/ReviewTable";
 import { canSaveReview, exceedsMaxAmount, mergeReading, niceName, reviewFromReceipt, takeReading, type Reading, type ReadingRow } from "../domain/review";
 
@@ -40,6 +41,8 @@ export function Review({ billId, receiptId, equal: startEqual }: { billId: strin
   const [warning, setWarning] = useState<{ trigger: HTMLButtonElement; itemIds: string[] } | null>(null);
 
   const [gone, setGone] = useState<string[] | null>(null);
+  const [photo, setPhoto] = useState<{ receiptId?: string; photoId?: string } | null>(null);
+  const loadPhoto = useCallback(() => fetchReviewPhoto({ billId, ...photo }), [billId, photo]);
   const touched = useRef(false);
   const pending = useRef<Reading | undefined | null>(null);
 
@@ -58,6 +61,7 @@ export function Review({ billId, receiptId, equal: startEqual }: { billId: strin
       const list = items.filter((i) => i.receipt_id === current?.id);
       if (current && pending.current === null) pending.current = takeReading(current.id);
       const reading = pending.current;
+      setPhoto(reading?.photo ?? (current?.photo_path ? { receiptId: current.id } : null));
       if (reading) {
         // Foto nueva sobre una boleta ya guardada: se muestra la lectura y nada cambia hasta guardar.
         const merged = mergeReading(list, reading);
@@ -191,7 +195,7 @@ export function Review({ billId, receiptId, equal: startEqual }: { billId: strin
       <div>
         <h1 style={{ fontSize: 30, lineHeight: 1.05, letterSpacing: "-.035em" }}>{equal ? "Partes iguales" : read ? "Revisa la boleta" : "Anota los gastos"}</h1>
         <div className="row" style={{ marginTop: 14, gap: 12 }}>
-          <div className="mini-receipt" aria-hidden="true"><span /><span style={{ width: "70%" }} /><span /><span style={{ width: "80%" }} /><span /></div>
+          {photo ? <PhotoThumb name={title.trim() || "la boleta"} load={loadPhoto} /> : <div className="mini-receipt" aria-hidden="true"><span /><span style={{ width: "70%" }} /><span /><span style={{ width: "80%" }} /><span /></div>}
           <p className="ink-2" style={{ fontSize: 14, lineHeight: 1.4 }}>
             {equal
               ? "Anota el total y se divide parejo entre todo el grupo."

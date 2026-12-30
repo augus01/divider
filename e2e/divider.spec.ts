@@ -920,8 +920,9 @@ test("the photo of a scanned receipt is saved and every member of the outing can
   await page.getByRole("button", { name: "Todo bien, crear la salida" }).click();
   const code = await page.locator(".qr-code").textContent();
   await page.getByRole("button", { name: "Ir a la salida" }).click();
-  await openReceipt(page);
   const viewed = page.waitForResponse((res) => res.url().endsWith("/photo"));
+  await openReceipt(page);
+  await expect(page.getByRole("button", { name: /^Ver foto de/ }).locator("img")).toBeVisible();
   await page.getByRole("button", { name: /^Ver foto de/ }).click();
   const photoURL = (await viewed).url();
   await expect(page.getByRole("img", { name: /^Foto de la boleta/ })).toBeVisible();
