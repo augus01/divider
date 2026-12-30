@@ -509,3 +509,84 @@ describe("conjunto de referencia: 15 boletas chilenas reales", () => {
     expect(n.items.find((i) => i.name === "GALLETA BIPACK VAI")).toMatchObject({ qty: 2, unit_price: 1000, line_total: 2000 });
   });
 });
+
+describe("regresiones reales de Amazon Nova Pro (capturas en producción)", () => {
+  it("separa 'x 2 $5,580' y 'x 2 $0' cuando Nova Pro deja la cantidad dentro de line_total (IMG_3817)", () => {
+    const n = normalize({
+      merchant: "EL REY DE LA MICHELADAS",
+      items: [
+        { name: "Vodka Eristof", qty: "", line_total: "x 2 $5,580" },
+        { name: "Agranda A Xl", qty: "", line_total: "x 2 $1,980" },
+        { name: "Chirimoya Alegre", qty: "", line_total: "x 2 $0" },
+        { name: "Tequila Sombrero Negro", qty: "", line_total: "x 2 $5,580" },
+        { name: "Agranda A Xl", qty: "", line_total: "x 2 $1,980" },
+        { name: "Schop 500cc Becker", qty: "", line_total: "$2,790" },
+        { name: "Schop 500cc Cristal", qty: "", line_total: "$2,790" },
+        { name: "Schop Promo Cristal", qty: "", line_total: "$1,990" },
+        { name: "Schop Becker Promo", qty: "", line_total: "x 2 $3,980" },
+        { name: "Chelada", qty: "", line_total: "x 2 $0" },
+      ],
+      subtotal: "$26,670",
+      tip_percent: "10%",
+      tip_amount: "$2,670",
+      total: "$29,337.=",
+    });
+    expect(n.items).toHaveLength(8);
+    expect(n.items.map((i) => [i.name, i.qty, i.line_total])).toEqual([
+      ["Vodka Eristof", 2, 5580],
+      ["Agranda A Xl", 2, 1980],
+      ["Tequila Sombrero Negro", 2, 5580],
+      ["Agranda A Xl", 2, 1980],
+      ["Schop 500cc Becker", 1, 2790],
+      ["Schop 500cc Cristal", 1, 2790],
+      ["Schop Promo Cristal", 1, 1990],
+      ["Schop Becker Promo", 2, 3980],
+    ]);
+    expect(n).toMatchObject({ computed: 26670, total: 26670, tip_fixed: 2670, tip_pct: 0 });
+  });
+
+  it("no convierte la propina en descuento si Nova Pro la duplica en discounts_summary (IMG_0876)", () => {
+    const n = normalize({
+      merchant: "EL REY DE LAS MICHELADAS PROVIDENCIA",
+      items: [
+        { name: "CRISTAL 500CC C. CHELA", qty: "2", line_total: "$5.980" },
+        { name: "CRISTAL 500CC C. MEXICANA", qty: "3", line_total: "$8.970" },
+        { name: "MO XL BACARDI COCON C. Mango", qty: "1", line_total: "$5.990" },
+        { name: "MO XL BACARDI COCON C. Clasico", qty: "1", line_total: "$5.990" },
+      ],
+      discounts_summary: "$2.693",
+      total_without_tip: "$26.930",
+      tip_percent: "10,00 %",
+      tip_amount: "$2.693",
+      total: "$29.623",
+    });
+    expect(n.discounts).toEqual([]);
+    expect(n).toMatchObject({ discount_total: 0, total: 26930, computed: 26930, tip_fixed: 2693, ok: true });
+  });
+
+  it("reconstruye Uds. pegado al nombre y une líneas de modificador c. separadas (IMG_0996)", () => {
+    const n = normalize({
+      merchant: "EL REY DE LAS MICHELADAS PIO NONO",
+      items: [
+        { name: "3 CRISTAL 500CC", qty: "", line_total: "" },
+        { name: "C. CHELADA", qty: "", line_total: "$8.970" },
+        { name: "1 ROYAL 500CC", qty: "", line_total: "$3.490" },
+        { name: "C. MICHELADA", qty: "", line_total: "" },
+        { name: "4 ROYAL 500CC", qty: "", line_total: "$13.960" },
+        { name: "C. MEXICANA", qty: "", line_total: "" },
+        { name: "3 MO NORMAL BACARDI COCONUT", qty: "", line_total: "$13.470" },
+        { name: "C. MARACUYA", qty: "", line_total: "" },
+      ],
+      total_without_tip: "$39.890",
+      tip_amount: "$3.989",
+      total: "$43.879",
+    });
+    expect(n.items.map((i) => [i.qty, i.name, i.line_total, i.needs_review])).toEqual([
+      [3, "CRISTAL 500CC C. CHELADA", 8970, false],
+      [1, "ROYAL 500CC C. MICHELADA", 3490, false],
+      [4, "ROYAL 500CC C. MEXICANA", 13960, false],
+      [3, "MO NORMAL BACARDI COCONUT C. MARACUYA", 13470, false],
+    ]);
+    expect(n).toMatchObject({ total: 39890, computed: 39890, tip_fixed: 3989, ok: true });
+  });
+});
