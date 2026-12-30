@@ -7,6 +7,9 @@ const TAX_LINE = /^(?:monto\s+neto|total\s+neto|neto|total\s+afecto|monto\s+afec
 const NOISE_LINE = /\b(?:acumulaci[oó]n\s+mi\s+club|total\s+acumulado|puntos\s+cencosud|total\s*\/\s*comensal|n[uú]mero\s+de\s+art[ií]culos|total\s+n[uú]mero\s+de\s+artic)\b/i;
 const DISCOUNT_SUMMARY_LINE = /^(?:total\s+)?descuentos?(?:\s+de\s+client(?:e)?)?\s*\$?$/i;
 const MODIFIER_CONTINUATION = /^(?:\d{1,2}\s+)?(?:c\.\s+|s\/\s*|\+|(?:con|sin)\s+)/i;
+const EXPLICIT_CODE_LINE = /^(?:n[°ºo.]?\s*(?:de\s+)?(?:[ií]tem|art[ií]culo|prod(?:ucto)?)|c[oó]d(?:igo)?|sku|ean|plu|bar(?:code|ras)?)\s*[:#-]\s*[\w.\s-]*$/i;
+const CODE_OR_UNIT_ONLY = /^(?:[\d\s-]{5,}|(?:n[°ºo.]?\s*(?:de\s+)?[ií]tem|c[oó]d(?:igo)?|sku|ean|plu)\b.*|(?:[x×*]?\s*[\d.,]+\s*)?(?:kg|kilo|kilos|gr|grs|g|mg|ml|cc|lt|lts|l)(?:\s*[x×*]\s*\$?[\d.,]+)?|(?:\d+\s*)?(?:t?pc|uds?\.?|unid(?:ades)?\.?)\s*(?:@|de\s+|x\s*|\s+\w+\s+de\s+)?\$?[\d.,]+)$/i;
+const PC_AT_SUBLINE = /^(\d{1,4})\s*pc\s*@\s*\$?\s*([\d.,]+)$/i;
 
 export const MAX_AMOUNT = 100_000_000;
 
@@ -157,9 +160,27 @@ export function extractTipMoney(input: string | undefined): number | null {
 export const isNonBillableName = (name: string) =>
   PAYMENT_LINE.test(name) || TAX_LINE.test(name.trim()) || NOISE_LINE.test(name);
 
+/** Descarta líneas de código de producto, barras, peso o sublínea `pc @` que no representan un ítem cobrable. */
+export function isProductMetadataLine(name: string, hasPrice: boolean): boolean {
+  const s = name.trim();
+  if (!s) return false;
+  if (EXPLICIT_CODE_LINE.test(s)) return true;
+  return !hasPrice && CODE_OR_UNIT_ONLY.test(s);
+}
+
+/** Quita códigos de barras de 6+ dígitos o prefijos "N° de Item: ..." al inicio del nombre del producto. */
+export function stripLeadingBarcode(name: string): string {
+  const cleaned = name
+    .trim()
+    .replace(/^(?:n[°ºo.]?\s*(?:de\s+)?[ií]tem|c[oó]digo)\s*:\s*[\w-]+\s+/i, "")
+    .replace(/^\d{6,}\s+/, "")
+    .trim();
+  return cleaned || name.trim();
+}
+
 export const isModifierContinuation = (name: string) => MODIFIER_CONTINUATION.test(name.trim());
 
-/** Une filas de sabor/preparación separadas por el OCR (ej. "3 CRISTAL 500CC" "" + "C. CHELADA" "$8.970"). */
+/** Une filas de sabor/preparación o sublíneas `N pc @ precio` separadas por el OCR. */
 export function mergeRawContinuations<T extends { name: string; qty?: string; unit_price?: string; line_total?: string }>(
   rawItems: T[],
 ): T[] {
@@ -167,9 +188,20 @@ export function mergeRawContinuations<T extends { name: string; qty?: string; un
   for (const item of rawItems) {
     const name = (item.name ?? "").trim();
     const prev = out[out.length - 1];
+    const curHasLine = (item.line_total ?? "").trim() !== "";
+    if (prev && name && !curHasLine) {
+      const pc = name.match(PC_AT_SUBLINE);
+      if (pc) {
+        out[out.length - 1] = {
+          ...prev,
+          qty: (prev.qty ?? "").trim() || pc[1],
+          unit_price: (prev.unit_price ?? "").trim() || pc[2],
+        };
+        continue;
+      }
+    }
     if (prev && name && isModifierContinuation(name)) {
       const prevHasLine = (prev.line_total ?? "").trim() !== "";
-      const curHasLine = (item.line_total ?? "").trim() !== "";
       const cleanMod = name.replace(/^\d{1,2}\s+(?=c\.\s+)/i, "");
       if (!prevHasLine && curHasLine) {
         out[out.length - 1] = { ...prev, name: `${prev.name.trim()} ${cleanMod}`.trim(), line_total: item.line_total };

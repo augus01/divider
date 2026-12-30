@@ -8,6 +8,7 @@ import {
   extractTipMoney,
   hasLeadingColumnQty,
   isNonBillableName,
+  isProductMetadataLine,
   isTooLargeAmount,
   MAX_AMOUNT,
   mergeRawContinuations,
@@ -17,6 +18,7 @@ import {
   parseQtyInfo,
   readAmount,
   splitLineTotalQty,
+  stripLeadingBarcode,
   type ParsedQty,
 } from "./receiptParse.ts";
 
@@ -133,7 +135,6 @@ export function normalize(raw: RawReceipt): NormReceipt {
 
   for (const it of mergedRawItems) {
     const rawName = (it.name ?? "").trim();
-    let name = rawName || "Ítem";
     const qtyText = (it.qty ?? "").trim();
     const qtyInfo = parseQtyInfo(qtyText);
     const { qtyFromLine, unitFromLine, amountText } = splitLineTotalQty(it.line_total);
@@ -143,6 +144,8 @@ export function normalize(raw: RawReceipt): NormReceipt {
     const parsedLine = readAmount(amountText);
 
     if (!rawName && parsedLine == null && unit == null) continue;
+    if (isProductMetadataLine(rawName, parsedLine != null)) continue;
+    let name = stripLeadingBarcode(rawName) || "Ítem";
     if (isNonBillableName(name)) continue;
 
     if (isTipName({ name })) {
