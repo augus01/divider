@@ -589,4 +589,49 @@ describe("regresiones reales de Amazon Nova Pro (capturas en producción)", () =
     ]);
     expect(n).toMatchObject({ total: 39890, computed: 39890, tip_fixed: 3989, ok: true });
   });
+
+  it("descarta líneas de código (N° de Item, CODIGO), peso suelto (KG) y sublíneas pc @, y limpia códigos de barra del nombre", () => {
+    const ikea = normalize({
+      merchant: "IKEA",
+      items: [
+        { name: "N° de Item: 598000039", qty: "1", line_total: "" },
+        { name: "Pollo asado con papa pc", qty: "1", line_total: "$6.590" },
+        { name: "N° de Item: 598000281", qty: "1", line_total: "" },
+        { name: "Ensalada de salmón pc", qty: "1", line_total: "$5.990" },
+        { name: "Coca cola zero lata", qty: "", line_total: "$2.980" },
+        { name: "2 pc @ 1.490", qty: "", line_total: "" },
+        { name: "Tpc lata de 1.490", qty: "2", line_total: "" },
+        { name: "N° de Item: 789000120", qty: "1", line_total: "" },
+        { name: "Agua purificada con pc", qty: "1", line_total: "$890" },
+      ],
+      total: "16.450",
+    });
+    expect(ikea.items.map((i) => [i.qty, i.name, i.line_total, i.needs_review])).toEqual([
+      [1, "Pollo asado con papa pc", 6590, false],
+      [1, "Ensalada de salmón pc", 5990, false],
+      [2, "Coca cola zero lata", 2980, false],
+      [1, "Agua purificada con pc", 890, false],
+    ]);
+    expect(ikea.ok).toBe(true);
+
+    const lider = normalize({
+      merchant: "Lider",
+      items: [
+        { name: "CODIGO: 7803620000084", qty: "1", line_total: "" },
+        { name: "HIELO CUBOS", qty: "2", line_total: "$2.980" },
+        { name: "2038310000005 PAN CHOCOSIT", qty: "1", line_total: "$2.284" },
+        { name: "KG", qty: "1", line_total: "" },
+        { name: "7804601610223 ZBAM.MENTA M.", qty: "1", line_total: "$990" },
+        { name: "0400051036018 CESTA METAL", qty: "1", line_total: "$3.990" },
+      ],
+      total: "10.244",
+    });
+    expect(lider.items.map((i) => [i.qty, i.name, i.line_total, i.needs_review])).toEqual([
+      [2, "HIELO CUBOS", 2980, false],
+      [1, "PAN CHOCOSIT", 2284, false],
+      [1, "ZBAM.MENTA M.", 990, false],
+      [1, "CESTA METAL", 3990, false],
+    ]);
+    expect(lider.ok).toBe(true);
+  });
 });
