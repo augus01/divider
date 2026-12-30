@@ -1,7 +1,8 @@
-import { closingAmounts, computeSplit, receiptTip, settleUp, type Member, type Receipt, type Split, type TableData } from "@/features/cuenta";
+import { closingAmounts, computeSplit, receiptTip, settleUp, type Member, type Receipt, type Split, type TableData, type Transfer } from "@/features/cuenta";
 import { payoutExpired } from "@/features/pagos";
 import { applyRoundSurcharge, computeRoundSurcharge, latestCompletedRound, type GameRound, type GameScore } from "@/features/minijuegos";
 import { money } from "@/shared/format";
+import { explainTransfer } from "./transferDetail";
 
 export function joinNames(list: string[]) {
   if (list.length <= 1) return list[0] ?? "";
@@ -48,8 +49,8 @@ export function tableView(data: TableData, uid: string, results: RoundResults, r
   const finalOf = (u: string) => amounts[u] ?? 0;
   const transfers = closed || done ? settleUp(amounts, ready, bill.host_id) : [];
   const payoutsExpired = payoutExpired(bill.closed_at);
-  /** Si `uid` tiene que dejar sus datos: hasta saber los montos, cualquiera que pagó; después, solo quien recibe. */
-  const receivesMoney = !payoutsExpired && members.length > 1 && (closed || done ? transfers.some((t) => t.to === uid) : payers.has(uid));
+  /** Si `uid` puede dejar sus datos: mientras la salida siga abierta, cualquiera que pagó una boleta; al cerrarla, solo quien recibe. */
+  const receivesMoney = !payoutsExpired && members.length > 1 && (closed ? transfers.some((t) => t.to === uid) : payers.has(uid));
   /** Recargo (positivo) o descuento (negativo) de una persona por los juegos. */
   const gameOf = (u: string) => {
     const game = finalOf(u) - (split.owed[u] ?? 0) - (split.tips[u] ?? 0);
@@ -69,10 +70,14 @@ export function tableView(data: TableData, uid: string, results: RoundResults, r
     return [`Consumo ${money(owed, cur)}`, tip > 0 && `+ propina ${money(tip, cur)}`, game].filter(Boolean).join(" ");
   };
 
+  const transferDetails = (transfer: Transfer) => explainTransfer(transfer, {
+    amounts, receipts: ready, hostId: bill.host_id, uid, cur, nameOf, receiptName,
+  });
+
   return {
     billId: bill.id, uid, bill, members, receipts, items, claims, split, me, cur, nameOf, pct, missingItems, done, ready, unfinished,
     hasItems, receiptName, payerOf, payers, detail, closed, isHost, canEditSplit, tipTotal, amounts, finalOf, gameLabel, breakdownOf,
-    transfers, payoutsExpired, receivesMoney,
+    transfers, transferDetails, payoutsExpired, receivesMoney,
   };
 }
 

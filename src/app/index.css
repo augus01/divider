@@ -307,13 +307,24 @@ h1, h2, h3 { margin: 0; font-family: var(--font-display); font-weight: 600; }
 .mini-avatar { width: 22px; height: 22px; border-radius: 50%; background: var(--ink); color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center; }
 .member-chip.me .mini-avatar { background: var(--menta-ink); }
 /* Transferencias: quién le debe a quién, datos bancarios y pagos marcados */
+.my-part-card { margin-bottom: 14px; }
+.my-part-amount { margin-top: 8px; font-size: 40px; font-weight: 500; line-height: 1; letter-spacing: -.04em; }
+.my-part-sub { margin-top: 8px; font-size: 13px; line-height: 1.4; color: var(--on-panel-2); }
 .transfer { padding: 12px 0; border-bottom: 1px solid var(--panel-line); }
 .transfer:last-child { border-bottom: 0; padding-bottom: 0; }
 .resumen-card .transfer { border-color: var(--line); }
+.transfer-item > summary { list-style: none; cursor: pointer; }
+.transfer-item > summary::-webkit-details-marker { display: none; }
+.transfer-item[open] .debe-chevron { transform: rotate(180deg); }
 .transfer-line { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 16px; line-height: 1.4; }
 .transfer-line p { min-width: 0; overflow-wrap: anywhere; }
 .transfer-line strong { font-weight: 600; }
+.transfer-meta { display: inline-flex; align-items: center; gap: 8px; flex: none; }
 .transfer-line .pill { flex: none; height: 24px; padding: 0 10px; font-size: 12px; }
+.transfer-detail { margin-top: 6px; font-size: 13px; line-height: 1.45; color: var(--on-panel-muted); overflow-wrap: anywhere; }
+.transfer-detail p + p { margin-top: 4px; color: var(--on-panel-2); }
+.resumen-card .transfer-detail { color: var(--muted); }
+.resumen-card .transfer-detail p + p { color: var(--ink-2); }
 .transfer-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .transfer-actions:empty, .transfer-note:empty { display: none; }
 .transfer-note { margin-top: 6px; font-size: 13px; }
@@ -350,14 +361,11 @@ textarea.field::placeholder { color: var(--muted); }
 
 /* Barra y burbujas de la mesa */
 html:has(.table-shell) { scroll-padding: 64px 0 124px; }
-.table-shell > .app.mesa-fit { min-height: 0; }
-.table-shell > .app { min-height: calc(100dvh - 56px); padding-top: 16px; padding-bottom: calc(124px + env(safe-area-inset-bottom)); }
+.table-shell > .app { min-height: 0; padding-top: 16px; padding-bottom: calc(124px + env(safe-area-inset-bottom)); }
 .table-top { position: sticky; top: 0; z-index: 10; padding: env(safe-area-inset-top) var(--gutter) 0; border-bottom: 1px solid var(--line); background: rgba(255, 255, 255, .94); }
 .table-top > div { max-width: 1160px; height: 55px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .table-back { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--ink); font-family: var(--font-display); font-weight: 600; font-size: 17px; letter-spacing: -.02em; white-space: nowrap; }
 .table-top .pill { margin-left: auto; }
-.table-trash { appearance: none; flex: none; width: 40px; height: 40px; margin-right: -8px; padding: 0; display: grid; place-items: center; border: 0; border-radius: var(--r-pill); background: none; color: var(--brasa-ink); cursor: pointer; }
-@media (max-width: 479px) { .table-top:has(.table-trash) .table-word { display: none; } }
 @media (max-width: 359px) {
   .table-word { display: none; }
   .table-top > div { gap: 8px; }
@@ -530,11 +538,20 @@ button.cam-shutter { appearance: none; background: none; padding: 0; }
 .salidas-help a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 .salidas-head h1 { font-size: 34px; line-height: 1.05; letter-spacing: -.035em; }
 .salidas-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
-.salida-live { display: block; color: var(--on-panel); padding: 18px 20px; }
+.salida-live { position: relative; padding: 0; color: var(--on-panel); }
+.salida-live-link { display: block; padding: 18px 20px; border-radius: inherit; color: inherit; }
+.salida-live:has(.salida-delete) .salida-live-top { padding-right: 44px; }
 .salida-live-title { margin: 12px 0 14px; font-family: var(--font-display); font-size: 22px; font-weight: 600; letter-spacing: -.02em; }
 .salida-live .bar { height: 6px; }
 .salida-live-amt { font-size: 15px; font-weight: 500; white-space: nowrap; }
-.salida-row { color: var(--ink); }
+.salida-row { color: var(--ink); padding: 0; gap: 0; }
+.salida-row-link { flex: 1; min-width: 0; min-height: 64px; padding: 10px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; color: inherit; }
+.salida-row:has(.salida-delete) .salida-row-link { padding-right: 12px; }
+.salida-delete { appearance: none; flex: none; width: 36px; height: 36px; padding: 0; border: 0; border-radius: var(--r-pill); display: grid; place-items: center; color: #fff; cursor: pointer; transition: background .15s ease, transform .08s ease; }
+.salida-delete:active { transform: scale(.94); }
+.salida-delete-live { position: absolute; top: 14px; right: 14px; z-index: 1; background: rgba(255, 255, 255, .14); }
+.salida-delete-past { margin-right: 12px; background: var(--panel); }
+.salida-delete:hover, .salida-delete:focus-visible { background: var(--brasa-ink); }
 .salida-total { flex: 0 0 110px; text-align: right; font-size: 16px; }
 .salidas-desk { display: none; }
 .salidas-code { height: 32px; padding: 0 12px; }
@@ -546,11 +563,13 @@ button.cam-shutter { appearance: none; background: none; padding: 0; }
   .salidas-code { height: 44px; padding: 0 20px; font-size: 15px; }
   .salidas-head { padding: 28px 0 32px; }
   .salidas-head h1 { font-size: 48px; line-height: 1.04; }
-  .salida-live { padding: 24px; }
+  .salida-live-link { padding: 24px; }
+  .salida-delete-live { top: 18px; right: 18px; }
   .salida-live-title { margin: 14px 0 18px; font-size: 28px; letter-spacing: -.025em; }
   .salida-live .bar { height: 8px; }
   .salida-live-amt { font-size: 17px; }
-  .salida-row { padding: 12px 20px; gap: 24px; }
+  .salida-row-link { padding: 12px 20px; gap: 24px; }
+  .salida-delete-past { margin-right: 16px; }
 }
 
 /* ---------- Carga con el logo ---------- */

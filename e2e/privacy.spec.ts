@@ -28,6 +28,18 @@ async function stubTable(page: Page, uid: string, receiptPath: string | null) {
       id: billId, host_id: "host", status: "closed", merchant: "Salida de prueba", currency: "CLP",
       created_at: "2026-12-28T12:00:00Z", receipt_path: receiptPath,
     }] });
+    if (endpoint === "bill_members" && !url.searchParams.has("bill_id")) {
+      return route.fulfill({ json: deleted ? [] : [{
+        is_host: uid === "host",
+        amount_due: uid === "host" ? 6500 : 3500,
+        joined_at: "2026-12-28T12:00:00Z",
+        bill: {
+          id: billId, code: "ABC123", merchant: "Salida de prueba", status: "closed", total: 10000, currency: "CLP",
+          created_at: "2026-12-28T12:00:00Z", closed_at: "2026-12-28T13:00:00Z",
+          members: [{ user_id: "host" }, { user_id: "guest" }],
+        },
+      }] });
+    }
     if (endpoint === "bill_members" && url.searchParams.has("bill_id")) {
       return route.fulfill({ json: [
         { bill_id: billId, user_id: "host", name: "Ana", is_host: true, amount_due: 6500 },
@@ -84,16 +96,18 @@ test("el anfitrión ve una foto retirada y confirma antes de eliminar la salida"
   await expect(photo.getByRole("img")).toHaveCount(0);
   await photo.getByRole("button", { name: "Cerrar" }).click();
   await page.goto(`/#/b/${billId}`);
+  await expect(page.getByRole("banner").getByRole("button")).toHaveCount(0);
+  await page.goto("/#/");
 
-  const remove = page.getByRole("button", { name: "Borrar esta salida" });
+  const remove = page.getByRole("button", { name: "Borrar Salida de prueba" });
+  await expect(remove).toHaveCSS("color", "rgb(255, 255, 255)");
   await remove.click();
   const confirm = page.getByRole("dialog", { name: "¿Borrar esta salida?" });
   await confirm.getByRole("button", { name: "Cancelar" }).click();
   expect(deletes).toEqual([]);
   await remove.click();
   await confirm.getByRole("button", { name: "Borrar esta salida" }).click();
-  await expect(page).toHaveURL(/#\/$/);
-  await expect(page.getByRole("heading", { name: "Mis salidas" })).toBeVisible();
+  await expect(page.getByText("Todavía no tienes salidas.")).toBeVisible();
   expect(deletes).toEqual([{ p_bill_id: billId }]);
 });
 
