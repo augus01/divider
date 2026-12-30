@@ -6,14 +6,17 @@ import {
   deduplicateDiscounts,
   extractNameQtyPrefix,
   extractTipMoney,
+  hasLeadingColumnQty,
   isNonBillableName,
   isTooLargeAmount,
   MAX_AMOUNT,
+  mergeRawContinuations,
   parseAmount,
   parsePercent,
   parseQty,
   parseQtyInfo,
   readAmount,
+  splitLineTotalQty,
   type ParsedQty,
 } from "./receiptParse.ts";
 
@@ -125,14 +128,19 @@ export function normalize(raw: RawReceipt): NormReceipt {
   const movedDiscounts: { name: string; amount: number }[] = [];
   const tipLines: number[] = [];
 
-  for (const it of raw.items ?? []) {
+  const mergedRawItems = mergeRawContinuations(raw.items ?? []);
+  const splitLeadingQty = hasLeadingColumnQty(mergedRawItems);
+
+  for (const it of mergedRawItems) {
     const rawName = (it.name ?? "").trim();
     let name = rawName || "Ítem";
-    const qtyInfo = parseQtyInfo(it.qty);
-    let qty = qtyInfo.qty;
-    let unit = readAmount(it.unit_price) ?? qtyInfo.unitFromQty;
-    const tooLargeLine = isTooLargeAmount(it.line_total);
-    const parsedLine = readAmount(it.line_total);
+    const qtyText = (it.qty ?? "").trim();
+    const qtyInfo = parseQtyInfo(qtyText);
+    const { qtyFromLine, unitFromLine, amountText } = splitLineTotalQty(it.line_total);
+    let qty = qtyText ? qtyInfo.qty : (qtyFromLine ?? 1);
+    let unit = readAmount(it.unit_price) ?? qtyInfo.unitFromQty ?? unitFromLine;
+    const tooLargeLine = isTooLargeAmount(amountText);
+    const parsedLine = readAmount(amountText);
 
     if (!rawName && parsedLine == null && unit == null) continue;
     if (isNonBillableName(name)) continue;
@@ -143,11 +151,16 @@ export function normalize(raw: RawReceipt): NormReceipt {
       continue;
     }
 
-    if (isExplicitZero(it.line_total) && (unit == null || unit === 0)) continue;
+    if (isExplicitZero(amountText) && (unit == null || unit === 0)) continue;
 
     if (tooLargeLine) {
       issues.push({ code: "unreadable_item", message: `Monto fuera de rango en «${name}».` });
       continue;
+    }
+
+    if (!qtyText && qty === 1 && splitLeadingQty) {
+      const lead = name.match(/^(\d{1,2})\s+([A-Za-zÁÉÍÓÚÑáéíóúñ].*)$/);
+      if (lead) { qty = Number(lead[1]); name = lead[2].trim(); }
     }
 
     if (qty === 1) {
@@ -200,17 +213,23 @@ export function normalize(raw: RawReceipt): NormReceipt {
     if (isNonBillableName(name)) continue;
     rawDiscounts.push({ name, amount: -Math.abs(amt) });
   }
-  const discounts = deduplicateDiscounts(rawDiscounts, raw.discounts_summary);
 
   const itemsSum = items.reduce((a, b) => a + b.line_total, 0);
-  const discount_total = discounts.reduce((a, b) => a + b.amount, 0);
-  const base = itemsSum + discount_total;
-
   const subtotal = readAmount(raw.subtotal);
   const taxNet = readAmount(raw.tax_net);
   const taxIva = readAmount(raw.tax_iva);
   const printedWithoutTip = readAmount(raw.total_without_tip);
   let printedTotal = readAmount(raw.total);
+
+  const prelimBase = itemsSum + rawDiscounts.reduce((a, b) => a + b.amount, 0);
+  const prelimTip = extractTip(raw, tipLines, prelimBase);
+  const discounts = deduplicateDiscounts(rawDiscounts, raw.discounts_summary, {
+    tipAmount: prelimTip.tipAmount,
+    itemsSum,
+    printedRefs: [printedWithoutTip, printedTotal, subtotal],
+  });
+  const discount_total = discounts.reduce((a, b) => a + b.amount, 0);
+  const base = itemsSum + discount_total;
 
   // Protección contra Monto Neto / Total Afecto copiado por error en `total`.
   if (printedTotal != null && base > 0) {
