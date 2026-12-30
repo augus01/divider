@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { go } from "@/shared/navigation";
 import { prefetchTable } from "@/features/cuenta";
 import { prefetchRounds } from "@/features/minijuegos";
+import { prefetchPagos } from "@/features/pagos";
 import { loadDemoReceipt } from "../api/demo";
 import { usePhotoRead, type Phase } from "../hooks/usePhotoRead";
 
@@ -29,7 +30,7 @@ export function Upload({ billId, receiptId }: { billId: string; receiptId?: stri
   const reviewPath = `/b/${billId}/revision${suffix}`;
   const { preview, phase, error, read, setPhase, setError } = usePhotoRead(billId, receiptId, `/b/${billId}/division${suffix}`);
 
-  useEffect(() => { void prefetchTable(billId); void prefetchRounds(billId); }, [billId]);
+  useEffect(() => { void prefetchTable(billId); void prefetchRounds(billId); void prefetchPagos(billId); }, [billId]);
 
   async function demo() {
     setError(null);

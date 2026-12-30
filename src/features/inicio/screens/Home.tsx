@@ -37,10 +37,12 @@ export function Home({ onSession }: { onSession: (uid: string) => void }) {
       <div className="wide" style={{ paddingTop: 20 }}>
         <header className="topbar" style={{ minHeight: 40 }}>
           <Brand large />
+          <a href="#/salidas" className="btn btn-ghost btn-sm show-m">Mis salidas</a>
           <nav className="nav-desktop" aria-label="Principal">
             <a href="#ocasiones" className="ink-2" style={{ fontSize: 15, fontWeight: 500 }} onClick={scrollTo("ocasiones")}>Ocasiones</a>
             <a href="#como" className="ink-2" style={{ fontSize: 15, fontWeight: 500 }} onClick={scrollTo("como")}>Cómo funciona</a>
             <a href="#pantallas" className="ink-2" style={{ fontSize: 15, fontWeight: 500 }} onClick={scrollTo("pantallas")}>Así se ve</a>
+            <a href="#/salidas" className="btn btn-ghost btn-md">Mis salidas</a>
             <a href="#/unirse" className="btn btn-ghost btn-md">Tengo un código</a>
           </nav>
         </header>
@@ -60,7 +62,7 @@ export function Home({ onSession }: { onSession: (uid: string) => void }) {
               <p className="eyebrow show-m" style={{ textAlign: "center", marginTop: 4 }}>Sin instalar nada · Sin registrarte</p>
               <p className="eyebrow show-d" style={{ fontSize: 13 }}>Sin registrarte · Entras con un QR o un link</p>
             </div>
-            <a href="#/" className="btn btn-ghost" style={{ marginTop: 12 }}>Ver mis salidas</a>
+            <a href="#/salidas" className="btn btn-ghost" style={{ marginTop: 12 }}>Ver mis salidas</a>
           </div>
 
           <div className="panel live" aria-label="Ejemplo de un grupo">
@@ -126,7 +128,7 @@ export function Home({ onSession }: { onSession: (uid: string) => void }) {
           <div className="screens-grid">
             {SCREENS.map(([n, t, src, alt]) => (
               <figure key={n} className="screen">
-                <div className="phone"><img src={src} alt={alt} width={390} height={844} loading="lazy" /></div>
+                <div className="phone"><img src={src} alt={alt} width={390} height={844} /></div>
                 <figcaption><span className="mono muted">{n}</span> {t}</figcaption>
               </figure>
             ))}

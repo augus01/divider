@@ -1,5 +1,5 @@
 import { Brand } from "@/components/Logo";
-import { BILL_DAYS, PAYOUT_DAYS, RECEIPT_PHOTO_DAYS } from "@/shared/retention";
+import { BILL_DAYS, DEMO_BILL_HOURS, PAYOUT_DAYS, RECEIPT_PHOTO_DAYS } from "@/shared/retention";
 
 export function Privacidad() {
   return (
@@ -27,6 +27,7 @@ export function Privacidad() {
           <li>Los datos de transferencia se borran cuando todos marcan que pagaron, o {PAYOUT_DAYS} días después de cerrar la salida.</li>
           <li>Las fotos de boletas se borran {RECEIPT_PHOTO_DAYS} días después del cierre.</li>
           <li>La salida completa se borra {BILL_DAYS} días después del cierre. El anfitrión puede borrarla antes.</li>
+          <li>Las salidas demo se borran a las {DEMO_BILL_HOURS} horas de haberse creado.</li>
         </ul>
       </section>
       <section>

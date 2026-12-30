@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { computeSplit, prefetchTable, type Bill } from "@/features/cuenta";
 import { prefetchRounds } from "@/features/minijuegos";
+import { prefetchPagos } from "@/features/pagos";
 import { fetchOpenTables, fetchOutings } from "../api/salidas";
 
 export type Salida = {
@@ -14,6 +15,7 @@ export type Salida = {
   date: string;
   people: number;
   isHost: boolean;
+  isDemo: boolean;
   /** Lo que pagó (mesa cerrada). */
   amountDue: number | null;
   /** Solo mesas abiertas: avance en vivo. */
@@ -43,7 +45,7 @@ export function useSalidas(uid: string | null) {
       const list: Salida[] = rows.map(({ bill, is_host, amount_due }) => ({
         billId: bill.id, code: bill.code, merchant: bill.merchant, status: bill.status, total: bill.total,
         currency: bill.currency, date: bill.closed_at ?? bill.created_at, people: bill.members.length || 1,
-        isHost: is_host, amountDue: amount_due,
+        isHost: is_host, isDemo: Boolean(bill.is_demo), amountDue: amount_due,
       }));
 
       // Mesas abiertas: calcular "Tu parte" y el avance con la misma lógica de la mesa.
@@ -69,7 +71,7 @@ export function useSalidas(uid: string | null) {
       setSalidas(list);
       setStatus("loaded");
       // Las mesas en curso se abren sin espera.
-      for (const s of open.slice(0, 3)) { void prefetchTable(s.billId); void prefetchRounds(s.billId); }
+      for (const s of open.slice(0, 3)) { void prefetchTable(s.billId); void prefetchRounds(s.billId); void prefetchPagos(s.billId); }
     })();
     return () => { alive = false; };
   }, [uid, attempt]);

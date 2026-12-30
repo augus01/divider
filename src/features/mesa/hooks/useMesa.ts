@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { type Claim, type Receipt, type TableData, type useTable } from "@/features/cuenta";
 import { loadRoundResults, type useRound } from "@/features/minijuegos";
 import { go } from "@/shared/navigation";
-import { claimItem, closeBill, deleteReceipt, releaseItem, setReceiptPayer, setReceiptTip, splitItem } from "../api/mesa";
+import { claimItem, closeBill, deleteReceipt, releaseItem, setItemClaim, setReceiptPayer, setReceiptTip, splitItem } from "../api/mesa";
 import { claimErrorMessage, closeErrorMessage } from "../domain/errors";
 import { amountsToPay, tableView } from "../domain/tableView";
 import { failureMessage } from "@/shared/errors";
@@ -60,22 +60,27 @@ export function useMesa({ data, setData, reload, uid, receiptId, round }: MesaIn
     void reload();
   }
 
-  async function toggle(itemId: string) {
+  async function setUnits(itemId: string, nextShares: number) {
     if (closed || busy) return;
+    const item = data.items.find((i) => i.id === itemId);
+    if (!item) return;
+    const shares = Math.max(0, Math.min(Math.max(1, item.qty), Math.trunc(nextShares)));
+    const previous = claims.find((c) => c.item_id === itemId && c.user_id === uid);
+    if ((previous?.shares ?? 0) === shares) return;
     setActionError(null);
     setClaimPending(true);
-    const previous = claims.find((c) => c.item_id === itemId && c.user_id === uid);
     const otherClaims = (list: Claim[]) => list.filter((c) => !(c.item_id === itemId && c.user_id === uid));
-    // Optimista: la mesa entera lo verá por Realtime.
     setData((d) => d && {
       ...d,
-      claims: previous
+      claims: shares === 0
         ? otherClaims(d.claims)
-        : [...otherClaims(d.claims), { item_id: itemId, user_id: uid, bill_id: billId, shares: 1 }],
+        : [...otherClaims(d.claims), { item_id: itemId, user_id: uid, bill_id: billId, shares }],
     });
-    const res = previous
+    const res = shares === 0
       ? await releaseItem(itemId, uid)
-      : await claimItem(billId, itemId);
+      : !previous && shares === 1
+        ? await claimItem(billId, itemId)
+        : await setItemClaim(itemId, shares);
     if (res.error) {
       setData((d) => d && {
         ...d,
@@ -85,6 +90,11 @@ export function useMesa({ data, setData, reload, uid, receiptId, round }: MesaIn
     }
     await reload();
     setClaimPending(false);
+  }
+
+  async function toggle(itemId: string) {
+    const previous = claims.find((c) => c.item_id === itemId && c.user_id === uid);
+    await setUnits(itemId, previous ? 0 : 1);
   }
 
   async function saveSplit() {
@@ -150,7 +160,7 @@ export function useMesa({ data, setData, reload, uid, receiptId, round }: MesaIn
   return {
     ...view, busy, closing, actionError, confirming, draft, splitError, expandedShares,
     askConfirmation, dismissConfirmation: () => setConfirming(null),
-    close, toggle, saveSplit, removeReceipt, setPayer, setTip, editSplit, toggleShares,
+    close, toggle, setUnits, saveSplit, removeReceipt, setPayer, setTip, editSplit, toggleShares,
   };
 }
 

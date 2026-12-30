@@ -14,6 +14,7 @@ export type Bill = {
   parse_ok: boolean | null;
   created_at?: string;
   closed_at?: string | null;
+  is_demo?: boolean;
 };
 
 export type Item = {
@@ -51,7 +52,15 @@ export type Receipt = {
 
 export type Claim = { item_id: string; user_id: string; bill_id: string; shares: number };
 
-export type Member = { bill_id: string; user_id: string; name: string; is_host: boolean; joined_at?: string; amount_due?: number | null };
+export type Member = {
+  bill_id: string;
+  user_id: string;
+  name: string;
+  is_host: boolean;
+  is_simulated?: boolean;
+  joined_at?: string;
+  amount_due?: number | null;
+};
 
 /** Todo lo que se sabe de una mesa. */
 export type TableData = { bill: Bill; members: Member[]; receipts: Receipt[]; items: Item[]; claims: Claim[] };

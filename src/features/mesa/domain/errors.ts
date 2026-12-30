@@ -16,7 +16,14 @@ const CLOSE_ERRORS: Record<string, string> = {
 export const closeErrorMessage = (error: Failure) =>
   CLOSE_ERRORS[error.message] ?? failureMessage(error, "No pudimos cerrar la salida. Intenta de nuevo.");
 
-export const claimErrorMessage = (error: Failure) => failureMessage(error, "No pudimos guardar el cambio. Intenta de nuevo.");
+const CLAIM_ERRORS: Record<string, string> = {
+  "not enough units": "No quedan suficientes unidades disponibles en este ítem.",
+  "invalid shares": "La cantidad elegida no es válida para este ítem.",
+  "not demo bill": "Esta acción solo está disponible en salidas demo.",
+};
+
+export const claimErrorMessage = (error: Failure) =>
+  CLAIM_ERRORS[error.message] ?? failureMessage(error, "No pudimos guardar el cambio. Intenta de nuevo.");
 
 export const joinErrorMessage = (error: Failure) => error.message.includes("not found")
   ? "No encontramos una salida con ese código."

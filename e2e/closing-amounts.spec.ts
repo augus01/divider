@@ -17,7 +17,7 @@ async function shownAmounts(page: Page, region: "Cada uno debe" | "Cada uno paga
 test("with leftover pesos, tip and a surcharge, everyone sees before closing exactly what is saved", async ({ page, browser, baseURL }) => {
   const creating = page.waitForResponse("**/api/data/rpc/create_bill");
   await page.goto("/");
-  await page.getByRole("button", { name: "Nueva salida" }).click();
+  await page.getByRole("button", { name: "Nueva salida" }).first().click();
   await page.getByLabel("Tu nombre").fill("Cata");
   await page.getByRole("button", { name: "Continuar" }).click();
   const created = await creating;
