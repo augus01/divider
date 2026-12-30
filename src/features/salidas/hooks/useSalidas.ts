@@ -79,5 +79,6 @@ export function useSalidas(uid: string | null) {
     loading: uid !== null && status === "loading",
     error: uid !== null && status === "error",
     retry: () => setAttempt((n) => n + 1),
+    removeSalida: (billId: string) => setSalidas((list) => list.filter((s) => s.billId !== billId)),
   };
 }

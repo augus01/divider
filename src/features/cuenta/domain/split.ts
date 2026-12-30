@@ -169,13 +169,18 @@ export function closingAmounts(split: Split, members: Member[]): Record<string, 
 
 export type Transfer = { from: string; to: string; amount: number };
 
+/** Cuánto aporta cada boleta al total (propina incluida), redondeado al peso para cuadrar con `amounts`. */
+export function receiptContributions(amounts: Record<string, number>, receipts: Receipt[]): number[] {
+  const total = Object.values(amounts).reduce((a, b) => a + b, 0);
+  return largestRemainder(total, receipts.map((r) => (r.total ?? 0) + receiptTip(r)));
+}
+
 /**
  * Quién le transfiere a quién para que cada uno termine pagando su monto final.
  * Cada pagador puso su parte del total (propina incluida) en proporción a sus boletas.
  */
 export function settleUp(amounts: Record<string, number>, receipts: Receipt[], hostId: string): Transfer[] {
-  const total = Object.values(amounts).reduce((a, b) => a + b, 0);
-  const paid = largestRemainder(total, receipts.map((r) => (r.total ?? 0) + receiptTip(r)));
+  const paid = receiptContributions(amounts, receipts);
   const net: Record<string, number> = Object.fromEntries(Object.entries(amounts).map(([u, amount]) => [u, -amount]));
   receipts.forEach((r, i) => {
     const payer = r.paid_by ?? hostId;

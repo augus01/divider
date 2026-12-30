@@ -18,7 +18,7 @@ main.privacy-page { max-width: 660px; }
 .privacy-footer { padding: 14px var(--gutter) calc(14px + env(safe-area-inset-bottom)); text-align: center; font-size: 13px; color: var(--ink-2); }
 #root > .app { min-height: calc(100dvh - 48px - env(safe-area-inset-bottom)); }
 .salidas:has(+ .privacy-footer) { min-height: calc(100dvh - 48px - env(safe-area-inset-bottom)); }
-.table-shell:has(+ .privacy-footer) > .app.mesa-fit { padding-bottom: 8px; }
+.table-shell:has(+ .privacy-footer) > .app { padding-bottom: 8px; }
 .table-shell + .privacy-footer { padding-bottom: calc(108px + env(safe-area-inset-bottom)); }
 
 .receipt-photo { display: grid; gap: 8px; margin-bottom: 12px; }

@@ -38,12 +38,21 @@ export function Settlement({ mesa, pagos, actions = false }: Props) {
         const paid = settling && isPaid(pagos.payments, t);
         const amount = money(t.amount, cur);
         const [before, after] = transferSentence(t, uid, nameOf, paid);
+        const details = mesa.transferDetails(t);
         return (
           <div key={`${t.from}-${t.to}`} role="group" aria-label={`${before} ${amount} ${after}`.trim()} className="transfer">
-            <div className="transfer-line">
-              <p>{before} <strong className="num">{amount}</strong> {after}</p>
-              {settling && <span className={`pill ${paid ? "pill-menta" : "pill-brasa"}`}>{paid ? "Pagado" : "Pendiente"}</span>}
-            </div>
+            <details className="transfer-item" open={actions || undefined}>
+              <summary className="transfer-line">
+                <p>{before} <strong className="num">{amount}</strong> {after}</p>
+                <span className="transfer-meta">
+                  {settling && <span className={`pill ${paid ? "pill-menta" : "pill-brasa"}`}>{paid ? "Pagado" : "Pendiente"}</span>}
+                  <svg className="debe-chevron" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6" /></svg>
+                </span>
+              </summary>
+              <div className="transfer-detail num">
+                {details.map((line) => <p key={line}>{line}</p>)}
+              </div>
+            </details>
             {actions && settling && <TransferActions pagos={pagos} transfer={t} uid={uid} expired={payoutsExpired} nameOf={nameOf} />}
           </div>
         );

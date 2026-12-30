@@ -1,4 +1,4 @@
-export { createBill } from "./api/bills";
+export { createBill, deleteBill } from "./api/bills";
 export { checkSession, ensureSession } from "./api/session";
 export { TableShell } from "./components/TableShell";
 export * from "./domain/split";

@@ -27,13 +27,28 @@ const score = (round_id: string, user_id: string, score_ms: number): GameScore =
 const betoLost: RoundResults = { rounds: [round("r1", 1)], scores: [score("r1", "ana", 200), score("r1", "beto", 400)] };
 
 describe("tableView", () => {
-  it("pide los datos de transferencia solo a quien recibe plata y dentro del plazo", () => {
+  it("pide los datos de transferencia a cualquier pagador mientras la salida está abierta y solo a quien recibe al cerrar", () => {
     const receives = (table: TableData) => ["ana", "beto"].map((uid) => tableView(table, uid, noGames).receivesMoney);
     const open = data("open");
     expect(tableView(open, "ana", noGames).transfers).toEqual([{ from: "beto", to: "ana", amount: 5_500 }]);
     expect(receives(open)).toEqual([true, false]);
     expect(receives({ ...open, receipts: [{ ...open.receipts[0], paid_by: "beto" }] })).toEqual([false, true]);
     expect(receives({ ...open, members: open.members.slice(0, 1) })).toEqual([false, false]);
+
+    // Con varias boletas y todo asignado, quien pagó una boleta igual puede cargar sus datos antes del cierre aunque deba saldo neto.
+    const multiOpen: TableData = {
+      ...open,
+      receipts: [
+        { id: "r1", bill_id: "b", status: "open", split_mode: "equal", merchant: "Fuente", total: 20_000, parse_ok: true, tip_pct: 0, paid_by: "ana" },
+        { id: "r2", bill_id: "b", status: "open", split_mode: "equal", merchant: "Café", total: 10_000, parse_ok: true, tip_pct: 0, paid_by: "beto" },
+      ],
+    };
+    expect(tableView(multiOpen, "beto", noGames).done).toBe(true);
+    expect(receives(multiOpen)).toEqual([true, true]);
+    expect(receives({ ...multiOpen, bill: { ...multiOpen.bill, status: "closed" }, members: [
+      { ...open.members[0], amount_due: 15_000 },
+      { ...open.members[1], amount_due: 15_000 },
+    ] })).toEqual([true, false]);
 
     const closed = data("closed");
     const closedAt = (hours: number) => ({ ...closed, bill: { ...closed.bill, closed_at: new Date(Date.now() - hours * 3_600_000).toISOString() } });

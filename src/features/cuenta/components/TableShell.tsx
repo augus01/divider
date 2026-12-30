@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { computeSplit } from "../domain/split";
 import type { TableData } from "../domain/types";
-import { DeleteBill } from "./DeleteBill";
 
 type TableTab = "boletas" | "resumen" | "juegos" | "qr";
 
@@ -31,7 +30,6 @@ export function TableShell({ data, uid, tab: current, children }: { data: TableD
             Mis salidas
           </a>
           <span className="pill pill-outline"><span className="table-word">Código&nbsp;</span>{bill.code} · {members.length} {members.length === 1 ? "persona" : "personas"}</span>
-          {bill.host_id === uid && <DeleteBill billId={bill.id} />}
         </div>
       </header>
       {children}
