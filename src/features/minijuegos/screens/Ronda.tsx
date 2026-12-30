@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { TableShell, useTable, type Member } from "@/features/cuenta";
-import { GAMES, playsRound, type GameRound } from "../domain/games";
+import { GAMES, isChanceGame, playsRound, type GameRound } from "../domain/games";
 import { lobbyStatus } from "../domain/lobby";
 import { markRoundSeen, useRound } from "../hooks/useRound";
 import { Countdown } from "../components/Countdown";
@@ -8,6 +8,8 @@ import { GameConfig } from "../components/GameConfig";
 import { GameCover } from "../components/GameCover";
 import { LobbyPlayers } from "../components/LobbyPlayers";
 import { RecargoPicker } from "../components/RecargoPicker";
+import { TargetPicker } from "../components/TargetPicker";
+import { money } from "@/shared/format";
 import { go } from "@/shared/navigation";
 import { LoadError } from "@/components/LoadError";
 import { LogoLoader } from "@/components/LogoLoader";
@@ -21,12 +23,14 @@ export function Ronda({ billId, uid }: { billId: string; uid: string }) {
   if (!data || !me) return <LogoLoader label="Cargando…" />;
   return (
     <TableShell data={data} uid={uid} tab="juegos">
-      <Lobby billId={billId} uid={uid} me={me} members={data.members} hostId={data.bill.host_id} />
+      <Lobby billId={billId} uid={uid} me={me} members={data.members} hostId={data.bill.host_id} currency={data.bill.currency} />
     </TableShell>
   );
 }
 
-function Lobby({ billId, uid, me, members, hostId }: { billId: string; uid: string; me: Member; members: Member[]; hostId: string }) {
+function Lobby({ billId, uid, me, members, hostId, currency }: {
+  billId: string; uid: string; me: Member; members: Member[]; hostId: string; currency: string;
+}) {
   const r = useRound(billId, uid, me.name);
   const isHost = hostId === uid;
   const [starting, setStarting] = useState(false);
@@ -56,17 +60,41 @@ function Lobby({ billId, uid, me, members, hostId }: { billId: string; uid: stri
   if (r.loading) return <LogoLoader label="Cargando sala…" />;
 
   const game = GAMES[r.game];
-  const stakes = game.ranked && r.castigo.kind === "recargo" ? `Recargo ${r.castigo.pct}% al último` : "Sin recargo";
   const lobby = lobbyStatus(members, r.players, hostId, r.readyKey);
+  const inRoom = lobby.rows.filter((row) => row.state !== "away").map(({ uid: id, name }) => ({ uid: id, name }));
+  const monedaTarget = inRoom.some((p) => p.uid === r.castigo.target) ? (r.castigo.target ?? hostId) : hostId;
   const hostName = members.find((m) => m.user_id === hostId)?.name ?? "el anfitrión";
-  const pending = latest && !launching && playsRound(uid, me.joined_at, latest) && !r.myScore(latest.id) ? latest : null;
+  const targetPlayer = inRoom.find((p) => p.uid === monedaTarget);
+  const targetLabel = targetPlayer ? (targetPlayer.uid === uid ? "Tú" : targetPlayer.name) : hostName;
+  const needsTwo = isChanceGame(r.game) && lobby.total < 2;
+  const invalidFixed = game.ranked && r.castigo.kind === "monto" && (!r.castigo.amount || r.castigo.amount < 1);
+
+  const stakes = r.game === "ruleta"
+    ? "Uno no paga"
+    : r.game === "moneda"
+      ? (targetLabel === "Tú" ? "Tú no pagas o pagas doble" : `${targetLabel} no paga o paga doble`)
+      : game.ranked && r.castigo.kind === "recargo"
+        ? `Recargo ${r.castigo.pct}% al último`
+        : game.ranked && r.castigo.kind === "monto" && r.castigo.amount
+          ? `Recargo ${money(r.castigo.amount, currency)} al último`
+          : "Sin recargo";
+
+  const recargoDisabledLabel = r.game === "ruleta"
+    ? "Uno no paga"
+    : r.game === "moneda"
+      ? "No paga o paga doble"
+      : undefined;
+
+  const isPendingRound = latest && !launching && playsRound(uid, me.joined_at, latest)
+    && (latest.game === "moneda" ? !latest.coin_result : !isChanceGame(latest.game) && !r.myScore(latest.id));
+  const pending = isPendingRound ? latest : null;
   const enter = (round: GameRound) => { markRoundSeen(billId, round.id); go(`/b/${billId}/reflejos`); };
 
   async function handleStart() {
-    if (starting || !lobby.allReady) return;
+    if (starting || !lobby.allReady || needsTwo || invalidFixed) return;
     setStarting(true);
     setStartError(null);
-    const { round, error } = await r.start();
+    const { round, error } = await r.start(r.game === "moneda" ? { target: monedaTarget } : {});
     setStarting(false);
     if (error || !round) setStartError(error ?? "No se pudo iniciar el juego.");
   }
@@ -107,15 +135,27 @@ function Lobby({ billId, uid, me, members, hostId }: { billId: string; uid: stri
         </div>
       </section>
 
-      {isHost && !launching && <RecargoPicker value={r.castigo} applies={game.ranked} onChange={r.setCastigo} />}
+      {isHost && !launching && r.game === "moneda" && (
+        <TargetPicker players={inRoom} value={monedaTarget} uid={uid} onChange={(target) => r.setCastigo({ target })} />
+      )}
+
+      {isHost && !launching && (
+        <RecargoPicker value={r.castigo} applies={game.ranked} disabledLabel={recargoDisabledLabel} currency={currency} onChange={r.setCastigo} />
+      )}
 
       <LobbyPlayers rows={lobby.rows} readyCount={lobby.readyCount} total={lobby.total} uid={uid} />
 
       {(startError || r.error) && <div className="error" role="alert">{startError ?? r.error}</div>}
 
       {isHost ? (
-        <button className="btn btn-primary btn-block lobby-cta" disabled={!lobby.allReady || starting || !!launching} onClick={() => { void handleStart(); }}>
+        <button
+          className="btn btn-primary btn-block lobby-cta"
+          disabled={!lobby.allReady || needsTwo || invalidFixed || starting || !!launching}
+          onClick={() => { void handleStart(); }}
+        >
           {starting ? <><span className="spinner" style={{ width: 16, height: 16, borderWidth: 2 }} /> Iniciando…</>
+            : needsTwo ? "Necesitas al menos 2 personas en la sala"
+            : invalidFixed ? "Ingresa un monto fijo para iniciar"
             : lobby.allReady ? `Iniciar ${game.t}`
             : `Esperando a ${lobby.waiting.join(", ")} (${lobby.readyCount}/${lobby.total})`}
         </button>
@@ -134,7 +174,9 @@ function Lobby({ billId, uid, me, members, hostId }: { billId: string; uid: stri
           </p>
         )}
         {pending && (
-          <button className="btn btn-ghost btn-md btn-block" onClick={() => enter(pending)}>Entrar a la ronda de {GAMES[pending.game].t} en curso</button>
+          <button className="btn btn-ghost btn-md btn-block" onClick={() => enter(pending)}>
+            {pending.game === "moneda" ? "Entrar al lanzamiento de Cara o sello" : `Entrar a la ronda de ${GAMES[pending.game].t} en curso`}
+          </button>
         )}
       </div>
 

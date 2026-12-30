@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { computeSplit, TableShell, useTable, type Member } from "@/features/cuenta";
-import { computeLeaderboard, computeRoundSurcharge, GAMES, latestCompletedRound, wasMemberAtRound, type GameRound, type RoundSurcharge } from "../domain/games";
+import { closingAmounts, computeSplit, TableShell, useTable, type Member } from "@/features/cuenta";
+import { computeLeaderboard, GAMES, isChanceGame, latestCompletedRound, playsRound, wasMemberAtRound, type GameRound } from "../domain/games";
+import { computeRoundSurcharge } from "../domain/payout";
 import { markRoundSeen, useFollowHost, useRound } from "../hooks/useRound";
+import { ChanceParticipants, PayoutPanel } from "../components/RoundOutcome";
 import { Standings } from "../components/Standings";
-import { money } from "@/shared/format";
 import { go } from "@/shared/navigation";
 import { LoadError } from "@/components/LoadError";
 import { LogoLoader } from "@/components/LogoLoader";
@@ -17,6 +18,7 @@ export function Ranking({ billId, uid, resultsOnly = false }: { billId: string; 
   // Quien solo mira una salida cerrada no es integrante y ve los resultados igual.
   if (!data || (!me && data.bill.status !== "closed")) return <LogoLoader label="Cargando…" />;
   const split = computeSplit(data.items, data.claims, data.members, data.receipts);
+  const totals = closingAmounts(split, data.members);
   return (
     <TableShell data={data} uid={uid} tab="juegos">
       <View
@@ -28,6 +30,7 @@ export function Ranking({ billId, uid, resultsOnly = false }: { billId: string; 
         joinedAt={me?.joined_at}
         members={data.members}
         parts={split.owed}
+        totals={totals}
         closedAt={data.bill.closed_at}
         currency={data.bill.currency}
       />
@@ -35,9 +38,9 @@ export function Ranking({ billId, uid, resultsOnly = false }: { billId: string; 
   );
 }
 
-function View({ billId, uid, resultsOnly, name, isMember, joinedAt, members, parts, closedAt, currency }: {
+function View({ billId, uid, resultsOnly, name, isMember, joinedAt, members, parts, totals, closedAt, currency }: {
   billId: string; uid: string; resultsOnly: boolean; name: string; isMember: boolean; joinedAt?: string;
-  members: Member[]; parts: Record<string, number>; closedAt?: string | null; currency: string;
+  members: Member[]; parts: Record<string, number>; totals: Record<string, number>; closedAt?: string | null; currency: string;
 }) {
   const r = useRound(billId, uid, name, isMember);
   const [tab, setTab] = useState<Tab>("round");
@@ -46,12 +49,6 @@ function View({ billId, uid, resultsOnly, name, isMember, joinedAt, members, par
   useFollowHost(r, billId, go, { enabled: !closedAt, joinedAt });
 
   const label = (u: string, n: string) => (u === uid ? "Tú" : n);
-  const discountSummary = ({ others, each }: RoundSurcharge) => {
-    const discounts = others.every((o) => o.discount === each)
-      ? `${others.map((o) => label(o.uid, o.name)).join(", ")} ${others.length > 1 ? "ahorran" : "ahorra"} ${money(each, currency)} cada uno.`
-      : `Descuentos: ${others.map((o) => `${label(o.uid, o.name)} ${money(o.discount, currency)}`).join(", ")}.`;
-    return discounts;
-  };
 
   if (r.loading) return <LogoLoader label="Cargando ranking…" />;
 
@@ -74,6 +71,7 @@ function View({ billId, uid, resultsOnly, name, isMember, joinedAt, members, par
   const roundNumber = r.rounds.length - r.rounds.findIndex((x) => x.id === activeRound.id);
   const isLatest = activeRound.id === r.rounds[0].id;
   const game = activeRound.game;
+  const chance = isChanceGame(game);
   const ranked = GAMES[game].ranked;
   const board = computeLeaderboard(activeRound, r.scores, members);
   const playerCount = board.done.length + board.pending.length;
@@ -82,7 +80,7 @@ function View({ billId, uid, resultsOnly, name, isMember, joinedAt, members, par
   const billScores = r.scores.filter(atClose);
   const settlementRoundId = latestCompletedRound(billRounds, billScores, members)?.round.id;
   const payoutFor = (round: GameRound) => atClose(round)
-    ? computeRoundSurcharge(computeLeaderboard(round, billScores, members), round, parts)
+    ? computeRoundSurcharge(computeLeaderboard(round, billScores, members), round, parts, totals)
     : null;
   const surchargeInfo = payoutFor(activeRound);
   const myRoundScore = r.myScore(activeRound.id);
@@ -92,13 +90,15 @@ function View({ billId, uid, resultsOnly, name, isMember, joinedAt, members, par
     : null;
   if (resultsOnly && !guestPayout) {
     for (const [index, round] of r.rounds.entries()) {
-      if (round.castigo_kind !== "recargo") continue;
       const info = payoutFor(round);
       if (!info) continue;
       guestPayout = { round, number: r.rounds.length - index, info };
       break;
     }
   }
+
+  const canEnterCoin = !closedAt && isLatest && game === "moneda" && !activeRound.coin_result && playsRound(uid, joinedAt, activeRound);
+  const canPlayTimed = !closedAt && !chance && !myRoundScore && isLatest && wasMemberAtRound(joinedAt, activeRound);
 
   return (
     <main className="app">
@@ -112,96 +112,79 @@ function View({ billId, uid, resultsOnly, name, isMember, joinedAt, members, par
       </div>
 
       <div className="tabs" role="tablist" aria-label="Vista del ranking">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === "round"}
-          className={`tab${tab === "round" ? " on" : ""}`}
-          onClick={() => setTab("round")}
-        >
+        <button type="button" role="tab" aria-selected={tab === "round"} className={`tab${tab === "round" ? " on" : ""}`} onClick={() => setTab("round")}>
           Ronda {roundNumber}
         </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === "table"}
-          className={`tab${tab === "table" ? " on" : ""}`}
-          onClick={() => setTab("table")}
-        >
+        <button type="button" role="tab" aria-selected={tab === "table"} className={`tab${tab === "table" ? " on" : ""}`} onClick={() => setTab("table")}>
           Tabla general ({r.rounds.length})
         </button>
       </div>
 
       {guestPayout && (
-        <section className="panel" aria-label="Resultado del recargo">
-          <p className="eyebrow" style={{ fontWeight: 500 }}>
-            Recargo {guestPayout.round.castigo_pct}% · Ronda {guestPayout.number} · {GAMES[guestPayout.round.game].t}
-          </p>
-          <p style={{ marginTop: 10, fontWeight: 600 }}>Quién paga el recargo</p>
-          <dl style={{ margin: "6px 0 0" }}>
-            {guestPayout.info.losers.map((payer) => (
-              <div className="topbar" key={payer.uid}>
-                <dt>{payer.name}{payer.uid === uid && " (tú)"}</dt>
-                <dd className="num" style={{ margin: 0, fontSize: 24, color: "var(--brasa-on-panel)" }}>+{money(payer.extra, currency)}</dd>
-              </div>
-            ))}
-          </dl>
-          <p className="muted" style={{ marginTop: 10, fontSize: 14, lineHeight: 1.45 }}>
-            {discountSummary(guestPayout.info)}
-            {guestPayout.round.id !== settlementRoundId && " Este recargo no se incluye en el cierre."}
-          </p>
-        </section>
+        <PayoutPanel
+          round={guestPayout.round}
+          number={guestPayout.number}
+          info={guestPayout.info}
+          uid={uid}
+          currency={currency}
+          activeForClose={guestPayout.round.id === settlementRoundId}
+          guest
+        />
       )}
 
       {tab === "round" ? (
         <>
-          {!closedAt && !myRoundScore && isLatest && wasMemberAtRound(joinedAt, activeRound) && (
+          {(canPlayTimed || canEnterCoin) && (
             <button
               className="btn btn-primary btn-block"
               onClick={() => { markRoundSeen(billId, activeRound.id); go(`/b/${billId}/reflejos`); }}
             >
-              Jugar {GAMES[game].t}
+              {canEnterCoin ? "Entrar al lanzamiento" : `Jugar ${GAMES[game].t}`}
             </button>
           )}
 
-          <ol className="list" style={{ margin: 0, padding: 0, listStyle: "none" }} aria-live="polite">
-            {board.done.map((p) => {
-              const isLast = board.tiedLast.some((t) => t.uid === p.uid);
-              const first = p.rank === 1;
-              return (
-                <li
-                  key={p.uid}
-                  className="list-row"
-                  style={{ justifyContent: "flex-start", gap: 14, background: first ? "var(--menta-soft)" : undefined }}
-                >
-                  <span
-                    className="mono"
-                    style={{ width: 28, fontSize: 14, fontWeight: 500, color: first ? "var(--menta-ink)" : isLast ? "var(--brasa-ink)" : "var(--muted)" }}
+          {chance ? (
+            <ChanceParticipants round={activeRound} board={board} payout={surchargeInfo} uid={uid} currency={currency} />
+          ) : (
+            <ol className="list" style={{ margin: 0, padding: 0, listStyle: "none" }} aria-live="polite">
+              {board.done.map((p) => {
+                const isLast = board.tiedLast.some((t) => t.uid === p.uid);
+                const first = p.rank === 1;
+                return (
+                  <li
+                    key={p.uid}
+                    className="list-row"
+                    style={{ justifyContent: "flex-start", gap: 14, background: first ? "var(--menta-soft)" : undefined }}
                   >
-                    {String(p.rank).padStart(2, "0")}
-                  </span>
-                  <span className="row" style={{ flex: 1, gap: 8, minWidth: 0 }}>
-                    <span style={{ fontSize: 17, fontWeight: 600, letterSpacing: "-.01em" }}>{label(p.uid, p.name)}</span>
-                    {isLast && <span className="pill pill-brasa">Último</span>}
-                  </span>
-                  <span className="num" style={{ fontSize: 24, fontWeight: 500, letterSpacing: "-.02em" }}>
-                    {p.ms}
-                    <span style={{ marginLeft: 4, fontSize: 13, fontWeight: 400, color: "var(--ink-2)" }}>{GAMES[game].unit}</span>
+                    <span
+                      className="mono"
+                      style={{ width: 28, fontSize: 14, fontWeight: 500, color: first ? "var(--menta-ink)" : isLast ? "var(--brasa-ink)" : "var(--muted)" }}
+                    >
+                      {String(p.rank).padStart(2, "0")}
+                    </span>
+                    <span className="row" style={{ flex: 1, gap: 8, minWidth: 0 }}>
+                      <span style={{ fontSize: 17, fontWeight: 600, letterSpacing: "-.01em" }}>{label(p.uid, p.name)}</span>
+                      {isLast && <span className="pill pill-brasa">Último</span>}
+                    </span>
+                    <span className="num" style={{ fontSize: 24, fontWeight: 500, letterSpacing: "-.02em" }}>
+                      {p.ms}
+                      <span style={{ marginLeft: 4, fontSize: 13, fontWeight: 400, color: "var(--ink-2)" }}>{GAMES[game].unit}</span>
+                    </span>
+                  </li>
+                );
+              })}
+              {board.pending.map((p) => (
+                <li key={p.uid} className="list-row">
+                  <span style={{ fontSize: 17, fontWeight: 600, paddingLeft: 42 }}>{label(p.uid, p.name)}</span>
+                  <span className="row muted" style={{ fontSize: 14 }}>
+                    <span className="spinner" style={{ width: 14, height: 14, borderWidth: 2 }} /> Jugando
                   </span>
                 </li>
-              );
-            })}
-            {board.pending.map((p) => (
-              <li key={p.uid} className="list-row">
-                <span style={{ fontSize: 17, fontWeight: 600, paddingLeft: 42 }}>{label(p.uid, p.name)}</span>
-                <span className="row muted" style={{ fontSize: 14 }}>
-                  <span className="spinner" style={{ width: 14, height: 14, borderWidth: 2 }} /> Jugando
-                </span>
-              </li>
-            ))}
-          </ol>
+              ))}
+            </ol>
+          )}
 
-          {!ranked && board.done.length > 0 && (
+          {!ranked && !chance && board.done.length > 0 && (
             <section className="panel">
               <p className="eyebrow" style={{ fontWeight: 500 }}>Latido grupal{!board.allDone && " · parcial"}</p>
               <p className="num" style={{ marginTop: 10, fontSize: 48, fontWeight: 500, lineHeight: 1, letterSpacing: "-.04em", color: "var(--menta-on-panel)" }}>
@@ -214,28 +197,23 @@ function View({ billId, uid, resultsOnly, name, isMember, joinedAt, members, par
           )}
 
           {!resultsOnly && surchargeInfo && (
-            <section className="panel">
-              <p className="eyebrow" style={{ fontWeight: 500 }}>Recargo {activeRound.castigo_pct}% sobre su parte</p>
-              <p className="num" style={{ marginTop: 10, fontSize: 48, fontWeight: 500, lineHeight: 1, letterSpacing: "-.04em", color: "var(--brasa-on-panel)" }}>
-                +{money(surchargeInfo.extra, currency)}
-              </p>
-              <p style={{ marginTop: 10, fontSize: 14, lineHeight: 1.45, color: "#b3b3ba" }}>
-                {surchargeInfo.losers.length === 1 && surchargeInfo.losers[0].uid === uid
-                  ? "Los pagas tú"
-                  : `Los paga${surchargeInfo.losers.length > 1 ? "n" : ""} ${surchargeInfo.losers.map((l) => (l.uid === uid ? "tú" : l.name)).join(" y ")}`}{" "}
-                por quedar último{surchargeInfo.losers.length > 1 ? " (empate: cada uno sobre lo suyo)" : ""}.{" "}
-                {discountSummary(surchargeInfo)}
-                {activeRound.id !== settlementRoundId && " Este recargo no se incluye en el cierre."}
-              </p>
-            </section>
+            <PayoutPanel
+              round={activeRound}
+              number={roundNumber}
+              info={surchargeInfo}
+              uid={uid}
+              currency={currency}
+              activeForClose={activeRound.id === settlementRoundId}
+              guest={false}
+            />
           )}
 
-          {board.pending.length > 0 && (
+          {!chance && board.pending.length > 0 && (
             <p className="lede" style={{ fontSize: 15 }}>
               Esperando a que termine todo el grupo… ({board.done.length} de {playerCount})
             </p>
           )}
-          {board.allDone && playerCount === 1 && (
+          {!chance && board.allDone && playerCount === 1 && (
             <p className="lede" style={{ fontSize: 15 }}>
               Jugaste solo. Invita a tu grupo con el QR para competir.
             </p>
@@ -249,7 +227,7 @@ function View({ billId, uid, resultsOnly, name, isMember, joinedAt, members, par
       {r.error && <div className="error" role="alert">{r.error}</div>}
 
       <div className="stack" style={{ marginTop: "auto", gap: 12 }}>
-        {(resultsOnly ? guestPayout : surchargeInfo) && <p className="eyebrow">El recargo se aplica una sola vez</p>}
+        {(resultsOnly ? guestPayout : surchargeInfo) && <p className="eyebrow">El ajuste se aplica una sola vez</p>}
         <button className="btn btn-primary btn-block" onClick={() => go(`/b/${billId}/resumen`)}>Ver el resumen final</button>
         {!closedAt && (
           <button className="btn btn-ghost btn-block" onClick={() => go(`/b/${billId}/ronda`)}>Otra ronda</button>

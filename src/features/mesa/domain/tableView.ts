@@ -19,8 +19,9 @@ export type RoundResults = { rounds: GameRound[]; scores: GameScore[] };
 /** Lo que paga cada persona al cerrar: consumo, propina y lo que movió la última ronda terminada. */
 export function amountsToPay(split: Split, members: Member[], { rounds, scores }: RoundResults) {
   const latest = latestCompletedRound(rounds, scores, members);
-  const payout = latest && computeRoundSurcharge(latest.board, latest.round, split.owed);
-  return applyRoundSurcharge(closingAmounts(split, members), payout);
+  const base = closingAmounts(split, members);
+  const payout = latest && computeRoundSurcharge(latest.board, latest.round, split.owed, base);
+  return applyRoundSurcharge(base, payout);
 }
 
 /** Todo lo que la pantalla de la mesa muestra, calculado para `uid`. */
@@ -66,7 +67,7 @@ export function tableView(data: TableData, uid: string, results: RoundResults, r
     const owed = split.owed[u] ?? 0;
     const tip = split.tips[u] ?? 0;
     const game = gameLabel(u);
-    if (!owed || (!tip && !game)) return null;
+    if ((!owed && !game) || (!tip && !game)) return null;
     return [`Consumo ${money(owed, cur)}`, tip > 0 && `+ propina ${money(tip, cur)}`, game].filter(Boolean).join(" ");
   };
 

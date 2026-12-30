@@ -22,7 +22,7 @@ describe("boardScore", () => {
 
 describe("boards", () => {
   it("only the board games have a board", () => {
-    expect(GAME_KINDS.filter((g) => !isBoardGame(g))).toEqual(["reflejos", "pulso", "latido"]);
+    expect(GAME_KINDS.filter((g) => !isBoardGame(g))).toEqual(["reflejos", "pulso", "latido", "ruleta", "moneda"]);
   });
 
   it("orders use every number once", () => {

@@ -93,6 +93,34 @@ export const COVERS: Record<GameKind, Cover> = {
     ink: "#2a1373",
     art: <>{Array.from({ length: 9 }, (_, i) => tile(i, i === 5 ? "#b79bff" : "#6b3df5"))}</>,
   },
+  ruleta: {
+    bg: "#c81d4e",
+    ink: "#ffffff",
+    art: (
+      <>
+        <circle cx="60" cy="64" r="40" fill="#18181b" />
+        <path d="M60 64V26a38 38 0 0 1 38 38z" fill="#ffd23f" />
+        <path d="M60 64h38a38 38 0 0 1-38 38z" fill="#2ee59d" />
+        <path d="M60 64v38a38 38 0 0 1-38-38z" fill="#ff5a1f" />
+        <path d="M60 64H22a38 38 0 0 1 38-38z" fill="#4b4cf0" />
+        {spot(60, 64, 11, "#ffffff")}
+        {spot(60, 64, 5, "#18181b")}
+        <path d="M52 14h16l-8 14z" fill="#ffffff" />
+      </>
+    ),
+  },
+  moneda: {
+    bg: "#0b6bcb",
+    ink: "#ffffff",
+    art: (
+      <>
+        {spot(60, 60, 38, "#f59e0b")}
+        {spot(60, 60, 30, "#ffd23f")}
+        <circle cx="60" cy="60" r="24" fill="none" stroke="#b45309" strokeWidth="3" strokeDasharray="5 5" />
+        <path d="m60 44 4.5 9.5 10.5 1.5-7.5 7.3 1.8 10.4L60 67.8l-9.3 4.9 1.8-10.4-7.5-7.3 10.5-1.5z" fill="#b45309" />
+      </>
+    ),
+  },
 };
 
 /** Colores de la portada como variables, para vestir las pantallas del juego. */

@@ -1,14 +1,13 @@
 import { describe, it, expect } from "vitest";
 import {
-  applyRoundSurcharge,
   computeLeaderboard,
-  computeRoundSurcharge,
   computeTableLeaderboard,
   latestCompletedRound,
   plausible,
   type GameRound,
   type GameScore,
 } from "./games";
+import { applyRoundSurcharge, computeRoundSurcharge } from "./payout";
 import type { Member } from "@/features/cuenta";
 
 const member = (id: string, name: string, is_host = false): Member => ({
@@ -217,5 +216,30 @@ describe("computeTableLeaderboard", () => {
     expect(standings[0].bestByGame).toEqual({ reflejos: 340, pulso: 95, latido: 50 });
     expect(standings[1].uid).toBe("u1");
     expect(standings[1].bestByGame).toEqual({ reflejos: 220, pulso: 400, latido: 40 });
+  });
+
+  it("counts chance games without polluting avgScoreMs or bestByGame, and ignores pending coin rounds", () => {
+    const members = [member("u1", "Cata", true), member("u2", "Pablo")];
+    const r1 = round({ id: "r1", game: "reflejos", player_ids: ["u1", "u2"] });
+    const r2 = round({
+      id: "r2", game: "ruleta", target_user_id: "u2", player_ids: ["u1", "u2"],
+      created_at: "2026-12-19T20:05:00Z",
+    });
+    const r3 = round({
+      id: "r3", game: "moneda", target_user_id: "u1", coin_choice: null, coin_result: null, player_ids: ["u1", "u2"],
+      created_at: "2026-12-19T20:10:00Z",
+    });
+    const scores = [score("r1", "u1", 200), score("r1", "u2", 300)];
+
+    expect(latestCompletedRound([r1, r2, r3], scores, members)?.round.id).toBe("r2");
+
+    const standings = computeTableLeaderboard([r1, r2, r3], scores, members);
+    const cata = standings.find((s) => s.uid === "u1");
+    const pablo = standings.find((s) => s.uid === "u2");
+    expect(cata?.avgScoreMs).toBe(200);
+    expect(pablo?.avgScoreMs).toBe(300);
+    expect(pablo?.wins).toBe(1);
+    expect(pablo?.roundsPlayed).toBe(2);
+    expect(pablo?.bestByGame).toEqual({ reflejos: 300 });
   });
 });

@@ -17,6 +17,8 @@ const board = (ready: string): Copy => ({
   ready: `Toca para empezar. ${ready}`, wait: "Prepárate.", go: "", early: "Ese tiempo no cuenta. Toca para intentarlo otra vez.",
 });
 
+const chance = (ready: string): Copy => ({ ready, wait: "Preparando…", go: "", early: "" });
+
 /** Instrucciones de cada juego según la fase. */
 export const INSTRUCTIONS: Record<GameKind, Copy> = {
   reflejos: {
@@ -42,4 +44,6 @@ export const INSTRUCTIONS: Record<GameKind, Copy> = {
   colores: board("Toca el color en que está escrita la palabra, no lo que dice. Cada error suma 1 s."),
   memoria: board("Da vuelta las cartas de a dos hasta encontrar los 6 pares."),
   distinto: board("Un cuadro tiene otro tono. Encuéntralo en 6 tableros. Cada error suma 1 s."),
+  ruleta: chance("Gira la ruleta y una persona no paga su parte."),
+  moneda: chance("Quien se la juega elige cara o sello mientras el resto observa."),
 };

@@ -24,13 +24,13 @@ export function PersonRow({ mesa, member: m, featured = false }: { mesa: MesaMod
         </span>
         {tip > 0 && <span className="num muted" style={{ display: "block", marginTop: 2, fontSize: 13 }}>Incluye {money(tip, cur)} de propina</span>}
       </span>
-      {closed || split.owed[m.user_id] > 0
+      {closed || split.owed[m.user_id] > 0 || owed > 0
         ? <span className="num" style={{ fontSize: 18, fontWeight: mine ? 600 : 500 }}>{money(owed, cur)}</span>
         : <span className="muted" style={{ fontSize: 14 }}>Eligiendo</span>}
     </>
   );
   const label = mine ? { role: "group", "aria-label": "Tu parte" } : {};
-  if (!lines.length) return <div className={`debe-row${mine ? " me" : ""}`} {...label}>{row}</div>;
+  if (!lines.length && !breakdown) return <div className={`debe-row${mine ? " me" : ""}`} {...label}>{row}</div>;
   return (
     <details className={`debe-item${mine ? " me" : ""}`} open={mine || undefined} {...label}>
       <summary className="debe-row">
@@ -38,7 +38,7 @@ export function PersonRow({ mesa, member: m, featured = false }: { mesa: MesaMod
         <svg className="debe-chevron" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6" /></svg>
       </summary>
       <div className="debe-detail">
-        <p>{describeLines(lines)}</p>
+        {lines.length > 0 && <p>{describeLines(lines)}</p>}
         {breakdown && <p className="num">{breakdown}</p>}
       </div>
     </details>
