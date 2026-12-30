@@ -18,7 +18,7 @@ async function join(page: Page, code: string, name: string) {
 test("the payer leaves bank details once, friends copy them and the payer sees who is missing", async ({ page, browser, baseURL, request }, testInfo) => {
   test.setTimeout(90_000);
   await page.goto("/");
-  await page.getByRole("button", { name: "Nueva salida" }).click();
+  await page.getByRole("button", { name: "Nueva salida" }).first().click();
   await page.getByLabel("Tu nombre").fill("Cata");
   await page.getByRole("button", { name: "Continuar" }).click();
   await page.getByRole("link", { name: "Partes iguales, solo con el total" }).click();
@@ -88,11 +88,11 @@ test("the payer leaves bank details once, friends copy them and the payer sees w
     const mine = line(ana, /a Pedro$/).filter({ hasText: /Le (debes|pagaste)/ });
     await mine.getByRole("button", { name: "Copiar" }).click();
     await expect(mine.getByRole("status")).toHaveText("Datos copiados");
-    expect(await ana.evaluate(() => navigator.clipboard.readText())).toBe(
+    expect((await ana.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, "\n")).toBe(
       "Pedro Soto\n12.345.678-5\nBanco de Chile\nCuenta corriente\n001234567\npedro@correo.cl",
     );
     // Quien solo debe ve su transferencia, no la de otra persona.
-    await expect(transfers(ana).getByRole("group")).toHaveCount(1);
+    await expect(transfers(ana).locator(".transfer")).toHaveCount(1);
     await expect(transfers(ana)).not.toContainText("Cata");
 
     await transfers(ana).screenshot({ path: testInfo.outputPath("debtor-lines.png") });

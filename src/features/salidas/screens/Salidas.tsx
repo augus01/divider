@@ -77,6 +77,7 @@ export function Salidas({ uid, onSession }: { uid: string | null; onSession: (ui
                       <p className="eyebrow row" style={{ gap: 8, fontWeight: 500 }}>
                         <span className="dot" style={{ width: 8, height: 8, background: "var(--menta)" }} />
                         {s.status === "open" ? "En vivo" : "Revisando boleta"} · {people(s.people)}
+                        {s.isDemo && <span className="pill pill-panel salida-demo">Demo</span>}
                       </p>
                       <p className="eyebrow">{shortDate(s.date)}<span className="salidas-desk"> · {s.code}</span></p>
                     </div>
@@ -109,7 +110,10 @@ export function Salidas({ uid, onSession }: { uid: string | null; onSession: (ui
                 <div key={s.billId} className="list-row salida-row">
                   <a href={`#/b/${s.billId}/resumen`} className="salida-row-link">
                     <div style={{ minWidth: 0, flex: "1 1 auto" }}>
-                      <p className="name">{title(s)}</p>
+                      <p className="name row" style={{ gap: 8, flexWrap: "wrap" }}>
+                        <span>{title(s)}</span>
+                        {s.isDemo && <span className="pill pill-indigo salida-demo">Demo</span>}
+                      </p>
                       <p className="sub">{shortDate(s.date)} · {people(s.people)}</p>
                     </div>
                     <p className="num salidas-desk salida-total">{money(s.total, s.currency)}</p>

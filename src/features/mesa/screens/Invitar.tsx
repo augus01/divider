@@ -1,10 +1,13 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { TableShell, useTable } from "@/features/cuenta";
+import { prefetchRounds } from "@/features/minijuegos";
+import { prefetchPagos } from "@/features/pagos";
 import { go } from "@/shared/navigation";
 import { LoadError } from "@/components/LoadError";
 import { LogoLoader } from "@/components/LogoLoader";
 import { Qr, joinUrl } from "@/components/Qr";
 import { shareLink } from "@/shared/shareLink";
+import { useDemoPlay } from "../hooks/useDemoPlay";
 
 const BACK = <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 5l-7 7 7 7" /></svg>;
 const SHARE = <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" /></svg>;
@@ -14,6 +17,9 @@ const COPY = <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" 
 export function Invitar({ billId, uid, fromMesa }: { billId: string; uid: string; fromMesa: boolean }) {
   const { data, error, reload } = useTable(billId);
   const [note, setNote] = useState<string | null>(null);
+
+  useEffect(() => { void prefetchRounds(billId); void prefetchPagos(billId); }, [billId]);
+  useDemoPlay({ data, uid, allowClaims: false, reloadTable: reload });
 
   if (error) return <LoadError what="la salida" onRetry={() => void reload()} />;
   if (!data) return <LogoLoader label="Cargando…" />;
@@ -38,7 +44,7 @@ export function Invitar({ billId, uid, fromMesa }: { billId: string; uid: string
       {!fromMesa && (
         <header className="step-top">
           <a href={`#/b/${billId}/revision`} className="icon-44" aria-label="Volver a revisar la boleta">{BACK}</a>
-          <p className="eyebrow">Paso 3 de 3</p>
+          <p className="eyebrow">{bill.is_demo ? "Demo · Paso 2 de 2" : "Paso 3 de 3"}</p>
         </header>
       )}
 

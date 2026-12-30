@@ -131,6 +131,8 @@ describe("tableView", () => {
 it("describe lo que lleva cada persona", () => {
   expect(describeLines()).toBe("");
   expect(describeLines([{ name: "Pizza", fraction: .5 }, { name: "Jugo", fraction: 1 }])).toBe("la mitad del Pizza y Jugo");
+  expect(describeLines([{ name: "Cappuccino", fraction: .5, units: 1 }, { name: "Medialuna", fraction: 1, units: 2 }]))
+    .toBe("1 Cappuccino y 2 Medialuna");
 });
 
 it("dice si la mesa se puede cerrar y qué falta", () => {

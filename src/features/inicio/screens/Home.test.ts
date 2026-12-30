@@ -13,3 +13,12 @@ it("enlaza la política de privacidad y muestra los plazos compartidos", () => {
   expect(html).toContain(`Las fotos de boletas se borran a los ${RECEIPT_PHOTO_DAYS} días y la salida completa a los ${BILL_DAYS}.`);
   expect(html).toContain('href="#/privacidad">Cómo cuidamos tus datos</a>');
 });
+
+it("enlaza directamente a Mis salidas y carga las cuatro capturas sin carga diferida", () => {
+  const html = renderToStaticMarkup(createElement(Home, { onSession: vi.fn() }));
+  expect(html).toContain('href="#/salidas"');
+  for (const file of ["salidas.png", "foto.png", "verificar.png", "qr.png"]) {
+    expect(html).toContain(`/pantallas/${file}`);
+  }
+  expect(html).not.toContain('loading="lazy"');
+});

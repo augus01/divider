@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { money } from "@/shared/format";
 import { prefetchTable, receiptTip, useTable } from "@/features/cuenta";
+import { prefetchRounds } from "@/features/minijuegos";
+import { prefetchPagos } from "@/features/pagos";
 import { saveReceipt } from "../api/receipts";
 import { niceName } from "../domain/review";
 import { go } from "@/shared/navigation";
@@ -21,6 +23,7 @@ export function Dividir({ billId, receiptId }: { billId: string; receiptId?: str
 
   const receipt = data && (receiptId ? data.receipts.find((r) => r.id === receiptId) : data.receipts[0]);
   const missing = data !== null && !receipt;
+  useEffect(() => { void prefetchRounds(billId); void prefetchPagos(billId); }, [billId]);
   useEffect(() => { if (missing) location.replace(`#${photoPath}`); }, [missing, photoPath]);
 
   if (loadError) return <LoadError what="la boleta" onRetry={() => void reload()} />;
@@ -53,11 +56,16 @@ export function Dividir({ billId, receiptId }: { billId: string; receiptId?: str
     go(receiptId ? `/b/${billId}` : `/b/${billId}/qr`);
   }
 
+  const isFirst = receipt === receipts[0];
+  const backHref = isFirst && bill.is_demo ? "#/salidas" : `#${photoPath}`;
+  const backLabel = isFirst && bill.is_demo ? "Volver a Mis salidas" : "Volver a la foto";
+  const stepLabel = !isFirst ? "Otra boleta" : bill.is_demo ? "Demo · Paso 1 de 2" : "Paso 2 de 3";
+
   return (
     <main className="app" style={{ paddingTop: 16 }}>
       <header className="step-top">
-        <a href={`#${photoPath}`} className="icon-44" aria-label="Volver a la foto">{BACK}</a>
-        <p className="eyebrow">{receipt !== receipts[0] ? "Otra boleta" : "Paso 2 de 3"}</p>
+        <a href={backHref} className="icon-44" aria-label={backLabel}>{BACK}</a>
+        <p className="eyebrow">{stepLabel}</p>
       </header>
 
       <div className="choice-total">

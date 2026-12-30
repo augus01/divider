@@ -1,6 +1,7 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { cachedTable, prefetchTable, receiptTip, type Bill, type Receipt, type TableData } from "@/features/cuenta";
 import { prefetchRounds } from "@/features/minijuegos";
+import { prefetchPagos } from "@/features/pagos";
 import { money } from "@/shared/format";
 import { errorMessage, MAX_AMOUNT_MESSAGE } from "@/shared/errors";
 import { parseAmount, type ReviewIssue } from "@/shared/receipt";
@@ -88,6 +89,7 @@ export function Review({ billId, receiptId, equal: startEqual }: { billId: strin
     const known = cachedTable(billId);
     if (known) show(known);
     void prefetchRounds(billId);
+    void prefetchPagos(billId);
     void prefetchTable(billId).then((error) => {
       if (!alive) return;
       if (error) { setError(error); setLoading(false); return; }
@@ -192,7 +194,7 @@ export function Review({ billId, receiptId, equal: startEqual }: { billId: strin
       onChangeCapture={() => { touched.current = true; }} onClickCapture={() => { touched.current = true; }}>
       <header className="step-top">
         <a href={`#${backPath}`} className="icon-44" aria-label={backLabel}>{BACK}</a>
-        <p className="eyebrow">{extra ? "Otra boleta" : "Paso 2 de 3"}</p>
+        <p className="eyebrow">{extra ? "Otra boleta" : bill?.is_demo ? "Demo · Paso 1 de 2" : "Paso 2 de 3"}</p>
       </header>
 
       <div>
