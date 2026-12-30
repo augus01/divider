@@ -33,3 +33,7 @@ export async function createBill(hostName: string): Promise<string> {
   if (error) throw new Error(failureMessage(error, "No pudimos crear la salida. Intenta de nuevo."));
   return data.id;
 }
+
+export function deleteBill(billId: string) {
+  return rpc<string[]>("delete_bill", { p_bill_id: billId });
+}
