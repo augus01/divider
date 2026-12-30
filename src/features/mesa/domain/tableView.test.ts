@@ -126,6 +126,34 @@ describe("tableView", () => {
   it("cerrada: las rondas ya no cambian lo guardado", () => {
     expect(tableView(data("closed"), "ana", betoLost).amounts).toEqual({ ana: 5_700, beto: 5_300 });
   });
+
+  it("abierta: aplica recargo fijo, ruleta (con propina en $0) y cara o sello conservando el total", () => {
+    const fixed: RoundResults = {
+      rounds: [round("r-fixed", 1, { castigo_kind: "monto", castigo_amount: 2_000 })],
+      scores: [score("r-fixed", "ana", 200), score("r-fixed", "beto", 400)],
+    };
+    expect(tableView(data("open"), "ana", fixed).amounts).toEqual({ ana: 3_500, beto: 7_500 });
+
+    const roulette: RoundResults = {
+      rounds: [round("r-ruleta", 2, { game: "ruleta", castigo_kind: "none", target_user_id: "ana", player_ids: ["ana", "beto"] })],
+      scores: [],
+    };
+    const rView = tableView(data("open"), "ana", roulette);
+    expect(rView.amounts).toEqual({ ana: 0, beto: 11_000 });
+    expect(rView.breakdownOf("ana")).toBe("Consumo $5.000 + propina $500 − descuento $5.500");
+
+    const coinPending: RoundResults = {
+      rounds: [...roulette.rounds, round("r-moneda", 3, { game: "moneda", castigo_kind: "none", target_user_id: "beto", coin_choice: null, coin_result: null, player_ids: ["ana", "beto"] })],
+      scores: [],
+    };
+    expect(tableView(data("open"), "ana", coinPending).amounts).toEqual({ ana: 0, beto: 11_000 });
+
+    const coinLost: RoundResults = {
+      rounds: [round("r-moneda", 3, { game: "moneda", castigo_kind: "none", target_user_id: "beto", coin_choice: "cara", coin_result: "sello", player_ids: ["ana", "beto"] })],
+      scores: [],
+    };
+    expect(tableView(data("open"), "ana", coinLost).amounts).toEqual({ ana: 0, beto: 11_000 });
+  });
 });
 
 it("describe lo que lleva cada persona", () => {

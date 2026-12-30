@@ -1,5 +1,5 @@
 import type { Member } from "@/features/cuenta";
-import { computeLeaderboard, computeTableLeaderboard, GAMES, GAME_KINDS, type GameRound, type GameScore } from "../domain/games";
+import { coinWon, computeLeaderboard, computeTableLeaderboard, GAMES, GAME_KINDS, isChanceGame, type GameRound, type GameScore } from "../domain/games";
 
 type StandingsProps = {
   rounds: GameRound[]; scores: GameScore[]; members: Member[]; uid: string; onSelectRound: (roundId: string) => void;
@@ -9,6 +9,30 @@ type StandingsProps = {
 export function Standings({ rounds, scores, members, uid, onSelectRound }: StandingsProps) {
   const standings = computeTableLeaderboard(rounds, scores, members);
   const label = (u: string, n: string) => (u === uid ? "Tú" : n);
+  const memberName = (u: string | null | undefined) => {
+    if (!u) return "Jugador";
+    const found = members.find((m) => m.user_id === u);
+    return label(u, found?.name ?? "Jugador");
+  };
+
+  function roundSummary(rd: GameRound) {
+    const rb = computeLeaderboard(rd, scores, members);
+    if (rd.game === "ruleta") {
+      return `No paga ${memberName(rd.target_user_id)}`;
+    }
+    if (rd.game === "moneda") {
+      const target = memberName(rd.target_user_id);
+      if (!rd.coin_result) return `Esperando lanzamiento de ${target}`;
+      return coinWon(rd)
+        ? `${target} no paga (${rd.coin_result})`
+        : `${target} paga doble (${rd.coin_result})`;
+    }
+    const top = rb.winners[0];
+    const playerCount = rb.done.length + rb.pending.length;
+    return top
+      ? `${GAMES[rd.game].ranked ? "1.º" : "Mejor"} ${label(top.uid, top.name)} (${top.ms} ms) · ${rb.done.length}/${playerCount}`
+      : `En curso · 0/${playerCount}`;
+  }
 
   return (
     <div className="stack" style={{ gap: 16 }}>
@@ -16,7 +40,7 @@ export function Standings({ rounds, scores, members, uid, onSelectRound }: Stand
         {standings.map((s, idx) => {
           const first = idx === 0 && s.roundsPlayed > 0;
           const bests = GAME_KINDS
-            .filter((g) => s.bestByGame[g] != null)
+            .filter((g) => !isChanceGame(g) && s.bestByGame[g] != null)
             .map((g) => `${GAMES[g].t}: ${s.bestByGame[g]} ms`);
           return (
             <li
@@ -30,9 +54,11 @@ export function Standings({ rounds, scores, members, uid, onSelectRound }: Stand
               <div style={{ flex: 1, minWidth: 0 }}>
                 <p className="name">{label(s.uid, s.name)}</p>
                 <p className="sub num">
-                  {s.roundsPlayed > 0
+                  {bests.length > 0
                     ? bests.join(" · ")
-                    : "Sin puntajes aún"}
+                    : s.roundsPlayed > 0
+                      ? "Solo rondas de azar"
+                      : "Sin puntajes aún"}
                 </p>
               </div>
               <div style={{ textAlign: "right" }}>
@@ -51,9 +77,6 @@ export function Standings({ rounds, scores, members, uid, onSelectRound }: Stand
         <div className="list">
           {rounds.map((rd, idx) => {
             const num = rounds.length - idx;
-            const rb = computeLeaderboard(rd, scores, members);
-            const top = rb.winners[0];
-            const playerCount = rb.done.length + rb.pending.length;
             return (
               <button
                 key={rd.id}
@@ -64,11 +87,7 @@ export function Standings({ rounds, scores, members, uid, onSelectRound }: Stand
               >
                 <div style={{ minWidth: 0 }}>
                   <p className="name">Ronda {num} · {GAMES[rd.game].t}</p>
-                  <p className="sub num">
-                    {top
-                      ? `${GAMES[rd.game].ranked ? "1.º" : "Mejor"} ${label(top.uid, top.name)} (${top.ms} ms) · ${rb.done.length}/${playerCount}`
-                      : `En curso · 0/${playerCount}`}
-                  </p>
+                  <p className="sub num">{roundSummary(rd)}</p>
                 </div>
                 <span className="pill pill-gray">Ver</span>
               </button>

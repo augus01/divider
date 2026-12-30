@@ -1,6 +1,6 @@
 import { readRows, rpc } from "@/infrastructure/http";
 import { poll, pollFailure } from "@/shared/poll";
-import type { CastigoKind, GameKind, GameRound, GameScore } from "../domain/games";
+import type { CastigoKind, CoinSide, GameKind, GameRound, GameScore } from "../domain/games";
 
 export async function loadRoundResults(billId: string, signal?: AbortSignal) {
   const bill_id = `eq.${billId}`;
@@ -57,10 +57,28 @@ export function joinLobby<Draft>(
   }, 3000);
 }
 
-export async function createRound(billId: string, { game, kind, pct }: { game: GameKind; kind: CastigoKind; pct: number }) {
+export type CreateRoundInput = {
+  game: GameKind;
+  kind: CastigoKind;
+  pct: number;
+  amount?: number | null;
+  target?: string | null;
+};
+
+export async function createRound(billId: string, { game, kind, pct, amount = null, target = null }: CreateRoundInput) {
   const { data, error } = await rpc<GameRound>("create_game_round", {
-    p_bill_id: billId, p_game: game, p_castigo_kind: kind, p_castigo_pct: pct,
+    p_bill_id: billId,
+    p_game: game,
+    p_castigo_kind: kind,
+    p_castigo_pct: pct,
+    p_castigo_amount: kind === "monto" ? amount : null,
+    p_target_user_id: game === "moneda" ? target : null,
   });
+  return { round: data, error };
+}
+
+export async function flipRoundCoin(roundId: string, choice: CoinSide) {
+  const { data, error } = await rpc<GameRound>("flip_round_coin", { p_round_id: roundId, p_choice: choice });
   return { round: data, error };
 }
 

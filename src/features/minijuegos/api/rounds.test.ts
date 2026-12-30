@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { joinLobby } from "./rounds";
+import { createRound, flipRoundCoin, joinLobby } from "./rounds";
 
 const { rpc, readRows } = vi.hoisted(() => ({ rpc: vi.fn(), readRows: vi.fn() }));
 vi.mock("@/infrastructure/http", () => ({ rpc, readRows }));
@@ -49,4 +49,30 @@ it("clears stale presence on failure and backs off", async () => {
   await vi.advanceTimersByTimeAsync(1);
   expect(rpc).toHaveBeenCalledTimes(3);
   lobby.stop();
+});
+
+it("sends fixed amount and coin target parameters on createRound and calls flip_round_coin", async () => {
+  rpc.mockResolvedValue({ data: { id: "r1" }, error: null });
+  await createRound("bill-1", { game: "reflejos", kind: "monto", pct: 10, amount: 3500 });
+  expect(rpc).toHaveBeenCalledWith("create_game_round", {
+    p_bill_id: "bill-1",
+    p_game: "reflejos",
+    p_castigo_kind: "monto",
+    p_castigo_pct: 10,
+    p_castigo_amount: 3500,
+    p_target_user_id: null,
+  });
+
+  await createRound("bill-1", { game: "moneda", kind: "none", pct: 10, amount: 2000, target: "u2" });
+  expect(rpc).toHaveBeenLastCalledWith("create_game_round", {
+    p_bill_id: "bill-1",
+    p_game: "moneda",
+    p_castigo_kind: "none",
+    p_castigo_pct: 10,
+    p_castigo_amount: null,
+    p_target_user_id: "u2",
+  });
+
+  await flipRoundCoin("r1", "cara");
+  expect(rpc).toHaveBeenLastCalledWith("flip_round_coin", { p_round_id: "r1", p_choice: "cara" });
 });

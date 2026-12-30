@@ -52,7 +52,7 @@ test("the game is chosen from a cover flow by swiping, tapping a cover or using 
   await openLobby(page);
   await openPicker(page);
   const sheet = page.getByRole("dialog", { name: "Elige el juego" });
-  await expect(sheet.getByRole("group", { name: "Juego", exact: true }).getByRole("radio")).toHaveCount(8);
+  await expect(sheet.getByRole("group", { name: "Juego", exact: true }).getByRole("radio")).toHaveCount(10);
   await expect(picked(page)).toHaveText("Reflejos");
 
   // Mientras se arrastra se ve el juego del centro, pero se elige recién al soltar.
@@ -101,7 +101,7 @@ test("the game is chosen from a cover flow by swiping, tapping a cover or using 
 
   await page.getByRole("button", { name: "Recargo Sin recargo" }).click();
   const recargo = page.getByRole("dialog", { name: "Recargo al último" });
-  await recargo.getByRole("radio", { name: /^Con recargo/ }).check({ force: true });
+  await recargo.getByRole("radio", { name: /^Porcentaje/ }).check({ force: true });
   await expect(recargo).toContainText("El último paga un % extra sobre lo suyo");
   await recargo.getByRole("button", { name: "15%", exact: true }).click();
   await page.setViewportSize({ width: 390, height: 844 });
@@ -109,6 +109,12 @@ test("the game is chosen from a cover flow by swiping, tapping a cover or using 
   await recargo.getByRole("button", { name: "Cerrar", exact: true }).click();
   await expect(page.getByRole("button", { name: "Recargo 15% al último" })).toBeVisible();
   await page.getByRole("button", { name: "Recargo 15% al último" }).click();
+  await recargo.getByRole("radio", { name: /^Monto fijo/ }).check({ force: true });
+  await recargo.getByRole("button", { name: "$5.000", exact: true }).click();
+  await recargo.getByLabel("Monto fijo del recargo").fill("3500");
+  await recargo.getByRole("button", { name: "Listo", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Recargo $3.500 al último" })).toBeVisible();
+  await page.getByRole("button", { name: "Recargo $3.500 al último" }).click();
   await recargo.getByRole("radio", { name: /^Sin recargo/ }).check({ force: true });
   await recargo.getByRole("button", { name: "Listo", exact: true }).click();
   await expect(page.getByRole("button", { name: "Recargo Sin recargo" })).toBeVisible();
@@ -217,3 +223,99 @@ for (const { game, unit, color, play } of PLAY) {
     await expect(page.getByRole("listitem").filter({ hasText: "Tú" })).toContainText(unit);
   });
 }
+
+async function createEqualTableWithGuest(page: Page, browser: Parameters<Parameters<typeof test>[1]>[0]["browser"], baseURL: string | undefined) {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Nueva salida" }).first().click();
+  await page.getByLabel("Tu nombre").fill("Cata");
+  await page.getByRole("button", { name: "Continuar" }).click();
+  await page.getByRole("link", { name: "Partes iguales, solo con el total" }).click();
+  await page.getByLabel("Total de la boleta").fill("10000");
+  await page.getByRole("button", { name: "Todo bien, crear la salida" }).click();
+  const code = (await page.locator(".qr-code").textContent()) ?? "";
+  await page.getByRole("button", { name: "Ir a la salida" }).click();
+  await page.getByRole("link", { name: "Ver boleta" }).click();
+  await page.getByRole("group", { name: /^Propina de/ }).getByRole("button", { name: "10%" }).click();
+  await page.getByRole("navigation", { name: "Navegación de la salida" }).getByRole("link", { name: "Juegos" }).click();
+  await expect(page.getByRole("heading", { name: "Lobby de la salida" })).toBeVisible();
+
+  const guestContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const guest = await guestContext.newPage();
+  await guest.goto(`${baseURL}/#/m/${code}`);
+  await guest.getByLabel("Tu nombre").fill("Gabo");
+  await guest.getByRole("button", { name: "Entrar", exact: true }).click();
+  await expect(guest.getByRole("heading", { name: "Partes iguales" })).toBeVisible();
+  await guest.getByRole("navigation", { name: "Navegación de la salida" }).getByRole("link", { name: "Juegos" }).click();
+  await expect(guest.getByRole("heading", { name: "Lobby de la salida" })).toBeVisible();
+
+  return { guestContext, guest };
+}
+
+async function pickGame(page: Page, game: string) {
+  await openPicker(page);
+  const radio = page.getByRole("radio", { name: new RegExp(`^${game}\\.`) });
+  await radio.focus();
+  await page.keyboard.press("Space");
+  await expect(radio).toBeChecked();
+  await button(page, "Listo").click();
+}
+
+test("plays Ruleta with two players, syncs the same winner and leaves them at $0 including tip", async ({ page, browser, baseURL }) => {
+  const { guestContext, guest } = await createEqualTableWithGuest(page, browser, baseURL);
+  try {
+    await pickGame(page, "Ruleta");
+    await expect(page.getByRole("button", { name: "Recargo Uno no paga" })).toBeDisabled();
+    await expect(guest.getByRole("region", { name: "Juego elegido" })).toContainText("Uno no paga", { timeout: 10_000 });
+    await guest.getByRole("button", { name: "Estoy listo" }).click();
+    await expect(button(page, "Iniciar Ruleta")).toBeEnabled({ timeout: 10_000 });
+    await button(page, "Iniciar Ruleta").click();
+
+    await expect(page.getByRole("button", { name: "Ver resultado" })).toBeVisible({ timeout: 15_000 });
+    await expect(guest.getByRole("button", { name: "Ver resultado" })).toBeVisible({ timeout: 15_000 });
+
+    const hostWon = await page.getByRole("heading", { name: "No pagas" }).isVisible();
+    if (hostWon) {
+      await expect(guest.getByRole("heading", { name: "Cata no paga" })).toBeVisible();
+    } else {
+      await expect(page.getByRole("heading", { name: "Gabo no paga" })).toBeVisible();
+      await expect(guest.getByRole("heading", { name: "No pagas" })).toBeVisible();
+    }
+
+    await page.getByRole("button", { name: "Ver el resumen final" }).click();
+    const amounts = await page.getByRole("region", { name: "Cada uno debe" }).locator(".debe-row").allInnerTexts();
+    const values = amounts.map((t) => Number((t.match(/\$[\d.]+(?!.*\$)/s)?.[0] ?? "").replace(/\D/g, ""))).toSorted((a, b) => a - b);
+    expect(values).toEqual([0, 11000]);
+  } finally {
+    await guestContext.close();
+  }
+});
+
+test("plays Cara o sello with lobby consent, live observer view and double-or-nothing totals", async ({ page, browser, baseURL }) => {
+  const { guestContext, guest } = await createEqualTableWithGuest(page, browser, baseURL);
+  try {
+    await pickGame(page, "Cara o sello");
+    await page.getByRole("button", { name: /^Quién se la juega/ }).click();
+    const targetDialog = page.getByRole("dialog", { name: "Quién se la juega" });
+    await targetDialog.getByRole("radio", { name: "Gabo" }).check({ force: true });
+    await targetDialog.getByRole("button", { name: "Listo", exact: true }).click();
+
+    await expect(guest.getByRole("region", { name: "Juego elegido" })).toContainText("Tú no pagas o pagas doble", { timeout: 10_000 });
+    await guest.getByRole("button", { name: "Estoy listo" }).click();
+    await expect(button(page, "Iniciar Cara o sello")).toBeEnabled({ timeout: 10_000 });
+    await button(page, "Iniciar Cara o sello").click();
+
+    await expect(page.getByRole("heading", { name: "Observando" })).toBeVisible({ timeout: 10_000 });
+    await expect(guest.getByRole("button", { name: "Cara", exact: true })).toBeVisible({ timeout: 10_000 });
+    await guest.getByRole("button", { name: "Cara", exact: true }).click();
+
+    await expect(guest.getByRole("button", { name: "Ver resultado" })).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByRole("button", { name: "Ver resultado" })).toBeVisible({ timeout: 10_000 });
+
+    await page.getByRole("button", { name: "Ver el resumen final" }).click();
+    const amounts = await page.getByRole("region", { name: "Cada uno debe" }).locator(".debe-row").allInnerTexts();
+    const values = amounts.map((t) => Number((t.match(/\$[\d.]+(?!.*\$)/s)?.[0] ?? "").replace(/\D/g, ""))).toSorted((a, b) => a - b);
+    expect(values).toEqual([0, 11000]);
+  } finally {
+    await guestContext.close();
+  }
+});

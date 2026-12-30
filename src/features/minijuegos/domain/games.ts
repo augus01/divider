@@ -1,8 +1,10 @@
-import { largestRemainder, surcharge, type Member } from "@/features/cuenta";
+import type { Member } from "@/features/cuenta";
 
-export type CastigoKind = "none" | "recargo";
+export type CastigoKind = "none" | "recargo" | "monto";
+export type CoinSide = "cara" | "sello";
 export type BoardGame = "punteria" | "orden" | "colores" | "memoria" | "distinto";
-export type GameKind = "reflejos" | "pulso" | "latido" | BoardGame;
+export type ChanceGame = "ruleta" | "moneda";
+export type GameKind = "reflejos" | "pulso" | "latido" | BoardGame | ChanceGame;
 
 export type GameRound = {
   id: string;
@@ -10,6 +12,14 @@ export type GameRound = {
   game: GameKind;
   castigo_kind: CastigoKind;
   castigo_pct: number;
+  /** Monto fijo del recargo en moneda de la salida cuando `castigo_kind === "monto"`. */
+  castigo_amount?: number | null;
+  /** En `ruleta`: ganador sorteado. En `moneda`: retador que lanza. */
+  target_user_id?: string | null;
+  /** Lado elegido por el retador en `moneda`. */
+  coin_choice?: CoinSide | null;
+  /** Lado obtenido en el lanzamiento de `moneda`. */
+  coin_result?: CoinSide | null;
   created_by: string;
   created_at: string;
   /** Quienes estaban en la sala al partir. Sin lista (rondas antiguas) juegan todos los integrantes. */
@@ -24,7 +34,17 @@ export type GameScore = {
   created_at: string;
 };
 
-export const GAMES: Record<GameKind, { t: string; d: string; unit: string; max: number; min: number; ranked: boolean }> = {
+export type GameMeta = {
+  t: string;
+  d: string;
+  unit: string;
+  max: number;
+  min: number;
+  ranked: boolean;
+  chance?: true;
+};
+
+export const GAMES: Record<GameKind, GameMeta> = {
   reflejos: { t: "Reflejos", d: "Toca lo más rápido posible cuando aparece la señal", unit: "ms", min: 100, max: 3000, ranked: true },
   pulso: { t: "Pulso", d: "Para el reloj en los 5 segundos exactos, a ciegas", unit: "ms de error", min: 0, max: 5000, ranked: true },
   latido: { t: "Latido grupal", d: "Todos tocan al ritmo. Nadie pierde ni hay recargo", unit: "ms de desfase", min: 0, max: 1000, ranked: false },
@@ -33,13 +53,20 @@ export const GAMES: Record<GameKind, { t: string; d: string; unit: string; max: 
   colores: { t: "Colores", d: "Toca el color en que está escrita la palabra, no lo que dice", unit: "ms por palabra", min: 100, max: 5000, ranked: true },
   memoria: { t: "Memoria", d: "Da vuelta las cartas y encuentra los 6 pares", unit: "ms por carta", min: 100, max: 5000, ranked: true },
   distinto: { t: "El distinto", d: "Encuentra el cuadro de otro tono en 6 tableros", unit: "ms por tablero", min: 100, max: 5000, ranked: true },
+  ruleta: { t: "Ruleta", d: "Gira la ruleta y una persona del grupo no paga su parte", unit: "", min: 0, max: 0, ranked: false, chance: true },
+  moneda: { t: "Cara o sello", d: "Una persona se la juega: si acierta no paga, si falla paga doble", unit: "", min: 0, max: 0, ranked: false, chance: true },
 };
 
 export const GAME_KINDS = Object.keys(GAMES) as GameKind[];
 
+export const isChanceGame = (game: GameKind): game is ChanceGame => Boolean(GAMES[game].chance);
+
+export const coinWon = (round: Pick<GameRound, "game" | "coin_choice" | "coin_result">): boolean | null =>
+  round.game === "moneda" && round.coin_choice && round.coin_result ? round.coin_choice === round.coin_result : null;
+
 /** Valida que el tiempo sea plausible para el juego (fuera de rango no cuenta). */
 export const plausible = (g: GameKind, ms: number | null | undefined): ms is number =>
-  ms != null && Number.isFinite(ms) && ms >= GAMES[g].min && ms <= GAMES[g].max;
+  !isChanceGame(g) && ms != null && Number.isFinite(ms) && ms >= GAMES[g].min && ms <= GAMES[g].max;
 
 export const wasMemberAtRound = (joinedAt: string | undefined, round: GameRound): boolean =>
   !joinedAt || Date.parse(joinedAt) <= Date.parse(round.created_at);
@@ -66,12 +93,54 @@ export type RoundLeaderboard = {
   syncPct: number;
 };
 
+function computeChanceLeaderboard(round: GameRound, members: Member[]): RoundLeaderboard {
+  const players = members
+    .filter((m) => playsRound(m.user_id, m.joined_at, round))
+    .sort((a, b) => a.user_id.localeCompare(b.user_id));
+  const target = players.find((m) => m.user_id === round.target_user_id);
+
+  if (round.game === "moneda" && !round.coin_result) {
+    return {
+      done: [],
+      pending: players.map((m) => ({ uid: m.user_id, name: m.name })),
+      allDone: false,
+      winners: [],
+      tiedLast: [],
+      avgMs: 0,
+      syncPct: 0,
+    };
+  }
+
+  if (!target || players.length < 2) {
+    return { done: [], pending: [], allDone: false, winners: [], tiedLast: [], avgMs: 0, syncPct: 0 };
+  }
+
+  const targetWins = round.game === "ruleta" || coinWon(round) === true;
+  const ordered = [target, ...players.filter((m) => m.user_id !== target.user_id)];
+  const done: LeaderboardEntry[] = ordered.map((m) => {
+    const isTarget = m.user_id === target.user_id;
+    const isWinner = isTarget ? targetWins : !targetWins;
+    return { uid: m.user_id, name: m.name, ms: 0, rank: isWinner ? 1 : 2, createdAt: round.created_at };
+  });
+  return {
+    done,
+    pending: [],
+    allDone: true,
+    winners: done.filter((d) => d.rank === 1),
+    tiedLast: [],
+    avgMs: 0,
+    syncPct: 0,
+  };
+}
+
 /** Calcula el ranking de una ronda a partir de los puntajes guardados y los miembros de la mesa. */
 export function computeLeaderboard(
   round: GameRound,
   scores: GameScore[],
   members: Member[],
 ): RoundLeaderboard {
+  if (isChanceGame(round.game)) return computeChanceLeaderboard(round, members);
+
   const memberMap = new Map(members.map((m) => [m.user_id, m.name]));
   // Quien llegó después de creada la ronda, o no estaba en la sala al partir, no participa en ella.
   const lateIds = new Set(members.filter((m) => !playsRound(m.user_id, m.joined_at, round)).map((m) => m.user_id));
@@ -113,13 +182,6 @@ export function computeLeaderboard(
   return { done, pending, allDone, winners, tiedLast, avgMs, syncPct };
 }
 
-export type RoundSurcharge = {
-  extra: number;
-  each: number;
-  losers: (LeaderboardEntry & { extra: number })[];
-  others: (LeaderboardEntry & { discount: number })[];
-};
-
 export function latestCompletedRound(rounds: GameRound[], scores: GameScore[], members: Member[]) {
   const ordered = [...rounds].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at) || b.id.localeCompare(a.id));
   for (const round of ordered) {
@@ -127,54 +189,6 @@ export function latestCompletedRound(rounds: GameRound[], scores: GameScore[], m
     if (board.allDone) return { round, board };
   }
   return null;
-}
-
-/** Calcula el recargo del último lugar para una ronda terminada con castigo de recargo. */
-export function computeRoundSurcharge(
-  board: RoundLeaderboard,
-  round: GameRound,
-  parts: Record<string, number>,
-): RoundSurcharge | null {
-  if (!GAMES[round.game].ranked || round.castigo_kind !== "recargo") return null;
-  if (!board.allDone || board.tiedLast.length === 0) return null;
-  const loserIds = new Set(board.tiedLast.map((l) => l.uid));
-  const others = board.done.filter((d) => !loserIds.has(d.uid)).map((d) => ({ ...d, discount: 0 }));
-  if (!others.length) return null;
-  const losers = board.tiedLast.map((p) => ({ ...p, extra: surcharge(parts[p.uid] ?? 0, round.castigo_pct, 1).extra }));
-  const capacities = others.map((p) => Math.max(0, parts[p.uid] ?? 0));
-  const requested = losers.reduce((total, payer) => total + payer.extra, 0);
-  const extra = Math.min(requested, capacities.reduce((total, amount) => total + amount, 0));
-  if (extra < requested) {
-    const charges = largestRemainder(extra, losers.map((p) => p.extra));
-    losers.forEach((p, i) => { p.extra = charges[i]; });
-  }
-
-  let remaining = extra;
-  let recipients = others.map((_, i) => i);
-  while (recipients.length > 0) {
-    const share = Math.floor(remaining / recipients.length);
-    const funded = recipients.filter((i) => capacities[i] <= share);
-    if (!funded.length) {
-      const remainder = remaining % recipients.length;
-      recipients.forEach((i, j) => { others[i].discount = share + Number(j < remainder); });
-      break;
-    }
-    for (const i of funded) {
-      others[i].discount = capacities[i];
-      remaining -= capacities[i];
-    }
-    recipients = recipients.filter((i) => capacities[i] > share);
-  }
-  const each = Math.floor(extra / others.length);
-  return { extra, each, losers, others };
-}
-
-export function applyRoundSurcharge(amounts: Record<string, number>, payout: RoundSurcharge | null) {
-  if (!payout) return amounts;
-  const adjusted = { ...amounts };
-  for (const { uid, extra } of payout.losers) adjusted[uid] += extra;
-  for (const { uid, discount } of payout.others) adjusted[uid] -= discount;
-  return adjusted;
 }
 
 export type TableStanding = {
@@ -197,6 +211,7 @@ export function computeTableLeaderboard(
     uid: string;
     name: string;
     roundsPlayed: number;
+    timedRounds: number;
     wins: number;
     losses: number;
     bestByGame: Partial<Record<GameKind, number>>;
@@ -208,6 +223,7 @@ export function computeTableLeaderboard(
       uid: m.user_id,
       name: m.name,
       roundsPlayed: 0,
+      timedRounds: 0,
       wins: 0,
       losses: 0,
       bestByGame: {},
@@ -217,26 +233,40 @@ export function computeTableLeaderboard(
 
   for (const round of rounds) {
     const board = computeLeaderboard(round, scores, members);
+    const chance = isChanceGame(round.game);
     const ranked = GAMES[round.game].ranked;
     const winnerIds = new Set(
-      ranked && board.done.length >= 2 && board.winners.length < board.done.length
-        ? board.winners.map((w) => w.uid)
-        : [],
+      chance
+        ? round.game === "ruleta" || coinWon(round) === true
+          ? (round.target_user_id ? [round.target_user_id] : [])
+          : []
+        : ranked && board.done.length >= 2 && board.winners.length < board.done.length
+          ? board.winners.map((w) => w.uid)
+          : [],
     );
-    const loserIds = new Set(board.tiedLast.map((l) => l.uid));
+    const loserIds = new Set(
+      chance
+        ? round.game === "moneda" && coinWon(round) === false && round.target_user_id
+          ? [round.target_user_id]
+          : []
+        : board.tiedLast.map((l) => l.uid),
+    );
 
     for (const entry of board.done) {
       let row = stats.get(entry.uid);
       if (!row) {
-        row = { uid: entry.uid, name: entry.name, roundsPlayed: 0, wins: 0, losses: 0, bestByGame: {}, sumMs: 0 };
+        row = { uid: entry.uid, name: entry.name, roundsPlayed: 0, timedRounds: 0, wins: 0, losses: 0, bestByGame: {}, sumMs: 0 };
         stats.set(entry.uid, row);
       }
       row.roundsPlayed += 1;
-      row.sumMs += entry.ms;
+      if (!chance) {
+        row.timedRounds += 1;
+        row.sumMs += entry.ms;
+        const prev = row.bestByGame[round.game];
+        if (prev == null || entry.ms < prev) row.bestByGame[round.game] = entry.ms;
+      }
       if (winnerIds.has(entry.uid)) row.wins += 1;
       if (loserIds.has(entry.uid)) row.losses += 1;
-      const prev = row.bestByGame[round.game];
-      if (prev == null || entry.ms < prev) row.bestByGame[round.game] = entry.ms;
     }
   }
 
@@ -248,7 +278,7 @@ export function computeTableLeaderboard(
       wins: r.wins,
       losses: r.losses,
       bestByGame: r.bestByGame,
-      avgScoreMs: r.roundsPlayed > 0 ? Math.round(r.sumMs / r.roundsPlayed) : null,
+      avgScoreMs: r.timedRounds > 0 ? Math.round(r.sumMs / r.timedRounds) : null,
     }))
     .sort((a, b) =>
       b.wins - a.wins

@@ -4,8 +4,11 @@ import { computeLeaderboard, GAMES, plausible, playsRound, type GameKind } from 
 import { isBoardGame } from "../domain/boards";
 import { BEATS, INSTRUCTIONS, phaseTitle, type Phase } from "../domain/gameCopy";
 import { GameArt, gameColors } from "../components/GameCover";
+import { MonedaGame } from "../components/MonedaGame";
+import { RuletaGame } from "../components/RuletaGame";
 import { Board } from "../components/boards/Board";
 import { markRoundSeen, useRound } from "../hooks/useRound";
+import { money } from "@/shared/format";
 import { go } from "@/shared/navigation";
 import { Brand, Mark } from "@/components/Logo";
 import { LoadError } from "@/components/LoadError";
@@ -19,7 +22,7 @@ export function Reflejos({ billId, uid }: { billId: string; uid: string }) {
   const me = data?.members.find((m) => m.user_id === uid);
   if (!data && error) return <LoadError what="la salida" onRetry={() => void reload()} />;
   if (!data || !me) return <LogoLoader label="Cargando…" />;
-  return <Game billId={billId} uid={uid} name={me.name} joinedAt={me.joined_at} members={data.members} isHost={data.bill.host_id === uid} />;
+  return <Game billId={billId} uid={uid} name={me.name} joinedAt={me.joined_at} members={data.members} isHost={data.bill.host_id === uid} currency={data.bill.currency} />;
 }
 
 function NoGame({ billId, title, text, action }: { billId: string; title: string; text: string; action: { label: string; view: string } }) {
@@ -38,8 +41,8 @@ function NoGame({ billId, title, text, action }: { billId: string; title: string
   );
 }
 
-function Game({ billId, uid, name, joinedAt, members, isHost }: {
-  billId: string; uid: string; name: string; joinedAt?: string; members: Member[]; isHost: boolean;
+function Game({ billId, uid, name, joinedAt, members, isHost, currency }: {
+  billId: string; uid: string; name: string; joinedAt?: string; members: Member[]; isHost: boolean; currency: string;
 }) {
   const r = useRound(billId, uid, name);
   const round = r.latestRound;
@@ -109,6 +112,11 @@ function Game({ billId, uid, name, joinedAt, members, isHost }: {
       <NoGame billId={billId} title="Esta ronda ya partió" action={{ label: "Ver ranking", view: isHost ? "ranking" : "minijuegos" }}
         text="Empezó sin ti porque no estabas en la sala. Puedes jugar la próxima." />
     );
+  }
+
+  if (round.game === "ruleta") return <RuletaGame round={round} members={members} uid={uid} billId={billId} />;
+  if (round.game === "moneda") {
+    return <MonedaGame round={round} members={members} uid={uid} billId={billId} onFlip={(c) => r.flipCoin(round.id, c)} onRefresh={() => { void r.reload(); }} />;
   }
 
   const game: GameKind = round.game;
@@ -218,6 +226,9 @@ function Game({ billId, uid, name, joinedAt, members, isHost }: {
   const sub = phase === "done"
     ? `${unit}${stoppedSec ? ` · Paraste en ${stoppedSec} s` : ""} · Terminaron ${finished} de ${playerCount}.`
     : game === "latido" && phase === "go" ? `Toque ${Math.min(tapCount + 1, BEATS)} de ${BEATS}.` : INSTRUCTIONS[game][phase];
+  const stakesBadge = !GAMES[game].ranked ? ""
+    : round.castigo_kind === "recargo" ? ` · Recargo ${round.castigo_pct}%`
+    : round.castigo_kind === "monto" && round.castigo_amount ? ` · Recargo ${money(round.castigo_amount, currency)}` : "";
 
   return (
     <div
@@ -247,8 +258,7 @@ function Game({ billId, uid, name, joinedAt, members, isHost }: {
       )}
 
       <p className="mono" style={{ marginTop: 28, fontSize: 13, fontWeight: 500, letterSpacing: ".04em" }}>
-        {GAMES[game].t}
-        {round.castigo_kind === "recargo" && GAMES[game].ranked ? ` · Recargo ${round.castigo_pct}%` : ""}
+        {GAMES[game].t}{stakesBadge}
       </p>
 
       {boardGame ? <Board key={roundId} game={boardGame} onFinish={finish} /> : <div style={{ marginTop: "auto", marginBottom: "auto" }} aria-live="polite">

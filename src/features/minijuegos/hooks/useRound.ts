@@ -1,16 +1,35 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { createRound, joinLobby, loadRoundResults, submitRoundScore } from "../api/rounds";
-import { GAMES, playsRound, type CastigoKind, type GameKind, type GameRound, type GameScore } from "../domain/games";
+import { createRound, flipRoundCoin, joinLobby, loadRoundResults, submitRoundScore } from "../api/rounds";
+import { GAMES, playsRound, type CastigoKind, type CoinSide, type GameKind, type GameRound, type GameScore } from "../domain/games";
 import { lobbyKey } from "../domain/lobby";
 import { failureMessage } from "@/shared/errors";
 import { poll, pollFailure } from "@/shared/poll";
 
-export type DraftConfig = { game: GameKind; kind: CastigoKind; pct: number; ts: number };
+export type DraftConfig = {
+  game: GameKind;
+  kind: CastigoKind;
+  pct: number;
+  amount: number | null;
+  target: string | null;
+  ts: number;
+};
 /** `readyFor` guarda para qué partida confirmó: vacío mientras no marca listo. */
 export type LobbyPlayer = { uid: string; name: string; readyFor: string | null; draft: DraftConfig };
 
-const DEFAULT_DRAFT: DraftConfig = { game: "reflejos", kind: "none", pct: 10, ts: 0 };
+const DEFAULT_AMOUNT = 2000;
+const DEFAULT_DRAFT: DraftConfig = { game: "reflejos", kind: "none", pct: 10, amount: DEFAULT_AMOUNT, target: null, ts: 0 };
 const seenKey = (billId: string) => `divider:ronda:seen:${billId}`;
+
+function normalizeDraft(draft: Partial<DraftConfig> | null | undefined): DraftConfig {
+  return {
+    game: draft?.game ?? DEFAULT_DRAFT.game,
+    kind: draft?.kind ?? DEFAULT_DRAFT.kind,
+    pct: draft?.pct ?? DEFAULT_DRAFT.pct,
+    amount: draft?.amount === undefined ? DEFAULT_AMOUNT : draft.amount,
+    target: draft?.target ?? null,
+    ts: draft?.ts ?? 0,
+  };
+}
 
 function getSeenRoundId(billId: string): string | null {
   try { return sessionStorage.getItem(seenKey(billId)); } catch { return null; }
@@ -75,7 +94,7 @@ export function useRound(billId: string, uid: string, name: string, inLobby = tr
     if (!inLobby) return;
     const lobby = joinLobby<DraftConfig>(billId, {
       me: () => ({ uid, name, readyFor: stateRef.current.readyFor, draft: stateRef.current.myDraft }),
-      onSync: setLobbyPlayers,
+      onSync: (players) => setLobbyPlayers(players.map((p) => ({ ...p, draft: normalizeDraft(p.draft) }))),
     });
     lobbyRef.current = lobby;
     return () => { lobbyRef.current = null; lobby.stop(); };
@@ -100,13 +119,20 @@ export function useRound(billId: string, uid: string, name: string, inLobby = tr
     ? lobbyPlayers.map((p) => (p.uid === uid ? mine : p))
     : [...lobbyPlayers, mine];
   const syncedDraft = allLobby.reduce<DraftConfig>(
-    (acc, p) => (p.draft?.ts > acc.ts ? p.draft : acc),
+    (acc, p) => (p.draft?.ts > acc.ts ? normalizeDraft(p.draft) : acc),
     myDraft,
   );
   const castigo: DraftConfig = syncedDraft.ts > 0
     ? syncedDraft
     : latestRound
-      ? { game: latestRound.game, kind: latestRound.castigo_kind, pct: latestRound.castigo_pct, ts: 0 }
+      ? {
+          game: latestRound.game,
+          kind: latestRound.castigo_kind,
+          pct: latestRound.castigo_pct,
+          amount: latestRound.castigo_amount ?? DEFAULT_AMOUNT,
+          target: latestRound.game === "moneda" ? (latestRound.target_user_id ?? null) : null,
+          ts: 0,
+        }
       : DEFAULT_DRAFT;
 
   const setCastigo = useCallback((patch: Partial<Omit<DraftConfig, "ts">>) => {
@@ -120,7 +146,9 @@ export function useRound(billId: string, uid: string, name: string, inLobby = tr
     const game = patch.game ?? castigo.game;
     const kind = GAMES[game].ranked ? (patch.kind ?? castigo.kind) : "none";
     const pct = patch.pct ?? castigo.pct;
-    const { round: created, error } = await createRound(billId, { game, kind, pct });
+    const amount = patch.amount === undefined ? castigo.amount : patch.amount;
+    const target = patch.target === undefined ? castigo.target : patch.target;
+    const { round: created, error } = await createRound(billId, { game, kind, pct, amount, target });
     if (error || !created) {
       return { round: null as GameRound | null, error: failureMessage(error ?? { message: "" }, "No pudimos iniciar el juego. Intenta de nuevo.") };
     }
@@ -131,6 +159,19 @@ export function useRound(billId: string, uid: string, name: string, inLobby = tr
     void load();
     return { round: created, error: null as string | null };
   }, [billId, castigo, load]);
+
+  const flipCoin = useCallback(async (roundId: string, choice: CoinSide) => {
+    const { round: updated, error } = await flipRoundCoin(roundId, choice);
+    if (error || !updated) {
+      return { round: null as GameRound | null, error: failureMessage(error ?? { message: "" }, "No pudimos lanzar la moneda. Intenta de nuevo.") };
+    }
+    const replace = (list: GameRound[]) => list.map((x) => (x.id === updated.id ? updated : x));
+    const known = cache.get(billId);
+    if (known) cache.set(billId, { ...known, rounds: replace(known.rounds) });
+    setRounds((prev) => replace(prev));
+    void load();
+    return { round: updated, error: null as string | null };
+  }, [billId, load]);
 
   const submitScore = useCallback(async (roundId: string, ms: number) => {
     const { score: saved, error } = await submitRoundScore(roundId, ms);
@@ -173,6 +214,7 @@ export function useRound(billId: string, uid: string, name: string, inLobby = tr
     ready: readyFor === readyKey,
     setReady,
     start,
+    flipCoin,
     submitScore,
     myScore,
   };
