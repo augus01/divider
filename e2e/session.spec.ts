@@ -6,12 +6,13 @@ test("passive visits do not create guests and a new page reuses the host cookie"
     if (request.url().endsWith("/api/session/guest")) guestCalls.push(request.method());
   });
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Mis salidas" })).toBeVisible();
+  await expect(page.locator(".logo-loader")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: /La boleta es de todos/ })).toBeVisible();
   expect(await (await page.request.get("/api/session")).json()).toEqual({ uid: null });
   expect(guestCalls).toEqual([]);
   expect(await context.cookies()).toEqual([]);
 
-  await page.getByRole("button", { name: "Nueva salida" }).click();
+  await page.getByRole("button", { name: "Nueva salida" }).first().click();
   await page.getByLabel("Tu nombre").fill("Cata");
   await page.getByRole("button", { name: "Continuar" }).click();
   await expect(page.getByRole("heading", { name: "Sube la foto de la boleta" })).toBeVisible();

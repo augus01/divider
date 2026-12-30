@@ -4,33 +4,38 @@ import { errorMessage } from "@/shared/errors";
 import { Brand } from "@/components/Logo";
 import { LogoLoader } from "@/components/LogoLoader";
 import { PrivacyFooter } from "@/components/PrivacyFooter";
+import { Home } from "@/features/inicio/screens/Home";
 import { Salidas } from "@/features/salidas/screens/Salidas";
 import "./privacy.css";
 
-const screens = {
+const tabScreens = {
+  Mesa: () => import("@/features/mesa/screens/Mesa").then((m) => ({ default: m.Mesa })),
+  Ronda: () => import("@/features/minijuegos/screens/Ronda").then((m) => ({ default: m.Ronda })),
+  Invitar: () => import("@/features/mesa/screens/Invitar").then((m) => ({ default: m.Invitar })),
+};
+const otherScreens = {
   Join: () => import("@/features/mesa/screens/Join").then((m) => ({ default: m.Join })),
   Upload: () => import("@/features/boletas/screens/Upload").then((m) => ({ default: m.Upload })),
   Dividir: () => import("@/features/boletas/screens/Dividir").then((m) => ({ default: m.Dividir })),
   Review: () => import("@/features/boletas/screens/Review").then((m) => ({ default: m.Review })),
-  Mesa: () => import("@/features/mesa/screens/Mesa").then((m) => ({ default: m.Mesa })),
-  Ronda: () => import("@/features/minijuegos/screens/Ronda").then((m) => ({ default: m.Ronda })),
   Reflejos: () => import("@/features/minijuegos/screens/Reflejos").then((m) => ({ default: m.Reflejos })),
   Ranking: () => import("@/features/minijuegos/screens/Ranking").then((m) => ({ default: m.Ranking })),
-  Invitar: () => import("@/features/mesa/screens/Invitar").then((m) => ({ default: m.Invitar })),
-  Home: () => import("@/features/inicio/screens/Home").then((m) => ({ default: m.Home })),
   Privacidad: () => import("@/features/privacidad/screens/Privacidad").then((m) => ({ default: m.Privacidad })),
 };
-const Join = lazy(screens.Join);
-const Upload = lazy(screens.Upload);
-const Dividir = lazy(screens.Dividir);
-const Review = lazy(screens.Review);
-const Mesa = lazy(screens.Mesa);
-const Ronda = lazy(screens.Ronda);
-const Reflejos = lazy(screens.Reflejos);
-const Ranking = lazy(screens.Ranking);
-const Invitar = lazy(screens.Invitar);
-const Home = lazy(screens.Home);
-const Privacidad = lazy(screens.Privacidad);
+const Join = lazy(otherScreens.Join);
+const Upload = lazy(otherScreens.Upload);
+const Dividir = lazy(otherScreens.Dividir);
+const Review = lazy(otherScreens.Review);
+const Mesa = lazy(tabScreens.Mesa);
+const Ronda = lazy(tabScreens.Ronda);
+const Reflejos = lazy(otherScreens.Reflejos);
+const Ranking = lazy(otherScreens.Ranking);
+const Invitar = lazy(tabScreens.Invitar);
+const Privacidad = lazy(otherScreens.Privacidad);
+
+function preloadTableTabs() {
+  for (const load of Object.values(tabScreens)) load().catch(() => { /* se reintenta al abrirla */ });
+}
 
 type BillView = "upload" | "choose" | "review" | "items" | "equal" | "invite" | "table" | "summary" | "ronda" | "reflejos" | "ranking" | "minijuegos";
 type Route =
@@ -49,10 +54,11 @@ function parseHash(): Route {
   const [, a, b, view, arg] = location.hash.replace(/^#/, "").split("/");
   if (a === "privacidad" || (!location.hash && location.pathname === "/privacidad")) return { name: "privacidad" };
   if (a === "unirse") return { name: "join" };
+  if (a === "salidas") return { name: "salidas" };
   if (a === "como-funciona") return { name: "landing" };
   if (a === "m" && b) return { name: "join", code: b };
   if (a === "b" && b) return { name: VIEWS[view ?? ""] ?? "table", billId: b, arg };
-  return { name: "salidas" };
+  return { name: "landing" };
 }
 
 export function App() {
@@ -91,12 +97,19 @@ function AppContent() {
 
   useLayoutEffect(() => { window.scrollTo(0, 0); }, [route]);
 
-  const inApp = route.name !== "landing" && route.name !== "privacidad" && uid != null;
+  const activeAppRoute = route.name !== "landing" && route.name !== "privacidad";
+  const inTable = activeAppRoute && route.name !== "salidas" && route.name !== "join";
   useEffect(() => {
-    if (inApp) for (const load of Object.values(screens)) load().catch(() => { /* se reintenta al abrirla */ });
-  }, [inApp]);
+    if (activeAppRoute) preloadTableTabs();
+  }, [activeAppRoute]);
+  useEffect(() => {
+    if (!activeAppRoute || uid == null) return;
+    const secondary = [otherScreens.Join, otherScreens.Upload, otherScreens.Dividir, otherScreens.Review, otherScreens.Reflejos, otherScreens.Privacidad];
+    for (const load of secondary) load().catch(() => { /* se reintenta al abrirla */ });
+    if (inTable) otherScreens.Ranking().catch(() => { /* se reintenta al abrirla */ });
+  }, [activeAppRoute, inTable, uid]);
 
-  if (route.name === "landing") return <Suspense key="landing" fallback={<LogoLoader label="Cargando pantalla…" />}><Home onSession={onSession} /></Suspense>;
+  if (route.name === "landing") return <Home onSession={onSession} />;
   if (route.name === "privacidad") return <Suspense key="privacidad" fallback={<LogoLoader label="Cargando pantalla…" />}><Privacidad /></Suspense>;
 
   if (authError) {

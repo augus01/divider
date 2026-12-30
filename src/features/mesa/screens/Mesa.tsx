@@ -4,7 +4,7 @@ import { LogoLoader } from "@/components/LogoLoader";
 import { Qr, ShareLink, joinUrl } from "@/components/Qr";
 import { TableShell, useTable } from "@/features/cuenta";
 import { prefetchRounds, useFollowHost, useRound } from "@/features/minijuegos";
-import { incoming, usePagos } from "@/features/pagos";
+import { incoming, prefetchPagos, usePagos } from "@/features/pagos";
 import { go } from "@/shared/navigation";
 import { Boletas } from "../components/Boletas";
 import { ConfirmSheet } from "../components/ConfirmSheet";
@@ -12,12 +12,13 @@ import { EveryoneOwes } from "../components/EveryoneOwes";
 import { PendingAmount } from "../components/PendingAmount";
 import { PrivacyActions } from "../components/PrivacyActions";
 import { Resumen } from "../components/Resumen";
+import { useDemoPlay } from "../hooks/useDemoPlay";
 import { useMesa, type MesaModel } from "../hooks/useMesa";
 
 export function Mesa({ billId, uid, receiptId, summary = false }: { billId: string; uid: string; receiptId?: string; summary?: boolean }) {
   const { data, error, setData, reload } = useTable(billId);
 
-  useEffect(() => { void prefetchRounds(billId); }, [billId]);
+  useEffect(() => { void prefetchRounds(billId); void prefetchPagos(billId); }, [billId]);
 
   if (error) return <LoadError what="la salida" onRetry={() => void reload()} />;
   if (!data) return <LogoLoader label="Abriendo la salida…" />;
@@ -31,6 +32,14 @@ function MesaView({ summary, ...input }: Omit<Parameters<typeof useMesa>[0], "ro
   const round = useRound(billId, uid, me?.name ?? "", Boolean(me));
   const pagos = usePagos(billId, uid);
   const model = useMesa({ ...input, round });
+  useDemoPlay({
+    data,
+    uid,
+    payments: pagos.payments,
+    allowClaims: true,
+    reloadTable: input.reload,
+    reloadPagos: pagos.reload,
+  });
   const { closed, isHost, actionError, confirming } = model;
   const mesa = {
     ...model,

@@ -4,7 +4,7 @@ import type { Bill, Claim, Item, Member, Receipt } from "@/features/cuenta";
 export type OutingRow = {
   is_host: boolean;
   amount_due: number | null;
-  bill: Pick<Bill, "id" | "code" | "merchant" | "status" | "total" | "currency"> & {
+  bill: Pick<Bill, "id" | "code" | "merchant" | "status" | "total" | "currency" | "is_demo"> & {
     created_at: string;
     closed_at: string | null;
     members: { user_id: string }[];
@@ -14,7 +14,7 @@ export type OutingRow = {
 /** Mesas de la persona, de la más reciente a la más antigua y sin borradores. `null` si no se pudieron leer. */
 export async function fetchOutings(uid: string): Promise<OutingRow[] | null> {
   const { data, error } = await readRows<Omit<OutingRow, "bill"> & { bill: OutingRow["bill"] | null }>("bill_members", {
-    select: "is_host,amount_due,joined_at,bill:bills(id,code,merchant,status,total,currency,created_at,closed_at,members:bill_members(user_id))",
+    select: "is_host,amount_due,joined_at,bill:bills(id,code,merchant,status,total,currency,is_demo,created_at,closed_at,members:bill_members(user_id))",
     user_id: `eq.${uid}`, order: "joined_at.desc",
   });
   if (error) return null;

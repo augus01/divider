@@ -25,11 +25,14 @@ export function TableShell({ data, uid, tab: current, children }: { data: TableD
     <div className="table-shell">
       <header className="table-top">
         <div>
-          <a href="#/" className="table-back">
+          <a href="#/salidas" className="table-back">
             <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
             Mis salidas
           </a>
-          <span className="pill pill-outline"><span className="table-word">Código&nbsp;</span>{bill.code} · {members.length} {members.length === 1 ? "persona" : "personas"}</span>
+          <div className="table-top-meta">
+            {bill.is_demo && <span className="pill pill-indigo">Demo</span>}
+            <span className="pill pill-outline"><span className="table-word">Código&nbsp;</span>{bill.code} · {members.length} {members.length === 1 ? "persona" : "personas"}</span>
+          </div>
         </div>
       </header>
       {children}
