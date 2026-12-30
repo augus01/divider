@@ -13,7 +13,7 @@ function item(page: Page, name: string) {
 test("the host edits items while the bill is open and the server rejects item writes once it is closed", async ({ page, request }) => {
   const creating = page.waitForResponse("**/api/data/rpc/create_bill");
   await page.goto("/");
-  await page.getByRole("button", { name: "Nueva salida" }).click();
+  await page.getByRole("button", { name: "Nueva salida" }).first().click();
   await page.getByLabel("Tu nombre").fill("Cata");
   await page.getByRole("button", { name: "Continuar" }).click();
   const created = await creating;

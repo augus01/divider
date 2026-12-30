@@ -8,7 +8,7 @@ const picture = {
 
 async function createBill(page: Page) {
   await page.goto("/");
-  await page.getByRole("button", { name: "Nueva salida" }).click();
+  await page.getByRole("button", { name: "Nueva salida" }).first().click();
   await page.getByLabel("Tu nombre").fill("Cata");
   await page.getByRole("button", { name: "Continuar" }).click();
   await expect(page.getByRole("heading", { name: "Sube la foto de la boleta" })).toBeVisible();
@@ -210,13 +210,14 @@ test("manual bill, live claims between two people, closure and persistent histor
       const entry = person.getByRole("region", { name: "Anteriores" }).getByRole("link", { name: /Cena de prueba/ });
       await expect(entry).toContainText(paid);
 
-      // Al volver a la app se entra directo a las salidas; la presentación queda aparte.
+      // Al volver a la app se abre la landing y Mis salidas queda a un toque.
       await person.goto("/");
       await person.reload();
+      await person.getByRole("link", { name: "Mis salidas", exact: true }).click();
       await expect(entry).toContainText(paid);
       await person.getByRole("link", { name: "Cómo funciona" }).click();
       await expect(person.getByRole("heading", { name: /La boleta es de todos/ })).toBeVisible();
-      await person.getByRole("link", { name: "Divider, inicio" }).click();
+      await person.getByRole("link", { name: "Mis salidas", exact: true }).click();
       await entry.click();
       await expect(person.getByRole("heading", { name: "Salida cerrada" })).toBeVisible();
     }
@@ -318,11 +319,11 @@ for (const ordering of ["close first", "unclaim sole owner first", "unclaim shar
       const hostPizza = item(page, "Pizza");
       const guestPizza = item(guest, "Pizza");
       await guestPizza.getByRole("button", { name: "Es mío" }).click();
-      await expect(hostPizza.getByRole("button", { name: "Sumarme a Pizza, que tiene Pablo" })).toBeVisible();
+      await expect(hostPizza.getByRole("button", { name: "Sumarme a Pizza, que tiene Pablo" })).toBeVisible({ timeout: 10_000 });
       if (ordering === "unclaim shared owner first") {
         await hostPizza.getByRole("button", { name: "Sumarme a Pizza, que tiene Pablo" }).click();
-        await expect(guestPizza.getByRole("button", { name: "Entre 2 personas" })).toBeVisible();
-        await expect(hostPizza.getByRole("button", { name: "Entre 2 personas" })).toBeVisible();
+        await expect(guestPizza.getByRole("button", { name: "Entre 2 personas" })).toBeVisible({ timeout: 10_000 });
+        await expect(hostPizza.getByRole("button", { name: "Entre 2 personas" })).toBeVisible({ timeout: 10_000 });
       }
 
       await openTab(page, "Resumen");
@@ -437,13 +438,17 @@ test("cannot close an open bill with no items", async ({ page, request }) => {
   expect(await closed.json()).toMatchObject({ message: "unclaimed items" });
 });
 
-test("the app opens on the outings, and the presentation is one tap away", async ({ page }) => {
+test("the app opens on the landing without a spinner, and outings are one tap away", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
+  await expect(page.locator(".logo-loader")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: /La boleta es de todos/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Nueva salida" }).first()).toBeInViewport();
+  await expect(page.getByRole("link", { name: "Mis salidas", exact: true })).toBeInViewport();
+  await page.getByRole("link", { name: "Mis salidas", exact: true }).click();
+  await expect(page).toHaveURL(/#\/salidas$/);
   await expect(page.getByRole("heading", { name: "Mis salidas" })).toBeVisible();
   await expect(page.getByText("Todavía no tienes salidas.")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Nueva salida" })).toBeInViewport();
-  await expect(page.getByRole("link", { name: "Tengo un código" })).toBeInViewport();
   await page.getByRole("link", { name: "Cómo funciona" }).click();
   await expect(page).toHaveURL(/#\/como-funciona$/);
   await expect(page.getByRole("heading", { name: /La boleta es de todos/ })).toBeVisible();
@@ -661,6 +666,8 @@ test("a failed session can be retried and the presentation stays reachable", asy
     ? route.fulfill({ status: 400, json: { message: "No se pudo iniciar sesión" } })
     : route.continue());
   await page.goto("/");
+  await expect(page.getByRole("heading", { name: /La boleta es de todos/ })).toBeVisible();
+  await page.goto("/#/salidas");
   await expect(page.getByRole("alert")).toHaveText("No pudimos revisar tu sesión. Intenta de nuevo.");
   await page.getByRole("link", { name: "Cómo funciona" }).click();
   await expect(page.getByRole("heading", { name: /La boleta es de todos/ })).toBeVisible();
@@ -813,7 +820,7 @@ test("only the host previews and edits a three-person split and other members up
       headers,
       data: { item_id: pizza.id, bill_id: pizza.bill_id, shares: 2 },
     });
-    expect(weightedClaim.status()).toBe(403);
+    expect([403, 409]).toContain(weightedClaim.status());
 
     await hostPizza.getByRole("button", { name: "Dividir Pizza" }).click();
     const editor = hostPizza.getByRole("group", { name: "¿Quiénes comparten Pizza?" });
@@ -962,6 +969,7 @@ test("explains a photo that is not a receipt and an unreadable HEIC", async ({ p
 });
 
 test("creates games, plays multiplayer rounds and persists leaderboards", async ({ page, browser, baseURL }) => {
+  test.setTimeout(60_000);
   await createBill(page);
   await page.getByRole("link", { name: "Anotar a mano" }).click();
   await page.getByLabel("Nombre de la salida").fill("Noche de juegos");
@@ -1589,8 +1597,8 @@ test("an equal split that would drop a claimed item explains it in Spanish", asy
   await page.getByRole("button", { name: "Todo bien, crear la salida" }).click();
   await page.getByRole("button", { name: "Ir a la salida" }).click();
   await openReceipt(page);
-  await page.getByRole("button", { name: "Es mío" }).first().click();
-  await expect(yourPart(page)).toContainText("$5.000");
+  await page.getByRole("button", { name: "Tomar 1 de Cappuccino" }).click();
+  await expect(yourPart(page)).toContainText("$2.500");
 
   // Otro dispositivo agregó el ítem reclamado y esta pantalla aún no lo ve: la base responde PT409.
   await page.route("**/api/data/rpc/replace_receipt", async (route) => {

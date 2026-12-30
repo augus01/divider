@@ -4,7 +4,7 @@ test.use({ viewport: { width: 390, height: 844 } });
 
 async function openLobby(page: Page) {
   await page.goto("/");
-  await page.getByRole("button", { name: "Nueva salida" }).click();
+  await page.getByRole("button", { name: "Nueva salida" }).first().click();
   await page.getByLabel("Tu nombre").fill("Cata");
   await page.getByRole("button", { name: "Continuar" }).click();
   await page.getByRole("link", { name: "Anotar a mano" }).click();
@@ -226,7 +226,7 @@ for (const { game, unit, color, play } of PLAY) {
 
 async function createEqualTableWithGuest(page: Page, browser: Parameters<Parameters<typeof test>[1]>[0]["browser"], baseURL: string | undefined) {
   await page.goto("/");
-  await page.getByRole("button", { name: "Nueva salida" }).click();
+  await page.getByRole("button", { name: "Nueva salida" }).first().click();
   await page.getByLabel("Tu nombre").fill("Cata");
   await page.getByRole("button", { name: "Continuar" }).click();
   await page.getByRole("link", { name: "Partes iguales, solo con el total" }).click();

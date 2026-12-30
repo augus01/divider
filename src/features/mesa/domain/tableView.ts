@@ -11,7 +11,13 @@ export function joinNames(list: string[]) {
 
 /** Lo que lleva una persona, en una frase. */
 export function describeLines(lines: Split["lines"][string] = []) {
-  return joinNames(lines.map((l) => (l.equal ? `partes iguales de ${l.name}` : l.fraction === 1 ? l.name : l.fraction === .5 ? `la mitad del ${l.name}` : `parte del ${l.name}`)));
+  return joinNames(lines.map((l) => (
+    l.equal ? `partes iguales de ${l.name}`
+      : l.units !== undefined ? `${l.units} ${l.name}`
+      : l.fraction === 1 ? l.name
+      : l.fraction === .5 ? `la mitad del ${l.name}`
+      : `parte del ${l.name}`
+  )));
 }
 
 export type RoundResults = { rounds: GameRound[]; scores: GameScore[] };

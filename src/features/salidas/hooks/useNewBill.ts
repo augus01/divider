@@ -13,7 +13,7 @@ export function useNewBill(onSession: (uid: string) => void) {
     setBusy(true); setError(null);
     try {
       const uid = await ensureSession();
-      const id = await createBill(name);
+      const id = await createBill(name, demo);
       if (demo) await loadDemoReceipt(id);
       onSession(uid);
       go(`/b/${id}/${demo ? "division" : "boleta"}`);

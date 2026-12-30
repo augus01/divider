@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { TableShell, useTable, type Member } from "@/features/cuenta";
+import { prefetchPagos } from "@/features/pagos";
 import { GAMES, isChanceGame, playsRound, type GameRound } from "../domain/games";
 import { lobbyStatus } from "../domain/lobby";
 import { markRoundSeen, useRound } from "../hooks/useRound";
@@ -18,6 +19,7 @@ import { SheetClose } from "@/components/SheetClose";
 
 export function Ronda({ billId, uid }: { billId: string; uid: string }) {
   const { data, error, reload } = useTable(billId);
+  useEffect(() => { void prefetchPagos(billId); }, [billId]);
   const me = data?.members.find((m) => m.user_id === uid);
   if (!data && error) return <LoadError what="la salida" onRetry={() => void reload()} />;
   if (!data || !me) return <LogoLoader label="Cargando…" />;

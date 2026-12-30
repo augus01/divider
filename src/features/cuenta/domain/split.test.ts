@@ -41,12 +41,13 @@ describe("computeSplit", () => {
       },
       byItem: {
         z: [
-          { userId: "a", amount: 1, fraction: 1 / 4 },
-          { userId: "b", amount: 1, fraction: 1 / 4 },
-          { userId: "b", amount: 3, fraction: 1 / 2 },
+          { userId: "a", amount: 1, fraction: 1 / 4, shares: 1 },
+          { userId: "b", amount: 1, fraction: 1 / 4, shares: 1 },
+          { userId: "b", amount: 3, fraction: 1 / 2, shares: 2 },
         ],
-        x: [{ userId: "a", amount: 0, fraction: 1 / 2 }, { userId: "b", amount: 1, fraction: 1 / 2 }],
+        x: [{ userId: "a", amount: 0, fraction: 1 / 2, shares: 1 }, { userId: "b", amount: 1, fraction: 1 / 2, shares: 1 }],
       },
+      remainingByItem: { z: 0, x: 0, y: 1 },
       tableTotal: 8,
       assigned: 5,
       missing: 3,
@@ -74,6 +75,43 @@ describe("computeSplit", () => {
     const s = computeSplit(items, claims, [m("b"), m("a")], [receipt(null)]);
     expect(Object.values(s.owed).sort()).toEqual([0, 1]);
     expect(computeSplit(items, claims, [m("a"), m("b")], [receipt(null)]).owed).toEqual({ a: s.owed.a, b: s.owed.b });
+  });
+
+  it("en un ítem con cantidad 2, tomar 1 unidad cobra la mitad y deja 1 unidad pendiente hasta completarla", () => {
+    const cappuccino: Item = { ...it_("cap", 5000), name: "Cappuccino", qty: 2, unit_price: 2500 };
+    const members = [m("a"), m("b")];
+
+    const partial = computeSplit([cappuccino], [claim("cap", "a")], members, [receipt(5000)]);
+    expect(partial.owed).toEqual({ a: 2500, b: 0 });
+    expect(partial.assigned).toBe(2500);
+    expect(partial.missing).toBe(2500);
+    expect(partial.ownedCount).toBe(0);
+    expect(partial.done).toBe(false);
+    expect(partial.remainingByItem).toEqual({ cap: 1 });
+    expect(partial.byItem.cap).toEqual([{ userId: "a", amount: 2500, fraction: 0.5, shares: 1 }]);
+    expect(partial.lines.a).toEqual([{ name: "Cappuccino", fraction: 0.5, units: 1 }]);
+
+    const complete = computeSplit([cappuccino], [claim("cap", "a"), claim("cap", "b")], members, [receipt(5000)]);
+    expect(complete.owed).toEqual({ a: 2500, b: 2500 });
+    expect(complete.missing).toBe(0);
+    expect(complete.ownedCount).toBe(1);
+    expect(complete.done).toBe(true);
+    expect(complete.remainingByItem).toEqual({ cap: 0 });
+
+    const twoUnits = computeSplit([cappuccino], [{ ...claim("cap", "a"), shares: 2 }], members, [receipt(5000)]);
+    expect(twoUnits.owed).toEqual({ a: 5000, b: 0 });
+    expect(twoUnits.done).toBe(true);
+    expect(twoUnits.remainingByItem).toEqual({ cap: 0 });
+    expect(twoUnits.lines.a).toEqual([{ name: "Cappuccino", fraction: 1, units: 2 }]);
+  });
+
+  it("cuadra al peso con cantidad 3 y total no divisible exacto", () => {
+    const completos: Item = { ...it_("comp", 10000), name: "Completo", qty: 3 };
+    const members = [m("a"), m("b"), m("c")];
+    const s = computeSplit([completos], [claim("comp", "a"), claim("comp", "b"), claim("comp", "c")], members, [receipt(10000)]);
+    expect(Object.values(s.owed).reduce((a, b) => a + b, 0)).toBe(10000);
+    expect(Object.values(s.owed).sort()).toEqual([3333, 3333, 3334]);
+    expect(s.done).toBe(true);
   });
 });
 

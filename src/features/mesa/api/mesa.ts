@@ -36,6 +36,22 @@ export async function splitItem(itemId: string, users: string[]): Promise<Result
   return rpc("split_item", { it: itemId, users });
 }
 
+export async function setItemClaim(itemId: string, shares: number): Promise<Result> {
+  return rpc("set_item_claim", { p_item_id: itemId, p_shares: shares });
+}
+
+export async function demoJoinMember(billId: string, memberKey: "cata" | "benja" | "sofi") {
+  return rpc<boolean>("demo_join_member", { p_bill_id: billId, p_member_key: memberKey });
+}
+
+export async function demoClaimItem(billId: string, memberKey: "cata" | "benja" | "sofi", itemId: string) {
+  return rpc<boolean>("demo_claim_item", { p_bill_id: billId, p_member_key: memberKey, p_item_id: itemId });
+}
+
+export async function demoMarkPaid(billId: string) {
+  return rpc<string | null>("demo_mark_paid", { p_bill_id: billId });
+}
+
 export async function deleteReceipt(receiptId: string): Promise<Result> {
   return rpc("delete_receipt", { p_receipt_id: receiptId });
 }

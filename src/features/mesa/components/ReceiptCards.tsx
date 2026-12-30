@@ -38,7 +38,7 @@ function TipLine({ mesa: { isHost, closed, busy, receiptName, setTip }, receipt:
 export function ReceiptRow({ mesa, receipt: r }: CardProps) {
   const { billId, items, split, cur, receiptName } = mesa;
   const unowned = r.split_mode === "equal" ? 0
-    : items.filter((i) => i.kind === "item" && i.receipt_id === r.id && !split.byItem[i.id]).length;
+    : items.filter((i) => i.kind === "item" && i.receipt_id === r.id && (split.remainingByItem[i.id] ?? i.qty) > 0).length;
   return (
     <section className="receipt-card" aria-label={receiptName(r)}>
       <a href={`#/b/${billId}/detalle/${r.id}`} aria-label={`Ver boleta ${receiptName(r)}`}>

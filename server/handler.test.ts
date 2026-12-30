@@ -189,6 +189,32 @@ describe("API de datos y boletas", () => {
     expect(mocks.limit).toHaveBeenCalledWith(expect.anything(), "join", expect.stringMatching(/^[0-9a-f]{64}$/));
   });
 
+  it("aplica límite de frecuencia a las acciones demo y al ajuste de unidades", async () => {
+    mocks.data.mockImplementation(async () => payload(true));
+    for (const [rpcName, expectedAction, body] of [
+      ["demo_join_member", "demo", { p_bill_id: bill, p_member_key: "cata" }],
+      ["demo_claim_item", "demo", { p_bill_id: bill, p_member_key: "cata", p_item_id: bill }],
+      ["demo_mark_paid", "demo", { p_bill_id: bill }],
+      ["set_item_claim", "claim", { p_item_id: bill, p_shares: 1 }],
+    ] as const) {
+      mocks.limit.mockClear();
+      const res = await fetch(`${origin}/api/data/rpc/${rpcName}`, {
+        method: "POST", headers: { origin, cookie: session, "content-type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      expect(res.status).toBe(200);
+      expect(mocks.limit).toHaveBeenCalledWith(expect.anything(), expectedAction, expect.stringMatching(/^[0-9a-f]{64}$/));
+    }
+
+    mocks.limit.mockRejectedValueOnce(new HttpError(429, "Hay demasiados intentos. Espera un minuto e intenta de nuevo."));
+    const throttled = await fetch(`${origin}/api/data/rpc/demo_join_member`, {
+      method: "POST", headers: { origin, cookie: session, "content-type": "application/json" },
+      body: JSON.stringify({ p_bill_id: bill, p_member_key: "cata" }),
+    });
+    expect(throttled.status).toBe(429);
+    expect(throttled.headers.get("retry-after")).toBe("60");
+  });
+
   it("no permite que un miembro llame a S3 ni a Bedrock por una boleta ajena", async () => {
     mocks.data.mockResolvedValue(payload([{ host_id: "someone-else", status: "open" }]));
     const res = await fetch(`${origin}${receipt}`, {
