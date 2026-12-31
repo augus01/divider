@@ -1,12 +1,22 @@
 import { useEffect, useRef, useState } from "react";
-import type { GameKind } from "../domain/games";
+import { DIFFICULTY_LABEL, isChanceGame, type GameDifficulty, type GameKind } from "../domain/games";
 import { GameArt, gameColors } from "./GameCover";
 
 const STEPS = ["3", "2", "1", "Ya"];
 const STEP_MS = 700;
 
 /** Cuenta regresiva que ven todos al partir la ronda. Avisa con `onDone` al terminar. */
-export function Countdown({ game, title, onDone }: { game: GameKind; title: string; onDone: () => void }) {
+export function Countdown({
+  game,
+  difficulty = "normal",
+  title,
+  onDone,
+}: {
+  game: GameKind;
+  difficulty?: GameDifficulty;
+  title: string;
+  onDone: () => void;
+}) {
   const [step, setStep] = useState(0);
   const done = useRef(onDone);
   done.current = onDone;
@@ -20,7 +30,9 @@ export function Countdown({ game, title, onDone }: { game: GameKind; title: stri
   return (
     <div className="countdown" role="status" aria-live="assertive" style={gameColors(game)}>
       <GameArt game={game} />
-      <p className="eyebrow">{title}</p>
+      <p className="eyebrow">
+        {title}{!isChanceGame(game) ? ` · ${DIFFICULTY_LABEL[difficulty]}` : ""}
+      </p>
       <p className="countdown-num num">{STEPS[Math.min(step, STEPS.length - 1)]}</p>
       <p>Preparando la partida en todos los teléfonos…</p>
     </div>

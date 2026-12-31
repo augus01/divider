@@ -132,10 +132,9 @@
     },
     {
       "files": [
-        "src/features/minijuegos/screens/Reflejos.tsx"
+        "src/features/minijuegos/components/SkillGame.tsx"
       ],
       "rules": {
-        "react/no-array-index-key": "off",
         "jsx-a11y/no-static-element-interactions": "off"
       }
     },

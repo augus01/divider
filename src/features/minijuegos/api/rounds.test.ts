@@ -51,9 +51,9 @@ it("clears stale presence on failure and backs off", async () => {
   lobby.stop();
 });
 
-it("sends fixed amount and coin target parameters on createRound and calls flip_round_coin", async () => {
+it("sends difficulty, fixed amount and coin target parameters on createRound and calls flip_round_coin", async () => {
   rpc.mockResolvedValue({ data: { id: "r1" }, error: null });
-  await createRound("bill-1", { game: "reflejos", kind: "monto", pct: 10, amount: 3500 });
+  await createRound("bill-1", { game: "reflejos", difficulty: "dificil", kind: "monto", pct: 10, amount: 3500 });
   expect(rpc).toHaveBeenCalledWith("create_game_round", {
     p_bill_id: "bill-1",
     p_game: "reflejos",
@@ -61,6 +61,7 @@ it("sends fixed amount and coin target parameters on createRound and calls flip_
     p_castigo_pct: 10,
     p_castigo_amount: 3500,
     p_target_user_id: null,
+    p_difficulty: "dificil",
   });
 
   await createRound("bill-1", { game: "moneda", kind: "none", pct: 10, amount: 2000, target: "u2" });
@@ -71,6 +72,7 @@ it("sends fixed amount and coin target parameters on createRound and calls flip_
     p_castigo_pct: 10,
     p_castigo_amount: null,
     p_target_user_id: "u2",
+    p_difficulty: "normal",
   });
 
   await flipRoundCoin("r1", "cara");

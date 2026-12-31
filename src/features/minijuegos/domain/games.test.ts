@@ -2,8 +2,12 @@ import { describe, it, expect } from "vitest";
 import {
   computeLeaderboard,
   computeTableLeaderboard,
+  GAME_KINDS,
+  isChanceGame,
   latestCompletedRound,
   plausible,
+  scoreRange,
+  type GameKind,
   type GameRound,
   type GameScore,
 } from "./games";
@@ -37,17 +41,58 @@ const score = (round_id: string, user_id: string, score_ms: number, created_at =
 });
 
 describe("plausible", () => {
-  it("validates bounds per game", () => {
-    expect(plausible("reflejos", 99)).toBe(false);
-    expect(plausible("reflejos", 100)).toBe(true);
-    expect(plausible("reflejos", 3000)).toBe(true);
-    expect(plausible("reflejos", 3001)).toBe(false);
-    expect(plausible("pulso", 0)).toBe(true);
-    expect(plausible("pulso", 5000)).toBe(true);
-    expect(plausible("pulso", 5001)).toBe(false);
-    expect(plausible("latido", 0)).toBe(true);
-    expect(plausible("latido", 1000)).toBe(true);
-    expect(plausible("latido", 1001)).toBe(false);
+  it("validates bounds per game and difficulty", () => {
+    expect(plausible("reflejos", 99, "normal")).toBe(false);
+    expect(plausible("reflejos", 100, "normal")).toBe(true);
+    expect(plausible("reflejos", 5000, "normal")).toBe(true);
+    expect(plausible("reflejos", 5001, "normal")).toBe(false);
+    expect(plausible("reflejos", 6000, "dificil")).toBe(true);
+    expect(plausible("reflejos", 6001, "dificil")).toBe(false);
+
+    expect(plausible("pulso", 0, "normal")).toBe(true);
+    expect(plausible("pulso", 5000, "normal")).toBe(true);
+    expect(plausible("pulso", 5001, "normal")).toBe(false);
+    expect(plausible("pulso", 9000, "dificil")).toBe(true);
+    expect(plausible("pulso", 9001, "dificil")).toBe(false);
+
+    expect(plausible("latido", 0, "normal")).toBe(true);
+    expect(plausible("latido", 1000, "normal")).toBe(true);
+    expect(plausible("latido", 1001, "normal")).toBe(false);
+    expect(plausible("latido", 1500, "dificil")).toBe(true);
+    expect(plausible("latido", 1501, "dificil")).toBe(false);
+
+    expect(plausible("memoria", 6000, "normal")).toBe(true);
+    expect(plausible("memoria", 8000, "dificil")).toBe(true);
+    expect(plausible("distinto", 5000, "normal")).toBe(true);
+    expect(plausible("distinto", 8000, "dificil")).toBe(true);
+    expect(plausible("ruleta", 0, "normal")).toBe(false);
+  });
+
+  it("keeps score bounds per game and difficulty aligned with the SQL migration", () => {
+    const migrations = Object.entries(import.meta.glob<string>("../../../../migrations/*.sql", {
+      query: "?raw", import: "default", eager: true,
+    })).sort(([a], [b]) => a.localeCompare(b));
+    const latest = migrations.findLast(([, sql]) => sql.includes("when 'distinto' then"));
+    expect(latest).toBeDefined();
+    const sql = latest?.[1] ?? "";
+    const parsed = new Map<string, { normal: { min: number; max: number }; dificil: { min: number; max: number } }>();
+    for (const match of sql.matchAll(
+      /when '([a-z]+)' then\s+v_min := (\d+);\s+v_max := case when r\.difficulty = 'dificil' then (\d+) else (\d+) end;/g,
+    )) {
+      const [, game, min, hardMax, normalMax] = match;
+      parsed.set(game, {
+        normal: { min: Number(min), max: Number(normalMax) },
+        dificil: { min: Number(min), max: Number(hardMax) },
+      });
+    }
+    const skillGames = GAME_KINDS.filter((g) => !isChanceGame(g));
+    expect(parsed.size).toBe(skillGames.length);
+    for (const game of skillGames) {
+      expect(parsed.get(game as GameKind)).toEqual({
+        normal: scoreRange(game, "normal"),
+        dificil: scoreRange(game, "dificil"),
+      });
+    }
   });
 });
 
