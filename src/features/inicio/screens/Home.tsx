@@ -8,7 +8,18 @@ const STEPS = [
   ["02", "Cada uno elige sus gastos", "Entran con un QR o un link. Lo compartido se divide parejo."],
   ["03", "Todo cuadra", "Cada uno ve cuánto debe y a quién, con propina y descuentos incluidos."],
 ];
-const GAMES = [["Reflejos", "Toca primero"], ["Pulso", "Para en el segundo exacto"], ["Latido grupal", "Todos juntos"], ["Puntería", "Diez blancos"], ["Orden", "Del 1 al 12"], ["Colores", "Que no te engañe la palabra"], ["Memoria", "Seis pares"], ["El distinto", "Otro tono"]];
+const GAMES = [
+  ["Reflejos", "Toca primero, ojo con adelantarte"],
+  ["Pulso", "Para en el segundo exacto"],
+  ["Latido grupal", "Todos juntos al ritmo"],
+  ["Puntería", "Diez blancos rápidos"],
+  ["Orden", "Del 1 al 12, o al revés en Difícil"],
+  ["Colores", "Que no te engañe la palabra"],
+  ["Memoria", "Encuentra los pares"],
+  ["El distinto", "Ubica el otro tono"],
+  ["Ruleta", "Una persona no paga su parte"],
+  ["Cara o sello", "No paga o paga doble"],
+];
 const EXAMPLE = [["Ana", "$38.200"], ["Tú", "$52.400"], ["Diego", "$52.000"], ["Sofi", null]] as const;
 /** [título, texto corto (móvil), texto largo (escritorio)] */
 const OCCASIONS = [
@@ -140,7 +151,7 @@ export function Home({ onSession }: { onSession: (uid: string) => void }) {
             <p className="eyebrow" style={{ marginBottom: 12 }}>Para ponerle sazón</p>
             <h2 className="sec">¿Se la juegan?</h2>
             <p style={{ marginTop: 14, fontSize: 16, lineHeight: 1.5, color: "var(--on-panel-2)" }}>
-              Antes de pagar, tu grupo puede jugar ocho minijuegos rápidos.
+              Antes de pagar, tu grupo puede jugar diez minijuegos rápidos: ocho clásicos con nivel Normal o Difícil y práctica previa, más Ruleta y Cara o sello para los más valientes.
             </p>
             <div style={{ marginTop: 24, display: "flex", flexDirection: "column", gap: 8 }}>
               {GAMES.map(([g, d]) => <div key={g} className="game-row"><span>{g}</span><span>{d}</span></div>)}
@@ -149,7 +160,9 @@ export function Home({ onSession }: { onSession: (uid: string) => void }) {
           <div>
             <p className="eyebrow" style={{ margin: "28px 0 12px" }}>Recargo opcional</p>
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-              <div className="bet"><p>De 5 a 20%</p><p>El último paga ese % extra sobre lo suyo y los demás se lo reparten como descuento. El total no cambia.</p></div>
+              <div className="bet"><p>Porcentaje (5 a 20%)</p><p>El último paga ese % extra sobre lo suyo y los demás se lo reparten como descuento. El total no cambia.</p></div>
+              <div className="bet"><p>Monto fijo</p><p>El último paga un monto fijo que los demás se reparten como descuento. Si hay empate, se divide entre los últimos.</p></div>
+              <div className="bet"><p>Para los más valientes</p><p>En Ruleta una persona no paga su parte; en Cara o sello quien se la juega no paga o paga doble.</p></div>
             </div>
           </div>
         </section>

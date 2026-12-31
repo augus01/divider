@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { closingAmounts, computeSplit, TableShell, useTable, type Member } from "@/features/cuenta";
-import { computeLeaderboard, GAMES, isChanceGame, latestCompletedRound, playsRound, wasMemberAtRound, type GameRound } from "../domain/games";
+import { computeLeaderboard, DIFFICULTY_LABEL, GAMES, isChanceGame, latestCompletedRound, playsRound, roundDifficulty, wasMemberAtRound, type GameRound } from "../domain/games";
 import { computeRoundSurcharge } from "../domain/payout";
 import { markRoundSeen, useFollowHost, useRound } from "../hooks/useRound";
+import { useDemoGames } from "../hooks/useDemoGames";
 import { ChanceParticipants, PayoutPanel } from "../components/RoundOutcome";
 import { Standings } from "../components/Standings";
 import { go } from "@/shared/navigation";
@@ -33,18 +34,30 @@ export function Ranking({ billId, uid, resultsOnly = false }: { billId: string; 
         totals={totals}
         closedAt={data.bill.closed_at}
         currency={data.bill.currency}
+        isHostDemo={Boolean(data.bill.is_demo && data.bill.host_id === uid && data.bill.status === "open")}
       />
     </TableShell>
   );
 }
 
-function View({ billId, uid, resultsOnly, name, isMember, joinedAt, members, parts, totals, closedAt, currency }: {
+function View({ billId, uid, resultsOnly, name, isMember, joinedAt, members, parts, totals, closedAt, currency, isHostDemo }: {
   billId: string; uid: string; resultsOnly: boolean; name: string; isMember: boolean; joinedAt?: string;
   members: Member[]; parts: Record<string, number>; totals: Record<string, number>; closedAt?: string | null; currency: string;
+  isHostDemo: boolean;
 }) {
   const r = useRound(billId, uid, name, isMember);
   const [tab, setTab] = useState<Tab>("round");
   const [selectedRoundId, setSelectedRoundId] = useState<string | null>(null);
+
+  useDemoGames({
+    billId,
+    isHostDemo,
+    mode: "round",
+    members,
+    latestRound: r.latestRound,
+    scores: r.scores,
+    reloadRounds: r.reload,
+  });
 
   useFollowHost(r, billId, go, { enabled: !closedAt, joinedAt });
 
@@ -72,6 +85,7 @@ function View({ billId, uid, resultsOnly, name, isMember, joinedAt, members, par
   const isLatest = activeRound.id === r.rounds[0].id;
   const game = activeRound.game;
   const chance = isChanceGame(game);
+  const difficulty = roundDifficulty(activeRound);
   const ranked = GAMES[game].ranked;
   const board = computeLeaderboard(activeRound, r.scores, members);
   const playerCount = board.done.length + board.pending.length;
@@ -106,7 +120,7 @@ function View({ billId, uid, resultsOnly, name, isMember, joinedAt, members, par
         <h1 className="h-screen">Ranking</h1>
         <p className="eyebrow" style={{ marginTop: 8 }}>
           {tab === "round"
-            ? `Ronda ${roundNumber} · ${GAMES[game].t} · ${playerCount} ${playerCount === 1 ? "jugador" : "jugadores"}`
+            ? `Ronda ${roundNumber} · ${GAMES[game].t}${!chance ? ` · ${DIFFICULTY_LABEL[difficulty]}` : ""} · ${playerCount} ${playerCount === 1 ? "jugador" : "jugadores"}`
             : `Tabla general · ${r.rounds.length} ${r.rounds.length === 1 ? "ronda" : "rondas"}`}
         </p>
       </div>

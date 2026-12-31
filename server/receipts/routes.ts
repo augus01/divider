@@ -5,6 +5,7 @@ import { userData, type Backend } from "../auth/backend.ts";
 import { getSession, getUserToken } from "../auth/session.ts";
 import { logRequestError } from "../error-log.ts";
 import { HttpError, json, readBody } from "../http.ts";
+import { emitMetrics } from "../metrics.ts";
 import { imageLimit, receiptServices, type Format, type ReceiptServices } from "./services.ts";
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -79,9 +80,22 @@ async function parse(
 ) {
   const format = imageFormat(bytes);
   if (!format) throw new HttpError(422, "No pudimos leer la foto.");
+  const startedAt = Date.now();
   const raw = await services.transcribe(bytes, format);
+  const usage = services.consumeUsage?.() ?? null;
   const n = normalize(raw);
-  if (raw.is_receipt === false || (n.items.length === 0 && !n.total)) return null;
+  const notReceipt = raw.is_receipt === false || (n.items.length === 0 && !n.total);
+  const elapsedSeconds = Number(((Date.now() - startedAt) / 1000).toFixed(3));
+  const tokenMetrics = usage
+    ? { BedrockInputTokens: usage.inputTokens, BedrockOutputTokens: usage.outputTokens }
+    : {};
+  emitMetrics({
+    ReceiptsParsed: 1,
+    ReceiptParseSeconds: elapsedSeconds,
+    ReceiptsBalancedWithoutEdit: !notReceipt && n.ok ? 1 : 0,
+    ...tokenMetrics,
+  });
+  if (notReceipt) return null;
   const items = [
     ...n.items.map((item, position) => ({
       kind: "item" as const, position, name: item.name, qty: item.qty, unit_price: item.unit_price, line_total: item.line_total,

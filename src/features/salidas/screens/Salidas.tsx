@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { GroupsSection } from "@/features/grupos";
 import { money } from "@/shared/format";
 import { storedName } from "@/shared/storedName";
 import { useSalidas, type Salida } from "../hooks/useSalidas";
@@ -57,6 +58,7 @@ export function Salidas({ uid, onSession }: { uid: string | null; onSession: (ui
         </div>
 
         {error && <div className="error" role="alert" style={{ marginBottom: 16 }}>{error}</div>}
+        {!loadError && <GroupsSection uid={uid} onSession={onSession} />}
         {loadError ? (
           <div className="stack">
             <div className="error" role="alert">No pudimos cargar tus salidas.</div>
@@ -72,11 +74,14 @@ export function Salidas({ uid, onSession }: { uid: string | null; onSession: (ui
             <div className="salidas-grid">
               {open.map((s) => (
                 <article key={s.billId} className="panel salida-live">
-                  <a href={`#/b/${s.billId}${s.status === "review" ? "/division" : ""}`} className="salida-live-link">
+                  <a
+                    href={`#/b/${s.billId}${s.status === "review" ? "/division" : s.status === "draft" && s.isHost ? "/boleta" : ""}`}
+                    className="salida-live-link"
+                  >
                     <div className="topbar salida-live-top" style={{ minHeight: 0 }}>
                       <p className="eyebrow row" style={{ gap: 8, fontWeight: 500 }}>
                         <span className="dot" style={{ width: 8, height: 8, background: "var(--menta)" }} />
-                        {s.status === "open" ? "En vivo" : "Revisando boleta"} · {people(s.people)}
+                        {s.status === "open" ? "En vivo" : s.status === "draft" ? "Preparando boleta" : "Revisando boleta"} · {people(s.people)}
                         {s.isDemo && <span className="pill pill-panel salida-demo">Demo</span>}
                       </p>
                       <p className="eyebrow">{shortDate(s.date)}<span className="salidas-desk"> · {s.code}</span></p>

@@ -21,6 +21,8 @@ const otherScreens = {
   Reflejos: () => import("@/features/minijuegos/screens/Reflejos").then((m) => ({ default: m.Reflejos })),
   Ranking: () => import("@/features/minijuegos/screens/Ranking").then((m) => ({ default: m.Ranking })),
   Privacidad: () => import("@/features/privacidad/screens/Privacidad").then((m) => ({ default: m.Privacidad })),
+  Grupo: () => import("@/features/grupos/screens/Grupo").then((m) => ({ default: m.Grupo })),
+  JoinGroup: () => import("@/features/grupos/screens/JoinGroup").then((m) => ({ default: m.JoinGroup })),
 };
 const Join = lazy(otherScreens.Join);
 const Upload = lazy(otherScreens.Upload);
@@ -32,6 +34,8 @@ const Reflejos = lazy(otherScreens.Reflejos);
 const Ranking = lazy(otherScreens.Ranking);
 const Invitar = lazy(tabScreens.Invitar);
 const Privacidad = lazy(otherScreens.Privacidad);
+const Grupo = lazy(otherScreens.Grupo);
+const JoinGroup = lazy(otherScreens.JoinGroup);
 
 function preloadTableTabs() {
   for (const load of Object.values(tabScreens)) load().catch(() => { /* se reintenta al abrirla */ });
@@ -43,6 +47,8 @@ type Route =
   | { name: "privacidad" }
   | { name: "salidas" }
   | { name: "join"; code?: string }
+  | { name: "group"; groupId: string }
+  | { name: "joinGroup"; code?: string }
   | { name: BillView; billId: string; arg?: string };
 
 const VIEWS: Record<string, BillView> = {
@@ -56,6 +62,8 @@ function parseHash(): Route {
   if (a === "unirse") return { name: "join" };
   if (a === "salidas") return { name: "salidas" };
   if (a === "como-funciona") return { name: "landing" };
+  if (a === "grupos" && b) return { name: "group", groupId: b };
+  if (a === "g") return { name: "joinGroup", code: b };
   if (a === "m" && b) return { name: "join", code: b };
   if (a === "b" && b) return { name: VIEWS[view ?? ""] ?? "table", billId: b, arg };
   return { name: "landing" };
@@ -98,13 +106,16 @@ function AppContent() {
   useLayoutEffect(() => { window.scrollTo(0, 0); }, [route]);
 
   const activeAppRoute = route.name !== "landing" && route.name !== "privacidad";
-  const inTable = activeAppRoute && route.name !== "salidas" && route.name !== "join";
+  const inTable = activeAppRoute && route.name !== "salidas" && route.name !== "join" && route.name !== "group" && route.name !== "joinGroup";
   useEffect(() => {
     if (activeAppRoute) preloadTableTabs();
   }, [activeAppRoute]);
   useEffect(() => {
     if (!activeAppRoute || uid == null) return;
-    const secondary = [otherScreens.Join, otherScreens.Upload, otherScreens.Dividir, otherScreens.Review, otherScreens.Reflejos, otherScreens.Privacidad];
+    const secondary = [
+      otherScreens.Join, otherScreens.Upload, otherScreens.Dividir, otherScreens.Review,
+      otherScreens.Reflejos, otherScreens.Privacidad, otherScreens.Grupo, otherScreens.JoinGroup,
+    ];
     for (const load of secondary) load().catch(() => { /* se reintenta al abrirla */ });
     if (inTable) otherScreens.Ranking().catch(() => { /* se reintenta al abrirla */ });
   }, [activeAppRoute, inTable, uid]);
@@ -129,6 +140,16 @@ function AppContent() {
     <Suspense fallback={<LogoLoader label={label} />}>
       {route.name === "salidas" ? <Salidas uid={uid} onSession={onSession} />
         : route.name === "join" ? <Join code={route.code} onSession={onSession} />
+        : route.name === "joinGroup" ? <JoinGroup code={route.code} onSession={onSession} />
+        : route.name === "group" ? (
+          uid ? <Grupo groupId={route.groupId} uid={uid} /> : (
+            <main className="app">
+              <header className="topbar"><Brand /></header>
+              <p className="error" role="alert">No tienes una sesión para este grupo. Pide el enlace para volver a unirte.</p>
+              <a href="#/salidas" className="btn btn-primary btn-block">Ir a Mis salidas</a>
+            </main>
+          )
+        )
         : uid ? renderScreen(route, uid) : (
           <main className="app">
             <header className="topbar"><Brand /></header>
@@ -140,7 +161,7 @@ function AppContent() {
   );
 }
 
-type TableRoute = Exclude<Route, { name: "landing" | "privacidad" | "salidas" | "join" }>;
+type TableRoute = Exclude<Route, { name: "landing" | "privacidad" | "salidas" | "join" | "group" | "joinGroup" }>;
 
 function renderScreen(route: TableRoute, uid: string) {
   switch (route.name) {

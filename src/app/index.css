@@ -701,7 +701,7 @@ button.cam-shutter { appearance: none; background: none; padding: 0; }
 .lobby-dot.wait { background: var(--brasa); animation: lobby-pulse 1.4s infinite ease-in-out; }
 @keyframes lobby-pulse { 50% { opacity: .4; transform: scale(.85); } }
 .btn-ink { background: var(--ink); color: #fff; }
-.lobby-sheet { max-height: calc(100dvh - 32px); overflow-y: auto; overscroll-behavior: contain; }
+.lobby-sheet { max-height: calc(100dvh - 32px); overflow-x: clip; overflow-y: auto; overscroll-behavior: contain; }
 .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .sheet-close { flex: none; width: 36px; height: 36px; margin: -6px -8px -6px 0; display: grid; place-items: center; border: 0; border-radius: var(--r-pill); background: var(--surface); color: var(--ink-2); cursor: pointer; }
 .lobby-recargo { appearance: none; width: 100%; min-height: 52px; padding: 12px 16px; display: flex; align-items: center; gap: 12px; border: 1px solid var(--line); border-radius: var(--r-xl); background: var(--canvas); color: inherit; font: inherit; font-size: 15px; font-weight: 500; text-align: left; cursor: pointer; }
@@ -783,4 +783,55 @@ button.cam-shutter { appearance: none; background: none; padding: 0; }
 @media (prefers-reduced-motion: reduce) {
   .wheel-svg { transition: none; }
   .coin-disc, .coin-disc.idle, .coin-disc.spinning { animation: none; transition: none; }
+}
+
+/* ---------- Grupos recurrentes, resumen compartible y soltar unidades ---------- */
+.grupos-section { margin-bottom: 24px; }
+.grupos-grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.grupo-card { display: block; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--canvas); transition: border-color .15s ease, background .15s ease; }
+.grupo-card:hover { border-color: var(--line-strong); background: var(--surface); }
+.grupo-card-name { font-family: var(--font-display); font-size: 18px; font-weight: 600; letter-spacing: -.02em; }
+.grupo-balance-list { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.grupo-balance-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 15px; line-height: 1.35; }
+.grupo-balance-sub { font-size: 14px; color: var(--on-panel-2); line-height: 1.35; }
+.field { display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 500; }
+.field input { height: 46px; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--canvas); font-size: 16px; }
+.field input:focus { outline: 0; border-color: var(--indigo); }
+.summary-preview { margin: 0; padding: 14px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); font-family: var(--font-body); font-size: 14px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; max-height: 45dvh; overflow: auto; }
+.summary-toggle { display: flex; align-items: center; gap: 10px; font-size: 14px; cursor: pointer; }
+.summary-toggle input { width: 18px; height: 18px; accent-color: var(--ink); }
+.split-shares-wrap { display: flex; flex-direction: column; gap: 8px; }
+.split-shares-wrap[hidden] { display: none; }
+.split-shares-edit { align-self: flex-start; }
+
+/* ---------- Nivel, carrusel de dificultad, práctica y reglas Difícil ---------- */
+.lobby-controls { display: grid; grid-template-columns: auto 1fr; gap: 8px; }
+.lobby-controls .lobby-recargo { min-width: 0; padding: 12px 14px; gap: 8px; }
+.lobby-controls .lobby-recargo .v { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lobby-recargo .v.hard { color: var(--brasa-ink); }
+.config-subhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.config-back { appearance: none; height: 34px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: var(--surface); color: var(--ink); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; }
+.config-viewport { margin: 0 -24px; padding: 0 24px; overflow-x: clip; }
+.config-pane { min-width: 0; }
+.config-enter-next { animation: config-in-next .26s cubic-bezier(.2, .8, .2, 1); }
+.config-enter-prev { animation: config-in-prev .26s cubic-bezier(.2, .8, .2, 1); }
+@keyframes config-in-next { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: translateX(0); } }
+@keyframes config-in-prev { from { opacity: 0; transform: translateX(-28px); } to { opacity: 1; transform: translateX(0); } }
+
+.practice-overlay { position: fixed; inset: 0; z-index: 35; overflow-y: auto; }
+.practice-badge { background: rgba(10, 10, 11, .16); color: inherit; }
+.practice-exit { appearance: none; height: 30px; padding: 0 12px; border: 1px solid currentColor; border-radius: var(--r-pill); background: transparent; color: inherit; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; }
+
+.game.decoy { --bg: #4b4cf0; --fg: #ffffff; background: var(--bg); color: var(--fg); }
+.aim-target-hard { width: 52px; height: 52px; margin: -26px 0 0 -26px; }
+.order-grid-hard { gap: 8px; }
+.order-grid-hard .order-tile { width: min(100%, 10dvh); min-height: 44px; font-size: 24px; }
+.memory-grid-hard { gap: 8px; }
+.memory-grid-hard .memory-card { min-height: 48px; font-size: 24px; }
+.memory-grid-hard .memory-card svg { width: 32px; height: 32px; }
+.rule-banner { padding: 8px 14px; border-radius: var(--r-pill); background: rgba(255, 255, 255, .12); color: var(--fg); text-align: center; font-size: 14px; font-weight: 600; }
+.rule-banner.switched { background: #ffd23f; color: #0a0a0b; }
+
+@media (prefers-reduced-motion: reduce) {
+  .config-enter-next, .config-enter-prev { animation: none; }
 }

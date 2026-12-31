@@ -1,4 +1,4 @@
-import { currencyCode } from "./receipt";
+import { currencyCode } from "./receipt.ts";
 
 export function money(n: number | null | undefined, currency = "CLP") {
   if (n == null) return "—";

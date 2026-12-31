@@ -1,12 +1,24 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createRound, flipRoundCoin, joinLobby, loadRoundResults, submitRoundScore } from "../api/rounds";
-import { GAMES, playsRound, type CastigoKind, type CoinSide, type GameKind, type GameRound, type GameScore } from "../domain/games";
+import {
+  GAMES,
+  normalizeDifficulty,
+  playsRound,
+  roundDifficulty,
+  type CastigoKind,
+  type CoinSide,
+  type GameDifficulty,
+  type GameKind,
+  type GameRound,
+  type GameScore,
+} from "../domain/games";
 import { lobbyKey } from "../domain/lobby";
 import { failureMessage } from "@/shared/errors";
 import { poll, pollFailure } from "@/shared/poll";
 
 export type DraftConfig = {
   game: GameKind;
+  difficulty: GameDifficulty;
   kind: CastigoKind;
   pct: number;
   amount: number | null;
@@ -17,12 +29,22 @@ export type DraftConfig = {
 export type LobbyPlayer = { uid: string; name: string; readyFor: string | null; draft: DraftConfig };
 
 const DEFAULT_AMOUNT = 2000;
-const DEFAULT_DRAFT: DraftConfig = { game: "reflejos", kind: "none", pct: 10, amount: DEFAULT_AMOUNT, target: null, ts: 0 };
+const DEFAULT_DRAFT: DraftConfig = {
+  game: "reflejos",
+  difficulty: "normal",
+  kind: "none",
+  pct: 10,
+  amount: DEFAULT_AMOUNT,
+  target: null,
+  ts: 0,
+};
 const seenKey = (billId: string) => `divider:ronda:seen:${billId}`;
 
 function normalizeDraft(draft: Partial<DraftConfig> | null | undefined): DraftConfig {
+  const game = draft?.game ?? DEFAULT_DRAFT.game;
   return {
-    game: draft?.game ?? DEFAULT_DRAFT.game,
+    game,
+    difficulty: normalizeDifficulty(draft?.difficulty, game),
     kind: draft?.kind ?? DEFAULT_DRAFT.kind,
     pct: draft?.pct ?? DEFAULT_DRAFT.pct,
     amount: draft?.amount === undefined ? DEFAULT_AMOUNT : draft.amount,
@@ -127,6 +149,7 @@ export function useRound(billId: string, uid: string, name: string, inLobby = tr
     : latestRound
       ? {
           game: latestRound.game,
+          difficulty: roundDifficulty(latestRound),
           kind: latestRound.castigo_kind,
           pct: latestRound.castigo_pct,
           amount: latestRound.castigo_amount ?? DEFAULT_AMOUNT,
@@ -137,18 +160,25 @@ export function useRound(billId: string, uid: string, name: string, inLobby = tr
 
   const setCastigo = useCallback((patch: Partial<Omit<DraftConfig, "ts">>) => {
     const base = stateRef.current.myDraft.ts > 0 ? stateRef.current.myDraft : castigo;
-    const next: DraftConfig = { ...base, ...patch, ts: Date.now() };
+    const mergedGame = patch.game ?? base.game;
+    const next: DraftConfig = {
+      ...base,
+      ...patch,
+      difficulty: normalizeDifficulty(patch.difficulty ?? base.difficulty, mergedGame),
+      ts: Date.now(),
+    };
     setMyDraft(next);
     trackLobby(stateRef.current.readyFor, next);
   }, [castigo, trackLobby]);
 
   const start = useCallback(async (patch: Partial<Omit<DraftConfig, "ts">> = {}) => {
     const game = patch.game ?? castigo.game;
+    const difficulty = normalizeDifficulty(patch.difficulty ?? castigo.difficulty, game);
     const kind = GAMES[game].ranked ? (patch.kind ?? castigo.kind) : "none";
     const pct = patch.pct ?? castigo.pct;
     const amount = patch.amount === undefined ? castigo.amount : patch.amount;
     const target = patch.target === undefined ? castigo.target : patch.target;
-    const { round: created, error } = await createRound(billId, { game, kind, pct, amount, target });
+    const { round: created, error } = await createRound(billId, { game, difficulty, kind, pct, amount, target });
     if (error || !created) {
       return { round: null as GameRound | null, error: failureMessage(error ?? { message: "" }, "No pudimos iniciar el juego. Intenta de nuevo.") };
     }
@@ -198,6 +228,10 @@ export function useRound(billId: string, uid: string, name: string, inLobby = tr
     [scores, uid],
   );
 
+  const refreshLobby = useCallback(() => {
+    lobbyRef.current?.refresh();
+  }, []);
+
   return {
     rounds,
     scores,
@@ -205,9 +239,11 @@ export function useRound(billId: string, uid: string, name: string, inLobby = tr
     loading,
     error,
     reload: load,
+    refreshLobby,
     players: allLobby,
     castigo,
     game: castigo.game,
+    difficulty: castigo.difficulty,
     setCastigo,
     readyKey,
     uid,

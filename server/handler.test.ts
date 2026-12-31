@@ -189,13 +189,19 @@ describe("API de datos y boletas", () => {
     expect(mocks.limit).toHaveBeenCalledWith(expect.anything(), "join", expect.stringMatching(/^[0-9a-f]{64}$/));
   });
 
-  it("aplica límite de frecuencia a las acciones demo y al ajuste de unidades", async () => {
+  it("aplica límite de frecuencia a las acciones demo, grupos, resumen y al ajuste de unidades", async () => {
     mocks.data.mockImplementation(async () => payload(true));
     for (const [rpcName, expectedAction, body] of [
       ["demo_join_member", "demo", { p_bill_id: bill, p_member_key: "cata" }],
       ["demo_claim_item", "demo", { p_bill_id: bill, p_member_key: "cata", p_item_id: bill }],
       ["demo_mark_paid", "demo", { p_bill_id: bill }],
+      ["demo_lobby_ready", "demo", { p_bill_id: bill, p_member_key: "cata", p_ready_for: "start", p_draft: {} }],
+      ["demo_submit_score", "demo", { p_round_id: bill, p_member_key: "cata", p_score_ms: 300 }],
+      ["demo_flip_coin", "demo", { p_round_id: bill, p_choice: "cara" }],
       ["set_item_claim", "claim", { p_item_id: bill, p_shares: 1 }],
+      ["create_group", "group", { p_name: "Los del lab", p_member_name: "Ana" }],
+      ["join_group", "group", { p_code: "ABC123", p_member_name: "Cata" }],
+      ["create_group_bill", "group", { p_group_id: bill }],
     ] as const) {
       mocks.limit.mockClear();
       const res = await fetch(`${origin}/api/data/rpc/${rpcName}`, {
@@ -206,10 +212,52 @@ describe("API de datos y boletas", () => {
       expect(mocks.limit).toHaveBeenCalledWith(expect.anything(), expectedAction, expect.stringMatching(/^[0-9a-f]{64}$/));
     }
 
+    mocks.data.mockImplementation(async (url) => {
+      const path = String(url);
+      if (path.includes("/rest/bills?")) return payload([{ id: bill, host_id: "guest", status: "closed", merchant: "Café", currency: "CLP" }]);
+      if (path.includes("/rest/bill_members?")) return payload([
+        { user_id: "guest", name: "Ana", amount_due: 3000 },
+        { user_id: "u2", name: "Cata", amount_due: 2000 },
+      ]);
+      return payload([{ id: "r1", total: 5000, tip_pct: 0, tip_amount: null, paid_by: "guest" }]);
+    });
+    mocks.limit.mockClear();
+    const summaryRes = await fetch(`${origin}/api/bills/${bill}/summary`, {
+      method: "POST", headers: { origin, cookie: session, "content-type": "application/json" }, body: "{}",
+    });
+    expect(summaryRes.status).toBe(200);
+    expect(mocks.limit).toHaveBeenCalledWith(expect.anything(), "summary", expect.stringMatching(/^[0-9a-f]{64}$/));
+    expect(await summaryRes.json()).toMatchObject({ source: "template", text: expect.stringContaining("$5.000") });
+
     mocks.limit.mockRejectedValueOnce(new HttpError(429, "Hay demasiados intentos. Espera un minuto e intenta de nuevo."));
     const throttled = await fetch(`${origin}/api/data/rpc/demo_join_member`, {
       method: "POST", headers: { origin, cookie: session, "content-type": "application/json" },
       body: JSON.stringify({ p_bill_id: bill, p_member_key: "cata" }),
+    });
+    expect(throttled.status).toBe(429);
+    expect(throttled.headers.get("retry-after")).toBe("60");
+  });
+
+  it("aplica límite de frecuencia a las escrituras de minijuegos", async () => {
+    mocks.data.mockImplementation(async () => payload({ id: bill }));
+    for (const [rpcName, body] of [
+      ["create_game_round", { p_bill_id: bill, p_game: "orden", p_difficulty: "dificil" }],
+      ["submit_game_score", { p_round_id: bill, p_score_ms: 450 }],
+      ["flip_round_coin", { p_round_id: bill, p_choice: "cara" }],
+    ] as const) {
+      mocks.limit.mockClear();
+      const res = await fetch(`${origin}/api/data/rpc/${rpcName}`, {
+        method: "POST", headers: { origin, cookie: session, "content-type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      expect(res.status).toBe(200);
+      expect(mocks.limit).toHaveBeenCalledWith(expect.anything(), "game", expect.stringMatching(/^[0-9a-f]{64}$/));
+    }
+
+    mocks.limit.mockRejectedValueOnce(new HttpError(429, "Hay demasiados intentos. Espera un minuto e intenta de nuevo."));
+    const throttled = await fetch(`${origin}/api/data/rpc/create_game_round`, {
+      method: "POST", headers: { origin, cookie: session, "content-type": "application/json" },
+      body: JSON.stringify({ p_bill_id: bill, p_game: "reflejos", p_difficulty: "normal" }),
     });
     expect(throttled.status).toBe(429);
     expect(throttled.headers.get("retry-after")).toBe("60");

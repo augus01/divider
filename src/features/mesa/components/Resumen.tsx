@@ -1,10 +1,11 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { PayoutCard, type PagosModel } from "@/features/pagos";
 import { money } from "@/shared/format";
 import { closingStatus } from "../domain/tableView";
 import type { MesaModel } from "../hooks/useMesa";
 import { PersonRow } from "./EveryoneOwes";
 import { Settlement } from "./Settlement";
+import { ShareSummarySheet } from "./ShareSummarySheet";
 
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
@@ -85,6 +86,8 @@ function CloseCard({ mesa }: { mesa: MesaModel }) {
 /** El total de la salida, quiénes participan, lo que paga cada uno y, al final, el cierre de la cuenta. */
 export function Resumen({ mesa, pagos }: { mesa: MesaModel; pagos: PagosModel }) {
   const { closed, members, uid, payers, receivesMoney } = mesa;
+  const [shareTrigger, setShareTrigger] = useState<HTMLButtonElement | null>(null);
+  const isMember = members.some((m) => m.user_id === uid);
   const people = [...members].sort((a, b) => Number(b.user_id === uid) - Number(a.user_id === uid));
   // Al cerrar, la pantalla vuelve arriba para que se vea «Salida cerrada».
   const wasClosed = useRef(closed);
@@ -99,6 +102,11 @@ export function Resumen({ mesa, pagos }: { mesa: MesaModel; pagos: PagosModel })
           <h1>{closed ? "Salida cerrada" : "Resumen"}</h1>
           {closed && <p className="ink-2">Quedó guardada en Mis salidas.</p>}
         </div>
+        {closed && isMember && (
+          <button type="button" className="btn btn-primary btn-sm" onClick={(e) => setShareTrigger(e.currentTarget)}>
+            Compartir resumen
+          </button>
+        )}
       </div>
       <TableTotal mesa={mesa} />
       <Participants mesa={mesa} people={people} />
@@ -108,6 +116,9 @@ export function Resumen({ mesa, pagos }: { mesa: MesaModel; pagos: PagosModel })
       )}
       {receivesMoney && <PayoutCard pagos={pagos} uid={uid} closed={closed} />}
       {!closed && <CloseCard mesa={mesa} />}
+      {shareTrigger && (
+        <ShareSummarySheet trigger={shareTrigger} mesa={mesa} pagos={pagos} onDismiss={() => setShareTrigger(null)} />
+      )}
     </>
   );
 }

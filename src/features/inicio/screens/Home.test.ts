@@ -22,3 +22,17 @@ it("enlaza directamente a Mis salidas y carga las cuatro capturas sin carga dife
   }
   expect(html).not.toContain('loading="lazy"');
 });
+
+it("mantiene la landing al día con los 10 juegos, niveles y recargo en monto fijo", () => {
+  const html = renderToStaticMarkup(createElement(Home, { onSession: vi.fn() }));
+  for (const name of [
+    "Reflejos", "Pulso", "Latido grupal", "Puntería", "Orden",
+    "Colores", "Memoria", "El distinto", "Ruleta", "Cara o sello",
+  ]) {
+    expect(html).toContain(name);
+  }
+  expect(html).toContain("Normal o Difícil");
+  expect(html).toContain("práctica previa");
+  expect(html).toContain("Porcentaje (5 a 20%)");
+  expect(html).toContain("Monto fijo");
+});

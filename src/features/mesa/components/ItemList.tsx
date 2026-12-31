@@ -4,7 +4,7 @@ import { money } from "@/shared/format";
 import { joinNames } from "../domain/tableView";
 import type { MesaModel } from "../hooks/useMesa";
 
-/** Ítems de una boleta: elegir por ítem o por unidad, quitar y dividir. */
+/** Ítems de una boleta: elegir por ítem o por unidad, soltar y dividir. */
 export function ItemList({ mesa, receiptId }: { mesa: MesaModel; receiptId: string }) {
   const {
     items, members, claims, split, uid, cur, nameOf, closed, busy, canEditSplit, draft, splitError, expandedShares,
@@ -26,12 +26,16 @@ export function ItemList({ mesa, receiptId }: { mesa: MesaModel; receiptId: stri
         const totalShares = parts.reduce((sum, part) => sum + part.shares, 0);
         const showUnitCounts = multiUnit && totalShares <= it.qty;
         const label = joinNames(owners.map(nameOf));
-        const keepActionsInline = canEditSplit && (owners.length > 1 || (owners.length > 0 && !mine));
+        const shared = parts.length > 1;
+        // En ítems con unidades ya repartidos entre varios, «Editar división» vive en el detalle desplegable.
+        const editInDetails = multiUnit && shared;
+        const showTopSplitButton = canEditSplit && !editInDetails;
+        const keepActionsInline = showTopSplitButton && (owners.length > 1 || (owners.length > 0 && !mine));
         const editing = canEditSplit && draft?.itemId === it.id;
         const preview = editing ? itemShares(it.line_total, draft.users.map((user_id) => ({ user_id, shares: 1 }))) : [];
-        const shared = parts.length > 1;
         const sharesId = `shares-${it.id}`;
         const sharesExpanded = expandedShares.has(it.id);
+        const openEditor = () => editSplit(editing ? null : { itemId: it.id, users: owners.length ? owners : [uid] });
         return (
           <div key={it.id} className="list-row split-row">
             <div className={`split-row-top${keepActionsInline ? " split-row-inline" : ""}`}>
@@ -50,20 +54,28 @@ export function ItemList({ mesa, receiptId }: { mesa: MesaModel; receiptId: stri
                 <div className="split-actions">
                   {multiUnit ? (
                     myShares > 0 ? (
-                      <div className="unit-stepper" role="group" aria-label={`Tus unidades de ${it.name}`}>
-                        <button type="button" className="btn btn-ghost btn-sm unit-btn" disabled={busy || editing}
-                          aria-label={myShares === 1 ? `Quitar mi parte de ${it.name}` : `Quitar 1 unidad de ${it.name}`}
+                      remaining > 0 ? (
+                        <div className="unit-stepper" role="group" aria-label={`Tus unidades de ${it.name}`}>
+                          <button type="button" className="btn btn-ghost btn-sm unit-btn" disabled={busy || editing}
+                            aria-label={myShares === 1 ? `Soltar mi unidad de ${it.name}` : `Quitar 1 unidad de ${it.name}`}
+                            onClick={() => void setUnits(it.id, myShares - 1)}>
+                            −
+                          </button>
+                          <span className="unit-count num">{myShares}</span>
+                          <button type="button" className="btn btn-ghost btn-sm unit-btn"
+                            disabled={busy || editing || myShares >= it.qty}
+                            aria-label={`Tomar otra unidad de ${it.name}`}
+                            onClick={() => void setUnits(it.id, myShares + 1)}>
+                            +
+                          </button>
+                        </div>
+                      ) : (
+                        <button type="button" className="btn btn-ghost btn-sm" disabled={busy || editing}
+                          aria-label={myShares === 1 ? `Soltar mi unidad de ${it.name}` : `Soltar 1 unidad de ${it.name}`}
                           onClick={() => void setUnits(it.id, myShares - 1)}>
-                          −
+                          {myShares === 1 ? "Soltar" : "Soltar 1"}
                         </button>
-                        <span className="unit-count num">{myShares}</span>
-                        <button type="button" className="btn btn-ghost btn-sm unit-btn"
-                          disabled={busy || editing || remaining === 0 || myShares >= it.qty}
-                          aria-label={`Tomar otra unidad de ${it.name}`}
-                          onClick={() => void setUnits(it.id, myShares + 1)}>
-                          +
-                        </button>
-                      </div>
+                      )
                     ) : (
                       <button type="button" className="btn btn-ghost btn-sm" onClick={() => void setUnits(it.id, 1)} disabled={busy || editing}
                         aria-label={remaining > 0 ? `Tomar 1 de ${it.name}` : `Sumarme a ${it.name}, que tiene ${label}`}>
@@ -76,11 +88,11 @@ export function ItemList({ mesa, receiptId }: { mesa: MesaModel; receiptId: stri
                       {mine ? "Quitar" : owners.length ? "Sumarme" : "Es mío"}
                     </button>
                   )}
-                  {canEditSplit && (
+                  {showTopSplitButton && (
                     <button className="btn btn-ghost btn-sm" disabled={busy} aria-expanded={editing}
                       aria-controls={editing ? `split-${it.id}` : undefined}
                       aria-label={`${owners.length > 1 ? "Editar división de" : "Dividir"} ${it.name}`}
-                      onClick={() => editSplit(editing ? null : { itemId: it.id, users: owners.length ? owners : [uid] })}>
+                      onClick={openEditor}>
                       {owners.length > 1 ? "Editar división" : "Dividir"}
                     </button>
                   )}
@@ -95,13 +107,22 @@ export function ItemList({ mesa, receiptId }: { mesa: MesaModel; receiptId: stri
               </button>
             )}
             {parts.length > 0 && (
-              <ul className="split-shares" id={sharesId} aria-label={`Partes de ${it.name}`} hidden={shared && !sharesExpanded}>
-                {parts.map(({ userId, amount, shares }) => (
-                  <li key={userId} className={`pill ${userId === uid ? "pill-menta" : "pill-gray"}`}>
-                    {nameOf(userId)}{showUnitCounts ? ` ×${shares}` : ""} <span className="num">{money(amount, cur)}</span>
-                  </li>
-                ))}
-              </ul>
+              <div id={sharesId} hidden={shared && !sharesExpanded} className="split-shares-wrap">
+                <ul className="split-shares" aria-label={`Partes de ${it.name}`}>
+                  {parts.map(({ userId, amount, shares }) => (
+                    <li key={userId} className={`pill ${userId === uid ? "pill-menta" : "pill-gray"}`}>
+                      {nameOf(userId)}{showUnitCounts ? ` ×${shares}` : ""} <span className="num">{money(amount, cur)}</span>
+                    </li>
+                  ))}
+                </ul>
+                {!closed && editInDetails && canEditSplit && (
+                  <button type="button" className="btn btn-ghost btn-sm split-shares-edit" disabled={busy}
+                    aria-expanded={editing} aria-controls={editing ? `split-${it.id}` : undefined}
+                    aria-label={`Editar división de ${it.name}`} onClick={openEditor}>
+                    Editar división
+                  </button>
+                )}
+              </div>
             )}
             {editing && (
               <fieldset className="split-editor" id={`split-${it.id}`} disabled={busy}>
