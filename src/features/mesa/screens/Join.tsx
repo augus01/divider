@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ensureSession, prefetchTable } from "@/features/cuenta";
 import { errorMessage } from "@/shared/errors";
 import { prefetchRounds } from "@/features/minijuegos";
@@ -13,13 +13,16 @@ export function Join({ code: inviteCode, onSession }: { code?: string; onSession
   const [manualCode, setManualCode] = useState("");
   const [name, setName] = useState(storedName.get());
   const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
   const [error, setError] = useState<string | null>(null);
 
   async function join() {
+    if (busyRef.current) return;
     const c = (inviteCode ?? manualCode).trim().toUpperCase();
     const n = name.trim();
     if (!c) return setError("Escribe el código de la salida.");
     if (!n) return setError("Escribe tu nombre.");
+    busyRef.current = true;
     setBusy(true); setError(null);
     storedName.set(n);
     try {
@@ -37,6 +40,7 @@ export function Join({ code: inviteCode, onSession }: { code?: string; onSession
     } catch (error) {
       setError(errorMessage(error));
     } finally {
+      busyRef.current = false;
       setBusy(false);
     }
   }

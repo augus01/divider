@@ -36,16 +36,25 @@ export function pickDemoCoinChoice(rng: () => number = Math.random): CoinSide {
   return rng() < 0.5 ? "cara" : "sello";
 }
 
+/** Amigos simulados que todavía no figuran listos en el lobby para la ronda actual. */
+export function pendingDemoLobbyMembers(
+  players: readonly { uid: string; readyFor: string | null }[],
+  readyKey: string,
+): DemoMemberKey[] {
+  return DEMO_GAME_MEMBERS
+    .filter((friend) => {
+      const present = players.find((p) => p.uid === friend.userId);
+      return !present || present.readyFor !== readyKey;
+    })
+    .map((friend) => friend.key);
+}
+
 /** Siguiente amigo simulado que todavía no figura listo en el lobby para la ronda actual. */
 export function nextDemoLobbyMember(
   players: readonly { uid: string; readyFor: string | null }[],
   readyKey: string,
 ): DemoMemberKey | null {
-  for (const friend of DEMO_GAME_MEMBERS) {
-    const present = players.find((p) => p.uid === friend.userId);
-    if (!present || present.readyFor !== readyKey) return friend.key;
-  }
-  return null;
+  return pendingDemoLobbyMembers(players, readyKey)[0] ?? null;
 }
 
 /** Amigos simulados que participan en la ronda activa y aún no registran puntaje. */

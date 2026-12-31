@@ -26,17 +26,20 @@ export type Salida = {
 export function useSalidas(uid: string | null) {
   const [salidas, setSalidas] = useState<Salida[]>([]);
   const [status, setStatus] = useState<"loading" | "loaded" | "error">("loading");
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (!uid) return;
     let alive = true;
     setStatus("loading");
+    setErrorMessage(null);
     void (async () => {
-      const rows = await fetchOutings(uid);
-      if (!rows) {
+      const { data: rows, error } = await fetchOutings(uid);
+      if (error || !rows) {
         if (alive) {
           setSalidas([]);
+          setErrorMessage(error ?? "No pudimos cargar tus salidas.");
           setStatus("error");
         }
         return;
@@ -79,7 +82,7 @@ export function useSalidas(uid: string | null) {
   return {
     salidas: uid ? salidas : [],
     loading: uid !== null && status === "loading",
-    error: uid !== null && status === "error",
+    error: uid !== null && status === "error" ? (errorMessage ?? "No pudimos cargar tus salidas.") : null,
     retry: () => setAttempt((n) => n + 1),
     removeSalida: (billId: string) => setSalidas((list) => list.filter((s) => s.billId !== billId)),
   };

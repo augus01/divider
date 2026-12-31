@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { money } from "@/shared/format";
 import { prefetchTable, receiptTip, useTable } from "@/features/cuenta";
 import { prefetchRounds } from "@/features/minijuegos";
@@ -7,7 +7,7 @@ import { saveReceipt } from "../api/receipts";
 import { niceName } from "../domain/review";
 import { go } from "@/shared/navigation";
 import { LoadError } from "@/components/LoadError";
-import { LogoLoader } from "@/components/LogoLoader";
+import { ScreenSkeleton } from "@/components/ScreenSkeleton";
 
 const BACK = <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 5l-7 7 7 7" /></svg>;
 const NEXT = <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 5l7 7-7 7" /></svg>;
@@ -16,6 +16,7 @@ const NEXT = <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" 
 export function Dividir({ billId, receiptId }: { billId: string; receiptId?: string }) {
   const { data, error: loadError, reload } = useTable(billId);
   const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const suffix = receiptId ? `/${receiptId}` : "";
   const photoPath = `/b/${billId}/boleta${suffix}`;
@@ -26,8 +27,8 @@ export function Dividir({ billId, receiptId }: { billId: string; receiptId?: str
   useEffect(() => { void prefetchRounds(billId); void prefetchPagos(billId); }, [billId]);
   useEffect(() => { if (missing) location.replace(`#${photoPath}`); }, [missing, photoPath]);
 
-  if (loadError) return <LoadError what="la boleta" onRetry={() => void reload()} />;
-  if (!data || !receipt) return <LogoLoader label="Cargando boleta…" />;
+  if (!data && loadError) return <LoadError what="la boleta" onRetry={() => void reload()} />;
+  if (!data || !receipt) return <ScreenSkeleton variant="review" label="Cargando boleta…" />;
 
   const { bill, receipts } = data;
   const { total } = receipt;
@@ -39,21 +40,27 @@ export function Dividir({ billId, receiptId }: { billId: string; receiptId?: str
   const hasTip = tipValue > 0;
 
   async function splitEqually() {
-    if (!receipt || saving) return;
+    if (!receipt || savingRef.current) return;
     if (!hasTotal) return go(totalPath);
+    savingRef.current = true;
     setSaving(true); setError(null);
-    // Los ítems leídos se conservan por si después prefieren dividir por ítem.
-    const { error, claimedItemIds } = await saveReceipt({
-      billId,
-      receiptId: receipt.id,
-      items: items.map(({ id, kind, position, name, qty, unit_price, line_total }) => ({ id, kind, position, name, qty, unit_price, line_total })),
-      receipt: { status: "open", split_mode: "equal", merchant: merchant || null, total, subtotal: total, discount_total: 0 },
-    });
-    // La boleta cambió en otro dispositivo: se vuelve a cargar para que el próximo intento parta de lo que hay.
-    if (claimedItemIds) void reload();
-    const failed = error ?? await prefetchTable(billId);
-    if (failed) { setError(failed); setSaving(false); return; }
-    go(receiptId ? `/b/${billId}` : `/b/${billId}/qr`);
+    try {
+      // Los ítems leídos se conservan por si después prefieren dividir por ítem.
+      const { error, claimedItemIds } = await saveReceipt({
+        billId,
+        receiptId: receipt.id,
+        items: items.map(({ id, kind, position, name, qty, unit_price, line_total }) => ({ id, kind, position, name, qty, unit_price, line_total })),
+        receipt: { status: "open", split_mode: "equal", merchant: merchant || null, total, subtotal: total, discount_total: 0 },
+      });
+      // La boleta cambió en otro dispositivo: se vuelve a cargar para que el próximo intento parta de lo que hay.
+      if (claimedItemIds) void reload();
+      const failed = error ?? await prefetchTable(billId);
+      if (failed) { setError(failed); return; }
+      go(receiptId ? `/b/${billId}` : `/b/${billId}/qr`);
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
+    }
   }
 
   const isFirst = receipt === receipts[0];

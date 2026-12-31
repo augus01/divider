@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Receipt } from "@/features/cuenta";
-import { explainTransfer } from "./transferDetail";
+import { explainTransfer, explainTransfers } from "./transferDetail";
 
 const receipt = (id: string, merchant: string, total: number, paid_by: string | null = null, tip_pct = 0): Receipt => ({
   id, bill_id: "b", status: "open", split_mode: "equal", merchant, total, parse_ok: true, tip_pct, paid_by,
@@ -64,6 +64,49 @@ describe("explainTransfer", () => {
       "Tu parte es $10.000 y no pagaste boletas.",
       "Invitado pagó $12.000 (Bar) y no tuvo consumo = le deben $12.000.",
       "Esta transferencia cubre $2.000 de tus $10.000 pendientes.",
+    ]);
+  });
+});
+
+describe("explainTransfers", () => {
+  it("muestra la explicación propia una sola vez cuando varias personas le deben al mismo pagador", () => {
+    const receipts = [receipt("r1", "Café La Esquina", 16_000, "host")];
+    const amounts = { host: 4_000, g1: 4_000, g2: 4_000, g3: 4_000 };
+    const ctx = { amounts, receipts, hostId: "host", uid: "host", cur: "CLP", nameOf: nameOf("host"), receiptName };
+    const breakdown = explainTransfers([
+      { from: "g1", to: "host", amount: 4_000 },
+      { from: "g2", to: "host", amount: 4_000 },
+      { from: "g3", to: "host", amount: 4_000 },
+    ], ctx);
+
+    expect(breakdown.ownLine).toBe("Pagaste $16.000 (Café La Esquina) − tu parte $4.000 = te deben $12.000.");
+    expect(breakdown.byTransfer).toEqual([
+      ["La parte de Invitado es $4.000 y no pagó boletas."],
+      ["La parte de Invitado 2 es $4.000 y no pagó boletas."],
+      ["La parte de Caro es $4.000 y no pagó boletas."],
+    ]);
+    for (const lines of breakdown.byTransfer) {
+      expect(lines.join(" ")).not.toContain("Pagaste $16.000");
+    }
+  });
+
+  it("muestra la explicación propia una sola vez cuando el usuario debe a varios pagadores", () => {
+    const receipts = [
+      receipt("r1", "Fuente La Chilena", 20_000, "host"),
+      receipt("r2", "Café La Esquina", 10_000, "g1"),
+      receipt("r3", "Picada Don Lucho", 16_000, "g2"),
+    ];
+    const amounts = { host: 28_667, g1: 8_666, g2: 8_667 };
+    const ctx = { amounts, receipts, hostId: "host", uid: "host", cur: "CLP", nameOf: nameOf("host"), receiptName };
+    const breakdown = explainTransfers([
+      { from: "host", to: "g2", amount: 7_333 },
+      { from: "host", to: "g1", amount: 1_334 },
+    ], ctx);
+
+    expect(breakdown.ownLine).toBe("Tu parte $28.667 − pagaste $20.000 (Fuente La Chilena) = te faltan $8.667.");
+    expect(breakdown.byTransfer).toEqual([
+      ["Invitado 2 pagó $16.000 (Picada Don Lucho) − su parte $8.667 = le deben $7.333."],
+      ["Invitado pagó $10.000 (Café La Esquina) − su parte $8.666 = le deben $1.334."],
     ]);
   });
 });

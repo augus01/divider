@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ModalSheet } from "@/components/ModalSheet";
 import { SheetClose } from "@/components/SheetClose";
 import { describePayout, type PagosModel } from "@/features/pagos";
@@ -21,7 +21,9 @@ export function ShareSummarySheet({ trigger, mesa, pagos, onDismiss }: Props) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [includeBank, setIncludeBank] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const [copyNote, setCopyNote] = useState<string | null>(null);
+  const copyTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => clearTimeout(copyTimer.current), []);
 
   const load = useCallback(async (signal?: AbortSignal) => {
     setLoading(true);
@@ -62,13 +64,14 @@ export function ShareSummarySheet({ trigger, mesa, pagos, onDismiss }: Props) {
 
   async function copyText() {
     if (!finalText) return;
+    clearTimeout(copyTimer.current);
     try {
       await navigator.clipboard.writeText(finalText);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
+      setCopyNote("Resumen copiado");
     } catch {
-      setCopied(false);
+      setCopyNote("No pudimos copiar el resumen. Selecciónalo y cópialo a mano.");
     }
+    copyTimer.current = window.setTimeout(() => setCopyNote(null), 2500);
   }
 
   return (
@@ -124,8 +127,11 @@ export function ShareSummarySheet({ trigger, mesa, pagos, onDismiss }: Props) {
                 Abrir en WhatsApp
               </a>
               <button type="button" className="btn btn-ghost btn-md btn-block" onClick={() => void copyText()}>
-                {copied ? "Resumen copiado" : "Copiar texto"}
+                {copyNote === "Resumen copiado" ? "Resumen copiado" : "Copiar texto"}
               </button>
+              {copyNote && copyNote !== "Resumen copiado" && (
+                <p role="status" className="muted" style={{ fontSize: 13, textAlign: "center" }}>{copyNote}</p>
+              )}
             </div>
           </div>
         )}

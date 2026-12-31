@@ -69,11 +69,11 @@ export function Home({ onSession }: { onSession: (uid: string) => void }) {
             <div className="hero-ctas" style={{ marginTop: 28, display: "flex", flexDirection: "column", gap: 12 }}>
               <button className="btn btn-primary" aria-haspopup="dialog" onClick={(e) => start(e.currentTarget)}>Nueva salida</button>
               <button className="btn btn-brasa" aria-haspopup="dialog" onClick={(e) => start(e.currentTarget, true)}>Probar sin boleta</button>
-              <a href="#/unirse" className="btn btn-ghost">Tengo un código</a>
-              <p className="eyebrow show-m" style={{ textAlign: "center", marginTop: 4 }}>Sin instalar nada · Sin registrarte</p>
-              <p className="eyebrow show-d" style={{ fontSize: 13 }}>Sin registrarte · Entras con un QR o un link</p>
+              <a href="#/unirse" className="btn btn-ghost hero-code-mobile">Tengo un código</a>
+              <a href="#/salidas" className="btn btn-ghost">Ver mis salidas</a>
             </div>
-            <a href="#/salidas" className="btn btn-ghost" style={{ marginTop: 12 }}>Ver mis salidas</a>
+            <p className="eyebrow show-m" style={{ textAlign: "center", marginTop: 12 }}>Sin instalar nada · Sin registrarte</p>
+            <p className="eyebrow show-d hero-hint">Sin registrarte · Entras con un QR o un link</p>
           </div>
 
           <div className="panel live" aria-label="Ejemplo de un grupo">

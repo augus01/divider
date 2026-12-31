@@ -16,8 +16,8 @@ import { TargetPicker } from "../components/TargetPicker";
 import { money } from "@/shared/format";
 import { go } from "@/shared/navigation";
 import { LoadError } from "@/components/LoadError";
-import { LogoLoader } from "@/components/LogoLoader";
 import { ModalSheet } from "@/components/ModalSheet";
+import { ScreenSkeleton } from "@/components/ScreenSkeleton";
 import { SheetClose } from "@/components/SheetClose";
 
 type ConfigSheet = { trigger: HTMLButtonElement; step: ConfigStep };
@@ -28,7 +28,7 @@ export function Ronda({ billId, uid }: { billId: string; uid: string }) {
   useEffect(() => { void prefetchPagos(billId); }, [billId]);
   const me = data?.members.find((m) => m.user_id === uid);
   if (!data && error) return <LoadError what="la salida" onRetry={() => void reload()} />;
-  if (!data || !me) return <LogoLoader label="Cargando…" />;
+  if (!data || !me) return <ScreenSkeleton variant="lobby" label="Cargando…" />;
   return (
     <TableShell data={data} uid={uid} tab="juegos">
       <Lobby billId={billId} uid={uid} me={me} members={data.members} hostId={data.bill.host_id}
@@ -49,6 +49,7 @@ function Lobby({ billId, uid, me, members, hostId, currency, isDemo, reloadTable
     reloadTable, reloadRounds: r.reload, refreshLobby: r.refreshLobby,
   });
   const [starting, setStarting] = useState(false);
+  const startingRef = useRef(false);
   const [startError, setStartError] = useState<string | null>(null);
   const [configSheet, setConfigSheet] = useState<ConfigSheet | null>(null);
   const [sheetStep, setSheetStep] = useState<ConfigStep>("game");
@@ -76,7 +77,8 @@ function Lobby({ billId, uid, me, members, hostId, currency, isDemo, reloadTable
     }
   }, [r.loading, latest, uid, me.joined_at]);
 
-  if (r.loading) return <LogoLoader label="Cargando sala…" />;
+  if (r.loading) return <ScreenSkeleton variant="lobby" label="Cargando sala…" />;
+  if (r.error && !r.rounds.length) return <LoadError what="los juegos de la salida" onRetry={() => void r.reload()} />;
 
   const game = GAMES[r.game];
   const chance = isChanceGame(r.game);
@@ -130,12 +132,17 @@ function Lobby({ billId, uid, me, members, hostId, currency, isDemo, reloadTable
   }
 
   async function handleStart() {
-    if (starting || !lobby.allReady || needsTwo || invalidFixed) return;
+    if (startingRef.current || !lobby.allReady || needsTwo || invalidFixed) return;
+    startingRef.current = true;
     setStarting(true);
     setStartError(null);
-    const { round, error } = await r.start(r.game === "moneda" ? { target: monedaTarget } : {});
-    setStarting(false);
-    if (error || !round) setStartError(error ?? "No se pudo iniciar el juego.");
+    try {
+      const { round, error } = await r.start(r.game === "moneda" ? { target: monedaTarget } : {});
+      if (error || !round) setStartError(error ?? "No se pudo iniciar el juego.");
+    } finally {
+      startingRef.current = false;
+      setStarting(false);
+    }
   }
 
   return (

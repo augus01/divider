@@ -1,11 +1,15 @@
 import { lazy, startTransition, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { checkSession } from "@/features/cuenta";
+import { checkSession, prefetchTable } from "@/features/cuenta";
+import { prefetchGroup } from "@/features/grupos";
+import { prefetchRounds } from "@/features/minijuegos";
+import { prefetchPagos } from "@/features/pagos";
 import { errorMessage } from "@/shared/errors";
 import { Brand } from "@/components/Logo";
-import { LogoLoader } from "@/components/LogoLoader";
 import { PrivacyFooter } from "@/components/PrivacyFooter";
+import { ScreenSkeleton } from "@/components/ScreenSkeleton";
 import { Home } from "@/features/inicio/screens/Home";
 import { Salidas } from "@/features/salidas/screens/Salidas";
+import { isTableRoute, parseHash, requiresSessionToRender, skeletonForRoute, type Route, type TableRoute } from "./routes";
 import "./privacy.css";
 
 const tabScreens = {
@@ -37,36 +41,56 @@ const Privacidad = lazy(otherScreens.Privacidad);
 const Grupo = lazy(otherScreens.Grupo);
 const JoinGroup = lazy(otherScreens.JoinGroup);
 
-function preloadTableTabs() {
-  for (const load of Object.values(tabScreens)) load().catch(() => { /* se reintenta al abrirla */ });
+function swallow(promise: Promise<unknown>) {
+  promise.catch(() => { /* se reintenta al abrir la pantalla */ });
 }
 
-type BillView = "upload" | "choose" | "review" | "items" | "equal" | "invite" | "table" | "summary" | "ronda" | "reflejos" | "ranking" | "minijuegos";
-type Route =
-  | { name: "landing" }
-  | { name: "privacidad" }
-  | { name: "salidas" }
-  | { name: "join"; code?: string }
-  | { name: "group"; groupId: string }
-  | { name: "joinGroup"; code?: string }
-  | { name: BillView; billId: string; arg?: string };
+function preloadTableTabs() {
+  for (const load of Object.values(tabScreens)) swallow(load());
+}
 
-const VIEWS: Record<string, BillView> = {
-  boleta: "upload", division: "choose", revision: "review", items: "items", pareja: "equal", qr: "invite",
-  ronda: "ronda", reflejos: "reflejos", ranking: "ranking", minijuegos: "minijuegos", detalle: "table", resumen: "summary",
-};
+function preloadRouteScreen(route: Route) {
+  switch (route.name) {
+    case "landing":
+    case "salidas": return;
+    case "privacidad": swallow(otherScreens.Privacidad()); return;
+    case "join": swallow(otherScreens.Join()); swallow(tabScreens.Mesa()); return;
+    case "joinGroup": swallow(otherScreens.JoinGroup()); swallow(otherScreens.Grupo()); return;
+    case "group": swallow(otherScreens.Grupo()); return;
+    case "table":
+    case "summary": swallow(tabScreens.Mesa()); return;
+    case "ronda": swallow(tabScreens.Ronda()); return;
+    case "invite": swallow(tabScreens.Invitar()); return;
+    case "upload": swallow(otherScreens.Upload()); return;
+    case "choose": swallow(otherScreens.Dividir()); return;
+    case "review":
+    case "items":
+    case "equal": swallow(otherScreens.Review()); return;
+    case "reflejos": swallow(otherScreens.Reflejos()); return;
+    case "ranking":
+    case "minijuegos": swallow(otherScreens.Ranking()); return;
+  }
+}
 
-function parseHash(): Route {
-  const [, a, b, view, arg] = location.hash.replace(/^#/, "").split("/");
-  if (a === "privacidad" || (!location.hash && location.pathname === "/privacidad")) return { name: "privacidad" };
-  if (a === "unirse") return { name: "join" };
-  if (a === "salidas") return { name: "salidas" };
-  if (a === "como-funciona") return { name: "landing" };
-  if (a === "grupos" && b) return { name: "group", groupId: b };
-  if (a === "g") return { name: "joinGroup", code: b };
-  if (a === "m" && b) return { name: "join", code: b };
-  if (a === "b" && b) return { name: VIEWS[view ?? ""] ?? "table", billId: b, arg };
-  return { name: "landing" };
+function prefetchRouteData(route: Route) {
+  if (isTableRoute(route)) {
+    swallow(prefetchTable(route.billId));
+    swallow(prefetchRounds(route.billId));
+    swallow(prefetchPagos(route.billId));
+  } else if (route.name === "group") {
+    swallow(prefetchGroup(route.groupId));
+  }
+}
+
+let bootSession: Promise<string | null> | null = null;
+if (typeof window !== "undefined") {
+  const initialRoute = parseHash();
+  preloadRouteScreen(initialRoute);
+  prefetchRouteData(initialRoute);
+  if (initialRoute.name !== "landing" && initialRoute.name !== "privacidad") {
+    bootSession = checkSession();
+    swallow(bootSession);
+  }
 }
 
 export function App() {
@@ -74,7 +98,7 @@ export function App() {
 }
 
 function AppContent() {
-  const [route, setRoute] = useState<Route>(parseHash);
+  const [route, setRoute] = useState<Route>(() => parseHash());
   const [uid, setUid] = useState<string | null | undefined>(undefined);
   const [authError, setAuthError] = useState<string | null>(null);
   const sessionVersion = useRef(0);
@@ -82,7 +106,9 @@ function AppContent() {
   const connect = useCallback(() => {
     const version = ++sessionVersion.current;
     setAuthError(null);
-    void checkSession().then((id) => {
+    const pending = bootSession ?? checkSession();
+    bootSession = null;
+    void pending.then((id) => {
       if (version === sessionVersion.current) setUid(id);
     }).catch((error) => {
       if (version === sessionVersion.current) setAuthError(errorMessage(error));
@@ -91,13 +117,19 @@ function AppContent() {
 
   function onSession(id: string) {
     sessionVersion.current++;
+    bootSession = null;
     setUid(id);
     setAuthError(null);
   }
 
   useEffect(() => {
     // Con la transición se sigue viendo la pantalla actual hasta que la nueva está lista.
-    const onHash = () => startTransition(() => setRoute(parseHash()));
+    const onHash = () => {
+      const next = parseHash();
+      preloadRouteScreen(next);
+      prefetchRouteData(next);
+      startTransition(() => setRoute(next));
+    };
     window.addEventListener("hashchange", onHash);
     connect();
     return () => window.removeEventListener("hashchange", onHash);
@@ -106,7 +138,7 @@ function AppContent() {
   useLayoutEffect(() => { window.scrollTo(0, 0); }, [route]);
 
   const activeAppRoute = route.name !== "landing" && route.name !== "privacidad";
-  const inTable = activeAppRoute && route.name !== "salidas" && route.name !== "join" && route.name !== "group" && route.name !== "joinGroup";
+  const inTable = isTableRoute(route);
   useEffect(() => {
     if (activeAppRoute) preloadTableTabs();
   }, [activeAppRoute]);
@@ -116,14 +148,19 @@ function AppContent() {
       otherScreens.Join, otherScreens.Upload, otherScreens.Dividir, otherScreens.Review,
       otherScreens.Reflejos, otherScreens.Privacidad, otherScreens.Grupo, otherScreens.JoinGroup,
     ];
-    for (const load of secondary) load().catch(() => { /* se reintenta al abrirla */ });
-    if (inTable) otherScreens.Ranking().catch(() => { /* se reintenta al abrirla */ });
+    for (const load of secondary) swallow(load());
+    if (inTable) swallow(otherScreens.Ranking());
   }, [activeAppRoute, inTable, uid]);
 
-  if (route.name === "landing") return <Home onSession={onSession} />;
-  if (route.name === "privacidad") return <Suspense key="privacidad" fallback={<LogoLoader label="Cargando pantalla…" />}><Privacidad /></Suspense>;
+  const skeleton = skeletonForRoute(route);
+  const fallback = <ScreenSkeleton variant={skeleton.variant} label={skeleton.label} />;
 
-  if (authError) {
+  if (route.name === "landing") return <Home onSession={onSession} />;
+  if (route.name === "privacidad") return <Suspense key="privacidad" fallback={fallback}><Privacidad /></Suspense>;
+  if (route.name === "join") return <Suspense fallback={fallback}><Join code={route.code} onSession={onSession} /></Suspense>;
+  if (route.name === "joinGroup") return <Suspense fallback={fallback}><JoinGroup code={route.code} onSession={onSession} /></Suspense>;
+
+  if (authError && requiresSessionToRender(route)) {
     return (
       <main className="app">
         <header className="topbar"><Brand /></header>
@@ -133,14 +170,11 @@ function AppContent() {
       </main>
     );
   }
-  const label = route.name === "salidas" ? "Cargando tus salidas…" : "Cargando pantalla…";
-  if (uid === undefined) return <LogoLoader label={label} />;
+  if (uid === undefined) return fallback;
 
   return (
-    <Suspense fallback={<LogoLoader label={label} />}>
+    <Suspense fallback={fallback}>
       {route.name === "salidas" ? <Salidas uid={uid} onSession={onSession} />
-        : route.name === "join" ? <Join code={route.code} onSession={onSession} />
-        : route.name === "joinGroup" ? <JoinGroup code={route.code} onSession={onSession} />
         : route.name === "group" ? (
           uid ? <Grupo groupId={route.groupId} uid={uid} /> : (
             <main className="app">
@@ -160,8 +194,6 @@ function AppContent() {
     </Suspense>
   );
 }
-
-type TableRoute = Exclude<Route, { name: "landing" | "privacidad" | "salidas" | "join" | "group" | "joinGroup" }>;
 
 function renderScreen(route: TableRoute, uid: string) {
   switch (route.name) {

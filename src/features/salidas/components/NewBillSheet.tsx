@@ -27,7 +27,7 @@ export function NewBillSheet({ trigger, demo, onDismiss, onSession }: {
           <input className="field" data-sheet-focus value={name} maxLength={40} placeholder="Ej: Cata" autoComplete="given-name"
             onChange={(e) => setName(e.target.value)} />
         </label>
-        {error && <div className="error">{error}</div>}
+        {error && <div className="error" role="alert">{error}</div>}
         <button className="btn btn-primary btn-block" type="submit" disabled={busy}>
           {busy && <span className="spinner" />} Continuar
         </button>

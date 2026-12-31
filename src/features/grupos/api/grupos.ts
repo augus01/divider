@@ -1,22 +1,26 @@
 import type { Bill } from "@/features/cuenta";
 import { readRows, rpc } from "@/infrastructure/http";
+import { failureMessage } from "@/shared/errors";
 import type { Group, GroupLedger, GroupSummaryItem } from "../domain/balance";
 
 type MemberGroupRow = {
   group: (Group & { members: { user_id: string }[] }) | null;
 };
 
-/** Grupos a los que pertenece la persona. `null` si falló la consulta. */
-export async function fetchMyGroups(uid: string): Promise<GroupSummaryItem[] | null> {
+/** Grupos a los que pertenece la persona, o el error traducido si falló la consulta. */
+export async function fetchMyGroups(uid: string): Promise<{ data: GroupSummaryItem[]; error: null } | { data: null; error: string }> {
   const { data, error } = await readRows<MemberGroupRow>("group_members", {
     select: "group:groups(id,code,name,created_by,created_at,last_activity_at,members:group_members(user_id))",
     user_id: `eq.${uid}`,
     order: "joined_at.desc",
   });
-  if (error) return null;
-  return data
-    .flatMap((row) => (row.group ? [{ ...row.group, people: row.group.members.length || 1 }] : []))
-    .sort((a, b) => Date.parse(b.last_activity_at) - Date.parse(a.last_activity_at));
+  if (error) return { data: null, error: failureMessage(error, "No pudimos cargar tus grupos.") };
+  return {
+    data: data
+      .flatMap((row) => (row.group ? [{ ...row.group, people: row.group.members.length || 1 }] : []))
+      .sort((a, b) => Date.parse(b.last_activity_at) - Date.parse(a.last_activity_at)),
+    error: null,
+  };
 }
 
 export function createGroup(name: string, memberName: string) {

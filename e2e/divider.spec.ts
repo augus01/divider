@@ -1503,10 +1503,13 @@ test("each receipt keeps its own tip, inferred or edited, and closing shows the 
     await expect(total).toContainText("$17.000");
     await expect(total).toContainText("2 boletas · 2 personas");
     await expect(total).toContainText("Propina $1.000");
-    // Cada ficha lleva la inicial y el nombre.
-    await expect(page.getByRole("list").filter({ hasText: "(Tú)" }).getByRole("listitem")).toHaveText(["CCata (Tú)", "PPablo"]);
+    // Los integrantes aparecen en una sola lista (sin fichas duplicadas), con Tú primero.
+    await expect(page.locator(".members-strip")).toHaveCount(0);
     const owes = page.getByRole("region", { name: "Cada uno debe" });
+    await expect(owes.locator(".debe-row")).toHaveCount(2);
+    await expect(owes.locator(".debe-row").first()).toContainText("Cata");
     await expect(owes.locator(".debe-row").first()).toContainText("Tú");
+    await expect(owes.locator(".debe-row").nth(1)).toContainText("Pablo");
     await expect(page.getByRole("group", { name: "Transferencias" }).getByText("Pablo te debe $8.500", { exact: true })).toBeVisible();
     // Cerrar va al final, después de los integrantes y las transferencias.
     await expect(page.locator("main > section").last()).toContainText("Cerrar salida");
@@ -1669,7 +1672,7 @@ test("only the host can write receipts", async ({ page, browser, baseURL, reques
   }
 });
 
-test("the outings loader spins the logo and then opens to both sides", async ({ page }) => {
+test("the outings loader shows a screen skeleton instead of the spinning logo", async ({ page }) => {
   await createBill(page);
   await page.goto("/#/como-funciona");
   await expect(page.getByRole("link", { name: "Ver mis salidas" })).toBeVisible();
@@ -1679,12 +1682,11 @@ test("the outings loader spins the logo and then opens to both sides", async ({ 
     await route.continue();
   });
   await page.getByRole("link", { name: "Ver mis salidas" }).click();
-  const loader = page.locator(".logo-loader");
-  await expect(loader).toHaveClass(/spin/);
+  await expect(page.locator(".logo-loader")).toHaveCount(0);
+  await expect(page.locator(".screen-skeleton")).toBeVisible();
   await expect(page.getByRole("status")).toHaveText("Cargando tus salidas…");
   release.resolve();
-  await expect(loader).toHaveClass(/open/);
-  await expect(loader).toHaveCount(0);
+  await expect(page.locator(".screen-skeleton")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Mis salidas" })).toBeVisible();
 });
 

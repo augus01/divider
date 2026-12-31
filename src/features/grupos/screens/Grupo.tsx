@@ -1,8 +1,8 @@
 import { useMemo } from "react";
 import { LoadError } from "@/components/LoadError";
 import { Brand } from "@/components/Logo";
-import { LogoLoader } from "@/components/LogoLoader";
 import { Qr, ShareLink } from "@/components/Qr";
+import { ScreenSkeleton } from "@/components/ScreenSkeleton";
 import { money } from "@/shared/format";
 import { GROUP_INACTIVE_DAYS } from "@/shared/retention";
 import { computeGroupBalances, personalGroupBalances, type GroupBillRow } from "../domain/balance";
@@ -49,18 +49,8 @@ export function Grupo({ groupId, uid }: { groupId: string; uid: string }) {
     [balances, uid],
   );
 
-  if (loading) return <LogoLoader label="Cargando grupo…" />;
-  if (error || !ledger) {
-    return (
-      <main className="app">
-        <header className="topbar">
-          <Brand />
-          <a href="#/salidas" className="btn btn-ghost btn-sm">Mis salidas</a>
-        </header>
-        <LoadError what="el grupo" onRetry={retry} />
-      </main>
-    );
-  }
+  if (loading) return <ScreenSkeleton variant="group" label="Cargando grupo…" />;
+  if (error || !ledger) return <LoadError what="el grupo" onRetry={retry} />;
 
   const { group, members, bills } = ledger;
   const inviteUrl = groupJoinUrl(group.code);
