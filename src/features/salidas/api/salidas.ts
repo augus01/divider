@@ -1,6 +1,8 @@
-import { readRows } from "@/infrastructure/http";
 import type { Bill, Claim, Item, Member, Receipt } from "@/features/cuenta";
+import { readRows } from "@/infrastructure/http";
 import { failureMessage } from "@/shared/errors";
+import { getLocale } from "@/shared/locale";
+import { SALIDAS_COPY } from "../domain/copy";
 
 export type OutingRow = {
   is_host: boolean;
@@ -18,7 +20,7 @@ export async function fetchOutings(uid: string): Promise<{ data: OutingRow[]; er
     select: "is_host,amount_due,joined_at,bill:bills(id,code,merchant,status,total,currency,is_demo,group_id,created_at,closed_at,members:bill_members(user_id))",
     user_id: `eq.${uid}`, order: "joined_at.desc",
   });
-  if (error) return { data: null, error: failureMessage(error, "No pudimos cargar tus salidas.") };
+  if (error) return { data: null, error: failureMessage(error, SALIDAS_COPY[getLocale()].loadError) };
   return {
     data: data.filter((row): row is OutingRow => row.bill !== null && (row.bill.status !== "draft" || row.bill.group_id != null)),
     error: null,

@@ -1,3 +1,6 @@
+import { SHARED_COPY } from "@/shared/i18n";
+import { useLocale } from "@/shared/useLocale";
+
 export type SkeletonVariant = "table" | "summary" | "lobby" | "salidas" | "join" | "group" | "review" | "generic";
 
 function TableHeaderSkeleton() {
@@ -25,11 +28,12 @@ function TableBubblesSkeleton() {
 }
 
 /** Esqueleto de carga fiel a la pantalla destino, con estado accesible para lectores de pantalla. */
-export function ScreenSkeleton({ variant = "generic", label = "Cargando pantalla…" }: {
+export function ScreenSkeleton({ variant = "generic", label }: {
   variant?: SkeletonVariant;
   label?: string;
 }) {
-  const status = <span className="sr-only">{label}</span>;
+  const locale = useLocale();
+  const status = <span className="sr-only">{label ?? SHARED_COPY[locale].loadingScreen}</span>;
 
   if (variant === "table" || variant === "summary" || variant === "lobby") {
     return (

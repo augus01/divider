@@ -3,7 +3,9 @@ import { ModalSheet } from "@/components/ModalSheet";
 import { SheetClose } from "@/components/SheetClose";
 import { money } from "@/shared/format";
 import { MAX_AMOUNT } from "@/shared/receipt";
+import { useLocale } from "@/shared/useLocale";
 import type { CastigoKind } from "../domain/games";
+import { MINIGAMES_UI } from "../domain/uiCopy";
 
 type Recargo = { kind: CastigoKind; pct: number; amount: number | null };
 type Props = {
@@ -16,50 +18,48 @@ type Props = {
 
 const PCTS = [5, 10, 15, 20];
 const AMOUNTS = [1000, 2000, 5000, 10000];
-const OPTIONS: { kind: CastigoKind; t: string; d: string }[] = [
-  { kind: "none", t: "Sin recargo", d: "Solo el ranking" },
-  { kind: "recargo", t: "Porcentaje", d: "El último paga un % extra sobre lo suyo y los demás se lo reparten como descuento. El total no cambia" },
-  { kind: "monto", t: "Monto fijo", d: "El último paga un monto fijo y los demás se lo reparten como descuento. Si hay empate, se divide entre los últimos" },
-];
+const KINDS: CastigoKind[] = ["none", "recargo", "monto"];
 
 /** Botón del lobby que abre el menú del recargo. Solo lo usa el anfitrión. */
 export function RecargoPicker({ value, applies, disabledLabel, currency, onChange }: Props) {
+  const t = MINIGAMES_UI[useLocale()];
   const [trigger, setTrigger] = useState<HTMLButtonElement | null>(null);
   const currentKind: CastigoKind = applies ? value.kind : "none";
   const amount = value.amount ?? 2000;
   const close = () => setTrigger(null);
 
   const summary = !applies
-    ? (disabledLabel ?? "No aplica en este juego")
+    ? (disabledLabel ?? t.surchargeNotApplicable)
     : currentKind === "recargo"
-      ? `${value.pct}% al último`
+      ? t.pctLast(value.pct)
       : currentKind === "monto"
         ? value.amount && value.amount > 0
-          ? `${money(value.amount, currency)} al último`
-          : "Ingresa un monto"
-        : "Sin recargo";
+          ? t.amtLast(money(value.amount, currency))
+          : t.enterAmountShort
+        : t.stakesNone;
 
   const invalidFixed = currentKind === "monto" && (!value.amount || value.amount < 1);
 
   return (
     <>
       <button type="button" className="lobby-recargo" disabled={!applies} onClick={(e) => setTrigger(e.currentTarget)}>
-        <span>Recargo</span>
+        <span>{t.surchargeLabel}</span>
         <span className="v num">{summary}</span>
       </button>
       {trigger && (
         <ModalSheet labelledBy="recargo-title" trigger={trigger} onDismiss={close}>
           <div className="sheet lobby-sheet">
             <div className="sheet-head">
-              <h2 id="recargo-title" style={{ fontSize: 20 }}>Recargo al último</h2>
+              <h2 id="recargo-title" style={{ fontSize: 20 }}>{t.surchargeTitle}</h2>
               <SheetClose onClick={close} />
             </div>
             <fieldset style={{ border: 0, padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 8 }}>
-              <legend className="sr-only">Recargo</legend>
-              {OPTIONS.map((o) => {
-                const picked = o.kind === currentKind;
+              <legend className="sr-only">{t.surchargeLabel}</legend>
+              {KINDS.map((kind) => {
+                const o = t.surchargeOptions[kind];
+                const picked = kind === currentKind;
                 return (
-                  <div key={o.kind} className={`option${picked ? " on" : ""}`}>
+                  <div key={kind} className={`option${picked ? " on" : ""}`}>
                     <label className="head" style={{ cursor: "pointer" }}>
                       <input
                         type="radio"
@@ -67,16 +67,16 @@ export function RecargoPicker({ value, applies, disabledLabel, currency, onChang
                         className="sr-only"
                         checked={picked}
                         onChange={() => onChange({
-                          kind: o.kind,
+                          kind,
                           pct: value.pct,
-                          amount: o.kind === "monto" ? (value.amount && value.amount > 0 ? value.amount : 2000) : value.amount,
+                          amount: kind === "monto" ? (value.amount && value.amount > 0 ? value.amount : 2000) : value.amount,
                         })}
                       />
                       <span className="radio" aria-hidden="true" />
                       <span className="t">{o.t}<span className="d" style={{ display: "block", fontWeight: 400 }}>{o.d}</span></span>
                     </label>
-                    {picked && o.kind === "recargo" && (
-                      <div className="row" style={{ gap: 8 }} role="group" aria-label="Porcentaje del recargo">
+                    {picked && kind === "recargo" && (
+                      <div className="row" style={{ gap: 8 }} role="group" aria-label={t.pctGroupAria}>
                         {PCTS.map((p) => (
                           <button
                             key={p}
@@ -90,9 +90,9 @@ export function RecargoPicker({ value, applies, disabledLabel, currency, onChang
                         ))}
                       </div>
                     )}
-                    {picked && o.kind === "monto" && (
+                    {picked && kind === "monto" && (
                       <div className="stack" style={{ gap: 8 }}>
-                        <div className="row" style={{ gap: 8, flexWrap: "wrap" }} role="group" aria-label="Monto fijo sugerido">
+                        <div className="row" style={{ gap: 8, flexWrap: "wrap" }} role="group" aria-label={t.amountGroupAria}>
                           {AMOUNTS.map((preset) => (
                             <button
                               key={preset}
@@ -106,11 +106,11 @@ export function RecargoPicker({ value, applies, disabledLabel, currency, onChang
                           ))}
                         </div>
                         <label className="fixed-amount-field">
-                          <span className="sr-only">Otro monto fijo</span>
+                          <span className="sr-only">{t.otherFixedSr}</span>
                           <span aria-hidden="true">$</span>
                           <input
                             inputMode="numeric"
-                            aria-label="Monto fijo del recargo"
+                            aria-label={t.fixedAmountAria}
                             placeholder={String(amount)}
                             value={value.amount == null ? "" : String(value.amount)}
                             onChange={(e) => {
@@ -126,7 +126,7 @@ export function RecargoPicker({ value, applies, disabledLabel, currency, onChang
                 );
               })}
             </fieldset>
-            <button type="button" className="btn btn-primary btn-block" data-sheet-focus disabled={invalidFixed} onClick={close}>Listo</button>
+            <button type="button" className="btn btn-primary btn-block" data-sheet-focus disabled={invalidFixed} onClick={close}>{t.doneBtn}</button>
           </div>
         </ModalSheet>
       )}

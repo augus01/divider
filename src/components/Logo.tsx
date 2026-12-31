@@ -1,4 +1,6 @@
 import { useId } from "react";
+import { SHARED_COPY } from "@/shared/i18n";
+import { useLocale } from "@/shared/useLocale";
 
 export const LEFT = "M281 105.5A110.5 110.5 0 0 0 281 326.5Z";
 export const RIGHT = "M302 138.5A110.5 110.5 0 0 1 302 359.5Z";
@@ -16,11 +18,12 @@ export function Mark({ size = 22 }: { size?: number }) {
 /** Marca a color: menta = ya tiene dueño, brasa = falta asignar. */
 export function ColorMark({ className, width = 190 }: { className?: string; width?: number }) {
   const id = useId().replace(/:/g, "");
+  const locale = useLocale();
   return (
     <svg
       className={className}
       role="img"
-      aria-label="Un disco partido: una mitad asignada y la otra por asignar"
+      aria-label={SHARED_COPY[locale].colorMarkAria}
       viewBox="170 105 244 255"
       width={width}
       height={Math.round(width * 1.045)}
@@ -40,8 +43,9 @@ export function ColorMark({ className, width = 190 }: { className?: string; widt
 }
 
 export function Brand({ large = false }: { large?: boolean }) {
+  const locale = useLocale();
   return (
-    <a href="#/" className={`brand${large ? " lg" : ""}`} aria-label="Divider, inicio">
+    <a href="#/" className={`brand${large ? " lg" : ""}`} aria-label={SHARED_COPY[locale].brandHomeAria}>
       <Mark size={large ? 26 : 22} />
       <span>Divider</span>
     </a>

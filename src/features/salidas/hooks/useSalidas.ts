@@ -2,7 +2,9 @@ import { useEffect, useState } from "react";
 import { computeSplit, prefetchTable, type Bill } from "@/features/cuenta";
 import { prefetchRounds } from "@/features/minijuegos";
 import { prefetchPagos } from "@/features/pagos";
+import { getLocale } from "@/shared/locale";
 import { fetchOpenTables, fetchOutings } from "../api/salidas";
+import { SALIDAS_COPY } from "../domain/copy";
 
 export type Salida = {
   billId: string;
@@ -39,7 +41,7 @@ export function useSalidas(uid: string | null) {
       if (error || !rows) {
         if (alive) {
           setSalidas([]);
-          setErrorMessage(error ?? "No pudimos cargar tus salidas.");
+          setErrorMessage(error ?? SALIDAS_COPY[getLocale()].loadError);
           setStatus("error");
         }
         return;
@@ -82,7 +84,7 @@ export function useSalidas(uid: string | null) {
   return {
     salidas: uid ? salidas : [],
     loading: uid !== null && status === "loading",
-    error: uid !== null && status === "error" ? (errorMessage ?? "No pudimos cargar tus salidas.") : null,
+    error: uid !== null && status === "error" ? (errorMessage ?? SALIDAS_COPY[getLocale()].loadError) : null,
     retry: () => setAttempt((n) => n + 1),
     removeSalida: (billId: string) => setSalidas((list) => list.filter((s) => s.billId !== billId)),
   };

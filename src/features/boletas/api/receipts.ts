@@ -1,7 +1,9 @@
 import { api, photo, rpc } from "@/infrastructure/http";
 import type { Item, Receipt } from "@/features/cuenta";
-import type { Reading } from "../domain/review";
 import { failureMessage } from "@/shared/errors";
+import { getLocale } from "@/shared/locale";
+import { BOLETAS_COPY } from "../domain/copy";
+import type { Reading } from "../domain/review";
 
 type ReceiptDraft = {
   billId: string;
@@ -24,6 +26,7 @@ const claimedIds = (error: { code?: string; message: string; details?: string })
 
 /** Reemplaza una boleta con sus ítems. Con `claimedItemIds`, la base pide confirmar antes de borrar esos reclamos. */
 export async function saveReceipt({ billId, receiptId, items, receipt, confirmedItemIds }: ReceiptDraft): Promise<SaveResult> {
+  const t = BOLETAS_COPY[getLocale()];
   const { error } = await rpc("replace_receipt", {
     p_bill_id: billId,
     p_receipt_id: receiptId,
@@ -32,18 +35,19 @@ export async function saveReceipt({ billId, receiptId, items, receipt, confirmed
     p_confirmed_item_ids: confirmedItemIds,
   });
   const claimedItemIds = error ? claimedIds(error) : undefined;
-  if (claimedItemIds) return { error: "Alguien ya eligió ítems de esta boleta. Revísala y vuelve a intentar.", claimedItemIds };
-  return { error: error ? failureMessage(error, "No pudimos guardar la boleta. Intenta de nuevo.") : null };
+  if (claimedItemIds) return { error: t.claimedChangedError, claimedItemIds };
+  return { error: error ? failureMessage(error, t.saveReceiptError) : null };
 }
 
 type ReceiptSlot = { billId: string; receiptId?: string };
 const receiptPath = ({ billId, receiptId }: ReceiptSlot) => `receipts/${encodeURIComponent(billId)}/${encodeURIComponent(receiptId ?? "first")}`;
 
 export async function uploadReceiptPhoto({ image, ...slot }: ReceiptSlot & { image: Blob }): Promise<string> {
+  const t = BOLETAS_COPY[getLocale()];
   const { data, error } = await api<{ photoId: string }>(receiptPath(slot), {
     method: "PUT", headers: { "Content-Type": image.type }, body: image,
   });
-  if (error) throw new Error(failureMessage(error, "No pudimos subir la foto. Intenta de nuevo."));
+  if (error) throw new Error(failureMessage(error, t.uploadPhotoError));
   return data.photoId;
 }
 
@@ -52,14 +56,13 @@ export async function uploadReceiptPhoto({ image, ...slot }: ReceiptSlot & { ima
  * devuelve la lectura sin guardar nada para que el anfitrión la revise primero.
  */
 export async function readReceiptPhoto({ photoId, preview = false, ...slot }: ReceiptSlot & { photoId: string; preview?: boolean }): Promise<Reading | null> {
+  const t = BOLETAS_COPY[getLocale()];
   const { data, error } = await api<{ reading?: Reading }>(`${receiptPath(slot)}/${encodeURIComponent(photoId)}/parse`, {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ preview }),
   });
   if (!error) return data?.reading ?? null;
   if (!preview && claimedIds(error)) return readReceiptPhoto({ photoId, preview: true, ...slot });
-  throw new Error(error.code === "not_receipt"
-    ? "Esto no parece una boleta. Prueba con otra foto o anótala a mano."
-    : failureMessage(error, "No pudimos leer la boleta. Prueba con otra foto o anótala a mano."));
+  throw new Error(error.code === "not_receipt" ? t.notReceiptError : failureMessage(error, t.parseReceiptError));
 }
 
 /** Deja en la boleta la foto cuya lectura el anfitrión acaba de aceptar. Si falla, la boleta ya quedó guardada. */

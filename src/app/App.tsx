@@ -1,14 +1,18 @@
 import { lazy, startTransition, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { checkSession, prefetchTable } from "@/features/cuenta";
-import { prefetchGroup } from "@/features/grupos";
-import { prefetchRounds } from "@/features/minijuegos";
-import { prefetchPagos } from "@/features/pagos";
-import { errorMessage } from "@/shared/errors";
+import { LanguageToggle } from "@/components/LanguageToggle";
 import { Brand } from "@/components/Logo";
 import { PrivacyFooter } from "@/components/PrivacyFooter";
 import { ScreenSkeleton } from "@/components/ScreenSkeleton";
+import { checkSession, prefetchTable } from "@/features/cuenta";
+import { prefetchGroup } from "@/features/grupos";
 import { Home } from "@/features/inicio/screens/Home";
+import { prefetchRounds } from "@/features/minijuegos";
+import { prefetchPagos } from "@/features/pagos";
 import { Salidas } from "@/features/salidas/screens/Salidas";
+import { errorMessage } from "@/shared/errors";
+import { SHARED_COPY } from "@/shared/i18n";
+import { setLocale } from "@/shared/locale";
+import { useLocale } from "@/shared/useLocale";
 import { isTableRoute, parseHash, requiresSessionToRender, skeletonForRoute, type Route, type TableRoute } from "./routes";
 import "./privacy.css";
 
@@ -94,10 +98,13 @@ if (typeof window !== "undefined") {
 }
 
 export function App() {
-  return <><AppContent /><PrivacyFooter href="#/privacidad" label="Privacidad" /></>;
+  const locale = useLocale();
+  return <><AppContent /><PrivacyFooter href="#/privacidad" label={SHARED_COPY[locale].privacy} /></>;
 }
 
 function AppContent() {
+  const locale = useLocale();
+  const t = SHARED_COPY[locale];
   const [route, setRoute] = useState<Route>(() => parseHash());
   const [uid, setUid] = useState<string | null | undefined>(undefined);
   const [authError, setAuthError] = useState<string | null>(null);
@@ -152,7 +159,7 @@ function AppContent() {
     if (inTable) swallow(otherScreens.Ranking());
   }, [activeAppRoute, inTable, uid]);
 
-  const skeleton = skeletonForRoute(route);
+  const skeleton = skeletonForRoute(route, locale);
   const fallback = <ScreenSkeleton variant={skeleton.variant} label={skeleton.label} />;
 
   if (route.name === "landing") return <Home onSession={onSession} />;
@@ -163,10 +170,10 @@ function AppContent() {
   if (authError && requiresSessionToRender(route)) {
     return (
       <main className="app">
-        <header className="topbar"><Brand /></header>
+        <header className="topbar"><Brand /><LanguageToggle locale={locale} onChange={setLocale} /></header>
         <div className="error" role="alert">{authError}</div>
-        <button type="button" className="btn btn-primary btn-block" onClick={connect}>Reintentar</button>
-        <a href="#/como-funciona" className="btn btn-ghost btn-block">Cómo funciona</a>
+        <button type="button" className="btn btn-primary btn-block" onClick={connect}>{t.retry}</button>
+        <a href="#/como-funciona" className="btn btn-ghost btn-block">{t.howItWorks}</a>
       </main>
     );
   }
@@ -178,17 +185,17 @@ function AppContent() {
         : route.name === "group" ? (
           uid ? <Grupo groupId={route.groupId} uid={uid} /> : (
             <main className="app">
-              <header className="topbar"><Brand /></header>
-              <p className="error" role="alert">No tienes una sesión para este grupo. Pide el enlace para volver a unirte.</p>
-              <a href="#/salidas" className="btn btn-primary btn-block">Ir a Mis salidas</a>
+              <header className="topbar"><Brand /><LanguageToggle locale={locale} onChange={setLocale} /></header>
+              <p className="error" role="alert">{t.noGroupSession}</p>
+              <a href="#/salidas" className="btn btn-primary btn-block">{t.goToMyOutings}</a>
             </main>
           )
         )
         : uid ? renderScreen(route, uid) : (
           <main className="app">
-            <header className="topbar"><Brand /></header>
-            <p className="error" role="alert">No tienes una sesión para esta salida. Pide el código para volver a unirte.</p>
-            <a href="#/unirse" className="btn btn-primary btn-block">Tengo un código</a>
+            <header className="topbar"><Brand /><LanguageToggle locale={locale} onChange={setLocale} /></header>
+            <p className="error" role="alert">{t.noBillSession}</p>
+            <a href="#/unirse" className="btn btn-primary btn-block">{t.haveCode}</a>
           </main>
         )}
     </Suspense>

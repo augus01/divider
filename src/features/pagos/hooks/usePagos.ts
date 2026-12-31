@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { failureMessage } from "@/shared/errors";
+import { getLocale } from "@/shared/locale";
 import { poll, pollFailure } from "@/shared/poll";
 import { fetchPagos, savePayoutDetails, setTransferPaid } from "../api/pagos";
+import { PAGOS_COPY } from "../domain/copy";
 import type { MemberPayout, PayoutDetails } from "../domain/payout";
 import type { Payment } from "../domain/payments";
 
@@ -20,7 +22,7 @@ export function prefetchPagos(billId: string): Promise<string | null> {
   if (active) return active;
   const run = fetchPagos(billId)
     .then(({ data, error }) => {
-      if (error) return failureMessage(error, "No pudimos cargar los pagos. Intenta de nuevo.");
+      if (error) return failureMessage(error, PAGOS_COPY[getLocale()].loadError);
       cache.set(billId, data);
       return null;
     })
@@ -46,7 +48,7 @@ export function usePagos(billId: string, uid: string) {
     const started = writes.current;
     const { data, error } = await fetchPagos(billId, signal);
     if (signal?.aborted || started !== writes.current) return true;
-    setLoadError(error && failureMessage(error, "No pudimos cargar los pagos. Intenta de nuevo."));
+    setLoadError(error && failureMessage(error, PAGOS_COPY[getLocale()].loadError));
     if (error) return pollFailure(error);
     cache.set(billId, data);
     setSnapshot({ billId, ...data });
@@ -83,7 +85,7 @@ export function usePagos(billId: string, uid: string) {
     busyRef.current = true;
     try {
       const { error } = await savePayoutDetails(billId, details);
-      if (error) return failureMessage(error, "No pudimos guardar tus datos. Intenta de nuevo.");
+      if (error) return failureMessage(error, PAGOS_COPY[getLocale()].saveError);
       writes.current++;
       setSnapshot((s) => {
         if (!s) return s;
@@ -104,7 +106,7 @@ export function usePagos(billId: string, uid: string) {
     setBusy(true); setActionError(null);
     try {
       const { error } = await setTransferPaid(billId, to, paid);
-      if (error) setActionError(failureMessage(error, "No pudimos guardar el pago. Intenta de nuevo."));
+      if (error) setActionError(failureMessage(error, PAGOS_COPY[getLocale()].markPaidError));
       else {
         writes.current++;
         const others = (list: Payment[]) => list.filter((p) => p.from_user !== uid || p.to_user !== to);

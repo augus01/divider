@@ -1,9 +1,13 @@
+import { SHARED_COPY } from "./i18n";
+import { getLocale } from "./locale";
+
 export async function copyText(text: string): Promise<string> {
+  const copy = SHARED_COPY[getLocale()];
   try {
     await navigator.clipboard.writeText(text);
-    return "Datos copiados";
+    return copy.copiedData;
   } catch {
-    return "No pudimos copiar los datos.";
+    return copy.copyDataError;
   }
 }
 

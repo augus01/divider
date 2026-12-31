@@ -1,19 +1,26 @@
 import { useEffect, useRef, useState } from "react";
-import { money } from "@/shared/format";
+import { LanguageToggle } from "@/components/LanguageToggle";
+import { LoadError } from "@/components/LoadError";
+import { ScreenSkeleton } from "@/components/ScreenSkeleton";
 import { prefetchTable, receiptTip, useTable } from "@/features/cuenta";
 import { prefetchRounds } from "@/features/minijuegos";
 import { prefetchPagos } from "@/features/pagos";
-import { saveReceipt } from "../api/receipts";
-import { niceName } from "../domain/review";
+import { money } from "@/shared/format";
+import { SHARED_COPY } from "@/shared/i18n";
+import { setLocale } from "@/shared/locale";
 import { go } from "@/shared/navigation";
-import { LoadError } from "@/components/LoadError";
-import { ScreenSkeleton } from "@/components/ScreenSkeleton";
+import { useLocale } from "@/shared/useLocale";
+import { saveReceipt } from "../api/receipts";
+import { BOLETAS_COPY } from "../domain/copy";
+import { niceName } from "../domain/review";
 
 const BACK = <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 5l-7 7 7 7" /></svg>;
 const NEXT = <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 5l7 7-7 7" /></svg>;
 
 /** Paso 2 de 3, recién leída la boleta: partes iguales (se guarda de inmediato) o por ítem (sigue a la revisión). */
 export function Dividir({ billId, receiptId }: { billId: string; receiptId?: string }) {
+  const locale = useLocale();
+  const t = BOLETAS_COPY[locale];
   const { data, error: loadError, reload } = useTable(billId);
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
@@ -27,8 +34,8 @@ export function Dividir({ billId, receiptId }: { billId: string; receiptId?: str
   useEffect(() => { void prefetchRounds(billId); void prefetchPagos(billId); }, [billId]);
   useEffect(() => { if (missing) location.replace(`#${photoPath}`); }, [missing, photoPath]);
 
-  if (!data && loadError) return <LoadError what="la boleta" onRetry={() => void reload()} />;
-  if (!data || !receipt) return <ScreenSkeleton variant="review" label="Cargando boleta…" />;
+  if (!data && loadError) return <LoadError what={SHARED_COPY[locale].receiptWhat} onRetry={() => void reload()} />;
+  if (!data || !receipt) return <ScreenSkeleton variant="review" label={t.loadingReceipt} />;
 
   const { bill, receipts } = data;
   const { total } = receipt;
@@ -65,45 +72,48 @@ export function Dividir({ billId, receiptId }: { billId: string; receiptId?: str
 
   const isFirst = receipt === receipts[0];
   const backHref = isFirst && bill.is_demo ? "#/salidas" : `#${photoPath}`;
-  const backLabel = isFirst && bill.is_demo ? "Volver a Mis salidas" : "Volver a la foto";
-  const stepLabel = !isFirst ? "Otra boleta" : bill.is_demo ? "Demo · Paso 1 de 2" : "Paso 2 de 3";
+  const backLabel = isFirst && bill.is_demo ? t.backToOutings : t.backToPhoto;
+  const stepLabel = !isFirst ? t.anotherReceipt : bill.is_demo ? t.demoStep1of2 : t.step2of3;
 
   return (
     <main className="app" style={{ paddingTop: 16 }}>
       <header className="step-top">
         <a href={backHref} className="icon-44" aria-label={backLabel}>{BACK}</a>
-        <p className="eyebrow">{stepLabel}</p>
+        <div className="topbar-right">
+          <p className="eyebrow">{stepLabel}</p>
+          <LanguageToggle locale={locale} onChange={setLocale} />
+        </div>
       </header>
 
       <div className="choice-total">
-        <p className="eyebrow">{merchant ? `Total · ${merchant}` : "Total de la boleta"}</p>
+        <p className="eyebrow">{merchant ? t.totalWithMerchant(merchant) : t.receiptTotalLabel}</p>
         <p className="amount num">{hasTotal ? money(total, bill.currency) : "—"}</p>
         {hasTotal && hasTip && (
           <p className="num ink-2" style={{ fontSize: 14 }}>
             {receipt.tip_amount != null
-              ? `+ propina sugerida: ${money(tipValue, bill.currency)}`
-              : `+ propina sugerida ${receipt.tip_pct}%: ${money(tipValue, bill.currency)}`}
+              ? t.suggestedTipAmount(money(tipValue, bill.currency))
+              : t.suggestedTipPct(receipt.tip_pct, money(tipValue, bill.currency))}
           </p>
         )}
-        {!hasTotal && <p className="warn" role="status">No pudimos leer el total.</p>}
-        {hasTotal && receipt.parse_ok === false && <p className="warn" role="status">Por revisar: algunos datos no cuadran con la boleta.</p>}
-        <a href={`#${totalPath}`} className="link-btn">{hasTotal ? hasTip ? "Corregir el total o la propina" : "Corregir el total" : "Anotar el total"}</a>
+        {!hasTotal && <p className="warn" role="status">{t.missingTotalWarn}</p>}
+        {hasTotal && receipt.parse_ok === false && <p className="warn" role="status">{t.parseMismatchWarn}</p>}
+        <a href={`#${totalPath}`} className="link-btn">{hasTotal ? hasTip ? t.fixTotalOrTip : t.fixTotal : t.enterTotal}</a>
       </div>
 
-      <h1 style={{ fontSize: 28, lineHeight: 1.1, letterSpacing: "-.03em" }}>¿Cómo la dividen?</h1>
+      <h1 style={{ fontSize: 28, lineHeight: 1.1, letterSpacing: "-.03em" }}>{t.howToSplit}</h1>
 
       <div className="stack" style={{ gap: 12 }}>
         <button type="button" className="choice choice-equal" disabled={saving} onClick={splitEqually}>
           <span>
-            <strong>Partes iguales</strong>
-            <span className="desc">El total se divide parejo entre todo el grupo.</span>
+            <strong>{t.equalTitle}</strong>
+            <span className="desc">{t.equalDesc}</span>
           </span>
           {saving ? <span className="spinner" /> : NEXT}
         </button>
         <button type="button" className="choice" disabled={saving} onClick={() => go(`/b/${billId}/items${suffix}`)}>
           <span>
-            <strong>Por ítem</strong>
-            <span className="desc">{itemCount > 0 ? `Revisas ${itemCount === 1 ? "el ítem que leímos" : `los ${itemCount} ítems que leímos`} y cada uno elige sus gastos.` : "Anotas los ítems y cada uno elige sus gastos."}</span>
+            <strong>{t.byItemTitle}</strong>
+            <span className="desc">{itemCount > 0 ? t.byItemDescWithCount(itemCount) : t.byItemDescManual}</span>
           </span>
           {NEXT}
         </button>

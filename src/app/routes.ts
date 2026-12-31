@@ -1,4 +1,6 @@
 import type { SkeletonVariant } from "@/components/ScreenSkeleton";
+import { SHARED_COPY } from "@/shared/i18n";
+import type { Locale } from "@/shared/locale";
 
 export type BillView =
   | "upload"
@@ -67,23 +69,24 @@ export function requiresSessionToRender(route: Route): boolean {
     && route.name !== "joinGroup";
 }
 
-export function skeletonForRoute(route: Route): { variant: SkeletonVariant; label: string } {
+export function skeletonForRoute(route: Route, locale: Locale = "es"): { variant: SkeletonVariant; label: string } {
+  const t = SHARED_COPY[locale];
   switch (route.name) {
-    case "salidas": return { variant: "salidas", label: "Cargando tus salidas…" };
+    case "salidas": return { variant: "salidas", label: t.loadingOutings };
     case "join":
-    case "joinGroup": return { variant: "join", label: "Cargando pantalla…" };
-    case "group": return { variant: "group", label: "Cargando pantalla…" };
-    case "table": return { variant: "table", label: "Cargando pantalla…" };
-    case "summary": return { variant: "summary", label: "Cargando pantalla…" };
+    case "joinGroup": return { variant: "join", label: t.loadingScreen };
+    case "group": return { variant: "group", label: t.loadingScreen };
+    case "table": return { variant: "table", label: t.loadingScreen };
+    case "summary": return { variant: "summary", label: t.loadingScreen };
     case "ronda":
     case "reflejos":
     case "ranking":
-    case "minijuegos": return { variant: "lobby", label: "Cargando pantalla…" };
+    case "minijuegos": return { variant: "lobby", label: t.loadingScreen };
     case "review":
     case "items":
     case "equal":
     case "choose":
-    case "upload": return { variant: "review", label: "Cargando pantalla…" };
-    default: return { variant: "generic", label: "Cargando pantalla…" };
+    case "upload": return { variant: "review", label: t.loadingScreen };
+    default: return { variant: "generic", label: t.loadingScreen };
   }
 }

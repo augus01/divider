@@ -1,23 +1,33 @@
 import { closingAmounts, computeSplit, receiptTip, settleUp, type Member, type Receipt, type Split, type TableData, type Transfer } from "@/features/cuenta";
-import { payoutExpired } from "@/features/pagos";
 import { applyRoundSurcharge, computeRoundSurcharge, latestCompletedRound, type GameRound, type GameScore } from "@/features/minijuegos";
+import { payoutExpired } from "@/features/pagos";
 import { money } from "@/shared/format";
+import type { Locale } from "@/shared/locale";
 import { explainTransfer, explainTransfers } from "./transferDetail";
 
-export function joinNames(list: string[]) {
+export function joinNames(list: string[], locale: Locale = "es") {
   if (list.length <= 1) return list[0] ?? "";
-  return `${list.slice(0, -1).join(", ")} y ${list[list.length - 1]}`;
+  return `${list.slice(0, -1).join(", ")} ${locale === "en" ? "and" : "y"} ${list[list.length - 1]}`;
 }
 
 /** Lo que lleva una persona, en una frase. */
-export function describeLines(lines: Split["lines"][string] = []) {
+export function describeLines(lines: Split["lines"][string] = [], locale: Locale = "es") {
+  if (locale === "en") {
+    return joinNames(lines.map((l) => (
+      l.equal ? `equal share of ${l.name}`
+        : l.units !== undefined ? `${l.units} ${l.name}`
+        : l.fraction === 1 ? l.name
+        : l.fraction === .5 ? `half of ${l.name}`
+        : `share of ${l.name}`
+    )), "en");
+  }
   return joinNames(lines.map((l) => (
     l.equal ? `partes iguales de ${l.name}`
       : l.units !== undefined ? `${l.units} ${l.name}`
       : l.fraction === 1 ? l.name
       : l.fraction === .5 ? `la mitad del ${l.name}`
       : `parte del ${l.name}`
-  )));
+  )), "es");
 }
 
 export type RoundResults = { rounds: GameRound[]; scores: GameScore[] };
@@ -31,19 +41,21 @@ export function amountsToPay(split: Split, members: Member[], { rounds, scores }
 }
 
 /** Todo lo que la pantalla de la mesa muestra, calculado para `uid`. */
-export function tableView(data: TableData, uid: string, results: RoundResults, receiptId?: string) {
+export function tableView(data: TableData, uid: string, results: RoundResults, receiptId?: string, locale: Locale = "es") {
   const split = computeSplit(data.items, data.claims, data.members, data.receipts);
   const { bill, members, receipts, items, claims } = data;
   const me = members.find((m) => m.user_id === uid);
   const cur = bill.currency;
-  const nameOf = (u: string) => (u === uid ? "Tú" : members.find((m) => m.user_id === u)?.name ?? "Alguien");
+  const nameOf = (u: string) => (u === uid
+    ? (locale === "en" ? "You" : "Tú")
+    : members.find((m) => m.user_id === u)?.name ?? (locale === "en" ? "Someone" : "Alguien"));
   const pct = split.tableTotal ? Math.min(100, (split.assigned / split.tableTotal) * 100) : 0;
   const missingItems = split.itemCount - split.ownedCount;
   const { done } = split;
   const ready = receipts.filter((r) => r.status === "open");
   const unfinished = ready.length ? receipts.filter((r) => r.status !== "open") : [];
   const hasItems = split.itemCount > 0;
-  const receiptName = (r: Receipt) => r.merchant?.trim() || `Boleta ${receipts.findIndex((x) => x.id === r.id) + 1}`;
+  const receiptName = (r: Receipt) => r.merchant?.trim() || `${locale === "en" ? "Receipt" : "Boleta"} ${receipts.findIndex((x) => x.id === r.id) + 1}`;
   const payerOf = (r: Receipt) => r.paid_by ?? bill.host_id;
   const payers = new Set(ready.map(payerOf));
   const detail = ready.find((r) => r.id === receiptId);
@@ -61,12 +73,13 @@ export function tableView(data: TableData, uid: string, results: RoundResults, r
   /** Recargo (positivo) o descuento (negativo) de una persona por los juegos. */
   const gameOf = (u: string) => {
     const game = finalOf(u) - (split.owed[u] ?? 0) - (split.tips[u] ?? 0);
-    // Antes cada ítem, descuento y propina se redondeaba por separado: en mesas viejas esa diferencia de pesos no es un recargo.
     return closed && Math.abs(game) <= (split.lines[u]?.length ?? 0) + 2 * ready.length ? 0 : game;
   };
   const gameLabel = (u: string) => {
     const game = gameOf(u);
-    return game === 0 ? null : game > 0 ? `+ recargo ${money(game, cur)}` : `− descuento ${money(-game, cur)}`;
+    if (game === 0) return null;
+    if (locale === "en") return game > 0 ? `+ surcharge ${money(game, cur)}` : `− discount ${money(-game, cur)}`;
+    return game > 0 ? `+ recargo ${money(game, cur)}` : `− descuento ${money(-game, cur)}`;
   };
   /** Cómo se llega al monto de una persona: consumo, propina y lo que movieron los juegos. */
   const breakdownOf = (u: string) => {
@@ -74,10 +87,13 @@ export function tableView(data: TableData, uid: string, results: RoundResults, r
     const tip = split.tips[u] ?? 0;
     const game = gameLabel(u);
     if ((!owed && !game) || (!tip && !game)) return null;
+    if (locale === "en") {
+      return [`Items ${money(owed, cur)}`, tip > 0 && `+ tip ${money(tip, cur)}`, game].filter(Boolean).join(" ");
+    }
     return [`Consumo ${money(owed, cur)}`, tip > 0 && `+ propina ${money(tip, cur)}`, game].filter(Boolean).join(" ");
   };
 
-  const transferCtx = { amounts, receipts: ready, hostId: bill.host_id, uid, cur, nameOf, receiptName };
+  const transferCtx = { amounts, receipts: ready, hostId: bill.host_id, uid, cur, nameOf, receiptName, locale };
   const transferDetails = (transfer: Transfer) => explainTransfer(transfer, transferCtx);
   const transferBreakdown = (list: readonly Transfer[]) => explainTransfers(list, transferCtx);
 
@@ -89,7 +105,16 @@ export function tableView(data: TableData, uid: string, results: RoundResults, r
 }
 
 /** Si la mesa se puede cerrar y, si no, qué falta. */
-export function closingStatus({ done, missingItems, unfinished }: { done: boolean; missingItems: number; unfinished: readonly unknown[] }) {
+export function closingStatus(
+  { done, missingItems, unfinished }: { done: boolean; missingItems: number; unfinished: readonly unknown[] },
+  locale: Locale = "es",
+) {
+  if (locale === "en") {
+    if (missingItems > 0) return { ready: false, label: `${missingItems} unassigned` };
+    if (!done) return { ready: false, label: "Receipt missing" };
+    if (unfinished.length) return { ready: false, label: unfinished.length === 1 ? "1 receipt unfinished" : `${unfinished.length} receipts unfinished` };
+    return { ready: true, label: "Ready to close" };
+  }
   if (missingItems > 0) return { ready: false, label: `${missingItems} sin asignar` };
   if (!done) return { ready: false, label: "Falta la boleta" };
   if (unfinished.length) return { ready: false, label: unfinished.length === 1 ? "Falta terminar 1 boleta" : `Falta terminar ${unfinished.length} boletas` };

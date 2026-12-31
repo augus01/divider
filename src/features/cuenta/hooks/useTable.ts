@@ -3,6 +3,7 @@ import type { SetStateAction } from "react";
 import { fetchTablePart, TABLE_PARTS, type TablePart } from "../api/bills";
 import type { TableData } from "../domain/types";
 import { failureMessage } from "@/shared/errors";
+import { getLocale } from "@/shared/locale";
 import { poll } from "@/shared/poll";
 
 const TABLE_POLL_MS = 5000;
@@ -31,7 +32,14 @@ export function prefetchTable(billId: string): Promise<string | null> {
   const run = Promise.all(TABLE_PARTS.map(async (part) => [part, await fetchTablePart(part, billId)] as const))
     .then((results) => {
       const failed = results.map(([, { error }]) => error).find((error) => error !== null && error !== undefined);
-      if (failed) return failureMessage(failed, "No pudimos cargar la salida. Intenta de nuevo.");
+      if (failed) {
+        return failureMessage(
+          failed,
+          getLocale() === "en"
+            ? "We could not load the outing. Please try again."
+            : "No pudimos cargar la salida. Intenta de nuevo.",
+        );
+      }
       cache.set(billId, Object.fromEntries(results.map(([part, { data }]) => [part, data])) as TableData);
       return null;
     })
@@ -89,7 +97,14 @@ export function useTable(billId: string) {
         const errors = { ...current.errors };
         const patch: Partial<TableData> = {};
         for (const { part, data, error } of latest) {
-          if (error) errors[part] = failureMessage(error, "No pudimos actualizar la salida. Intenta de nuevo.");
+          if (error) {
+            errors[part] = failureMessage(
+              error,
+              getLocale() === "en"
+                ? "We could not refresh the outing. Please try again."
+                : "No pudimos actualizar la salida. Intenta de nuevo.",
+            );
+          }
           else {
             delete errors[part];
             if (changed.has(part) && JSON.stringify(current.data[part]) !== JSON.stringify(data)) Object.assign(patch, { [part]: data });

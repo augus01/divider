@@ -28,6 +28,22 @@ describe("resumen para compartir", () => {
     expect(verifySummaryNumbers(text, sample)).toBe(true);
   });
 
+  it("arma la plantilla fija en inglés y verifica montos con punto o coma", () => {
+    const text = buildFixedSummary(sample, "en");
+    expect(text).toContain("Summary for Café La Esquina");
+    expect(text).toContain("Each person's share:");
+    expect(text).toContain("Who pays whom:");
+    expect(text).toContain("- Cata pays Augusto: $2.500");
+    expect(verifySummaryNumbers(text, sample)).toBe(true);
+
+    const commaFormatted = [
+      "Bill summary for Café La Esquina (total $10,000):",
+      "Augusto $3,500, Cata $2,500, Benja $3,000, and Sofi $1,000.",
+      "Transfers to Augusto: Cata $2,500, Benja $3,000, and Sofi $1,000.",
+    ].join("\n");
+    expect(verifySummaryNumbers(commaFormatted, sample)).toBe(true);
+  });
+
   it("acepta una redacción chilena de Bedrock cuando todos los números coinciden", () => {
     const aiText = [
       "Cabros, así quedó la cuenta de Café La Esquina (total $10.000):",
@@ -69,12 +85,17 @@ describe("resumen para compartir", () => {
     expect(verifySummaryNumbers(text, numberedMerchant)).toBe(true);
   });
 
-  it("anexa datos bancarios solo al pasar bloques y arma link de WhatsApp", () => {
+  it("anexa datos bancarios en español e inglés solo al pasar bloques y arma link de WhatsApp", () => {
     const base = buildFixedSummary(sample);
     expect(appendBankDetails(base, [])).toBe(base);
     const withBank = appendBankDetails(base, [{ payeeName: "Augusto", lines: ["Banco Estado", "Cuenta Vista", "12345678"] }]);
     expect(withBank).toContain("Datos para transferir:");
     expect(withBank).toContain("12345678");
+
+    const baseEn = buildFixedSummary(sample, "en");
+    const withBankEn = appendBankDetails(baseEn, [{ payeeName: "Augusto", lines: ["Banco Estado", "Checking", "12345678"] }], "en");
+    expect(withBankEn).toContain("Bank transfer details:");
+    expect(withBankEn).toContain("12345678");
     expect(whatsappShareUrl(base)).toBe(`https://wa.me/?text=${encodeURIComponent(base)}`);
   });
 });

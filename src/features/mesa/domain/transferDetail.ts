@@ -1,5 +1,6 @@
 import { receiptContributions, type Receipt, type Transfer } from "@/features/cuenta";
 import { money } from "@/shared/format";
+import type { Locale } from "@/shared/locale";
 
 export type TransferContext = {
   amounts: Record<string, number>;
@@ -9,6 +10,7 @@ export type TransferContext = {
   cur: string;
   nameOf: (userId: string) => string;
   receiptName: (receipt: Receipt) => string;
+  locale?: Locale;
 };
 
 export type TransferBreakdown = {
@@ -16,9 +18,9 @@ export type TransferBreakdown = {
   byTransfer: string[][];
 };
 
-function joinNames(list: string[]) {
+function joinNames(list: string[], locale: Locale) {
   if (list.length <= 1) return list[0] ?? "";
-  return `${list.slice(0, -1).join(", ")} y ${list[list.length - 1]}`;
+  return `${list.slice(0, -1).join(", ")} ${locale === "en" ? "and" : "y"} ${list[list.length - 1]}`;
 }
 
 type PayerSummary = { paid: number; names: string[] };
@@ -40,12 +42,22 @@ function summarizePayers(ctx: TransferContext) {
 }
 
 function debtorLine(userId: string, ctx: TransferContext, byUser: Map<string, PayerSummary>) {
-  const { amounts, uid, cur, nameOf } = ctx;
+  const { amounts, uid, cur, nameOf, locale = "es" } = ctx;
   const due = amounts[userId] ?? 0;
   const summary = byUser.get(userId);
   const paid = summary?.paid ?? 0;
   const debt = Math.max(0, due - paid);
-  const receipts = joinNames(summary?.names ?? []);
+  const receipts = joinNames(summary?.names ?? [], locale);
+  if (locale === "en") {
+    const line = userId === uid
+      ? paid > 0
+        ? `Your share ${money(due, cur)} − paid ${money(paid, cur)} (${receipts}) = you still owe ${money(debt, cur)}.`
+        : `Your share is ${money(due, cur)} and you did not pay any receipts.`
+      : paid > 0
+        ? `${nameOf(userId)}: share ${money(due, cur)} − paid ${money(paid, cur)} (${receipts}) = owes ${money(debt, cur)}.`
+        : `${nameOf(userId)}'s share is ${money(due, cur)} and they did not pay any receipts.`;
+    return { line, debt };
+  }
   const line = userId === uid
     ? paid > 0
       ? `Tu parte ${money(due, cur)} − pagaste ${money(paid, cur)} (${receipts}) = te faltan ${money(debt, cur)}.`
@@ -57,12 +69,22 @@ function debtorLine(userId: string, ctx: TransferContext, byUser: Map<string, Pa
 }
 
 function creditorLine(userId: string, ctx: TransferContext, byUser: Map<string, PayerSummary>) {
-  const { amounts, uid, cur, nameOf } = ctx;
+  const { amounts, uid, cur, nameOf, locale = "es" } = ctx;
   const due = amounts[userId] ?? 0;
   const summary = byUser.get(userId);
   const paid = summary?.paid ?? 0;
   const credit = Math.max(0, paid - due);
-  const receipts = joinNames(summary?.names ?? []);
+  const receipts = joinNames(summary?.names ?? [], locale);
+  if (locale === "en") {
+    const line = userId === uid
+      ? due > 0
+        ? `You paid ${money(paid, cur)} (${receipts}) − your share ${money(due, cur)} = you are owed ${money(credit, cur)}.`
+        : `You paid ${money(paid, cur)} (${receipts}) with no items = you are owed ${money(credit, cur)}.`
+      : due > 0
+        ? `${nameOf(userId)} paid ${money(paid, cur)} (${receipts}) − share ${money(due, cur)} = owed ${money(credit, cur)}.`
+        : `${nameOf(userId)} paid ${money(paid, cur)} (${receipts}) with no items = owed ${money(credit, cur)}.`;
+    return { line, credit };
+  }
   const line = userId === uid
     ? due > 0
       ? `Pagaste ${money(paid, cur)} (${receipts}) − tu parte ${money(due, cur)} = te deben ${money(credit, cur)}.`
@@ -75,7 +97,14 @@ function creditorLine(userId: string, ctx: TransferContext, byUser: Map<string, 
 
 function partialLine(transfer: Transfer, fromDebt: number, toCredit: number, ctx: TransferContext): string | null {
   if (!(transfer.amount < fromDebt && transfer.amount < toCredit)) return null;
-  const { uid, cur } = ctx;
+  const { uid, cur, locale = "es" } = ctx;
+  if (locale === "en") {
+    return transfer.from === uid
+      ? `This transfer covers ${money(transfer.amount, cur)} of the ${money(fromDebt, cur)} you owe.`
+      : transfer.to === uid
+        ? `This transfer covers ${money(transfer.amount, cur)} of the ${money(toCredit, cur)} owed to you.`
+        : `This transfer covers ${money(transfer.amount, cur)} of the remaining balance.`;
+  }
   return transfer.from === uid
     ? `Esta transferencia cubre ${money(transfer.amount, cur)} de tus ${money(fromDebt, cur)} pendientes.`
     : transfer.to === uid

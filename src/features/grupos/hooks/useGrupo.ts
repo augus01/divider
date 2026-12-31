@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { failureMessage } from "@/shared/errors";
+import { getLocale } from "@/shared/locale";
 import { go } from "@/shared/navigation";
 import { createGroupBill, fetchGroupLedger } from "../api/grupos";
 import type { GroupLedger } from "../domain/balance";
+import { GRUPOS_COPY } from "../domain/copy";
 
 const cache = new Map<string, GroupLedger>();
 const inFlight = new Map<string, Promise<string | null>>();
@@ -12,7 +14,7 @@ export function prefetchGroup(groupId: string): Promise<string | null> {
   if (active) return active;
   const run = fetchGroupLedger(groupId)
     .then(({ data, error }) => {
-      if (error || !data) return failureMessage(error ?? { message: "" }, "No pudimos cargar el grupo. Intenta de nuevo.");
+      if (error || !data) return failureMessage(error ?? { message: "" }, GRUPOS_COPY[getLocale()].loadGroupError);
       cache.set(groupId, data);
       return null;
     })
@@ -46,7 +48,7 @@ export function useGrupo(groupId: string) {
           setError(null);
         } else {
           setLedger(null);
-          setError(err ?? "No pudimos cargar el grupo. Intenta de nuevo.");
+          setError(err ?? GRUPOS_COPY[getLocale()].loadGroupError);
         }
         setLoading(false);
       });
@@ -57,7 +59,7 @@ export function useGrupo(groupId: string) {
       if (controller.signal.aborted) return;
       if (reqError || !data) {
         if (!known) setLedger(null);
-        setError(failureMessage(reqError ?? { message: "" }, "No pudimos cargar el grupo. Intenta de nuevo."));
+        setError(failureMessage(reqError ?? { message: "" }, GRUPOS_COPY[getLocale()].loadGroupError));
       } else {
         cache.set(groupId, data);
         setLedger(data);
@@ -76,7 +78,7 @@ export function useGrupo(groupId: string) {
     try {
       const { data, error: reqError } = await createGroupBill(groupId);
       if (reqError || !data) {
-        setCreateError(failureMessage(reqError ?? { message: "" }, "No pudimos crear la salida del grupo. Intenta de nuevo."));
+        setCreateError(failureMessage(reqError ?? { message: "" }, GRUPOS_COPY[getLocale()].createOutingError));
         return;
       }
       go(`/b/${data.id}/boleta`);

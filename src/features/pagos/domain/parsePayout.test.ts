@@ -53,9 +53,16 @@ describe("parsePayout", () => {
     expect(missing("")).toEqual(["holder_name", "bank", "account_type", "account_number"]);
   });
 
-  it("vuelve a leer lo que muestra al editar", () => {
+  it("vuelve a leer lo que muestra al editar en español e inglés", () => {
     expect(parsePayout(payoutText(pedro))).toEqual(pedro);
+    expect(parsePayout(payoutText(pedro, "en"))).toEqual(pedro);
     const maria = { ...pedro, document_id: "V-12345678", bank: "Banco de Venezuela", email: "" };
     expect(parsePayout(payoutText(maria))).toEqual(maria);
+    expect(parsePayout(payoutText(maria, "en"))).toEqual(maria);
+    const english = parsePayout("Name: Alex Rivera\nID: 12.345.678-5\nBank: Banco de Chile\nAccount type: Checking\nAccount number: 001234567\nEmail: alex@example.com");
+    expect(english).toEqual({
+      holder_name: "Alex Rivera", document_id: "12345678-5", bank: "Banco de Chile",
+      account_type: "Checking", account_number: "001234567", email: "alex@example.com",
+    });
   });
 });

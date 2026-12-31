@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
+import { getLocale } from "@/shared/locale";
 import { fetchMyGroups } from "../api/grupos";
 import type { GroupSummaryItem } from "../domain/balance";
+import { GRUPOS_COPY } from "../domain/copy";
 
 export function useGrupos(uid: string | null) {
   const [groups, setGroups] = useState<GroupSummaryItem[]>([]);
@@ -18,7 +20,7 @@ export function useGrupos(uid: string | null) {
       if (!alive) return;
       if (error || !data) {
         setGroups([]);
-        setErrorMessage(error ?? "No pudimos cargar tus grupos.");
+        setErrorMessage(error ?? GRUPOS_COPY[getLocale()].loadListError);
         setStatus("error");
       } else {
         setGroups(data);
@@ -31,7 +33,7 @@ export function useGrupos(uid: string | null) {
   return {
     groups: uid ? groups : [],
     loading: uid !== null && status === "loading",
-    error: uid !== null && status === "error" ? (errorMessage ?? "No pudimos cargar tus grupos.") : null,
+    error: uid !== null && status === "error" ? (errorMessage ?? GRUPOS_COPY[getLocale()].loadListError) : null,
     retry: () => setAttempt((n) => n + 1),
   };
 }

@@ -1,7 +1,9 @@
 import type { Bill } from "@/features/cuenta";
 import { readRows, rpc } from "@/infrastructure/http";
 import { failureMessage } from "@/shared/errors";
+import { getLocale } from "@/shared/locale";
 import type { Group, GroupLedger, GroupSummaryItem } from "../domain/balance";
+import { GRUPOS_COPY } from "../domain/copy";
 
 type MemberGroupRow = {
   group: (Group & { members: { user_id: string }[] }) | null;
@@ -14,7 +16,7 @@ export async function fetchMyGroups(uid: string): Promise<{ data: GroupSummaryIt
     user_id: `eq.${uid}`,
     order: "joined_at.desc",
   });
-  if (error) return { data: null, error: failureMessage(error, "No pudimos cargar tus grupos.") };
+  if (error) return { data: null, error: failureMessage(error, GRUPOS_COPY[getLocale()].loadListError) };
   return {
     data: data
       .flatMap((row) => (row.group ? [{ ...row.group, people: row.group.members.length || 1 }] : []))

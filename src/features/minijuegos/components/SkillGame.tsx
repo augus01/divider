@@ -1,10 +1,14 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { isBoardGame } from "../domain/boards";
-import { BEATS, instructionFor, phaseTitle, type Phase } from "../domain/gameCopy";
-import { DIFFICULTY_LABEL, GAMES, plausible, type ChanceGame, type GameDifficulty, type GameKind } from "../domain/games";
-import { formatSeconds, latidoConfig, latidoScore, pulsoConfig, REFLEJOS_PENALTY_MS, reflejosScore, reflejosTrial } from "../domain/timing";
-import { useReducedMotion } from "../hooks/useReducedMotion";
+import { LanguageToggle } from "@/components/LanguageToggle";
 import { Mark } from "@/components/Logo";
+import { setLocale } from "@/shared/locale";
+import { useLocale } from "@/shared/useLocale";
+import { isBoardGame } from "../domain/boards";
+import { BEATS, DIFFICULTY_TEXT, gameTitle, gameUnit, instructionFor, phaseTitle, type Phase } from "../domain/gameCopy";
+import { GAMES, plausible, type ChanceGame, type GameDifficulty, type GameKind } from "../domain/games";
+import { formatSeconds, latidoConfig, latidoScore, pulsoConfig, REFLEJOS_PENALTY_MS, reflejosScore, reflejosTrial } from "../domain/timing";
+import { MINIGAMES_UI } from "../domain/uiCopy";
+import { useReducedMotion } from "../hooks/useReducedMotion";
 import { Board } from "./boards/Board";
 import { DecoyArt, GameArt, gameColors } from "./GameCover";
 
@@ -35,6 +39,8 @@ export function SkillGame({
   mode, seed, game, difficulty, stakesBadge = "", existingScore = null, saving = false, saveError = null,
   onRetrySave, onFinishScore, onExitPractice, finishedCount = 0, playerCount = 1, footer, doneFooter,
 }: Props) {
+  const locale = useLocale();
+  const t = MINIGAMES_UI[locale];
   const reducedMotion = useReducedMotion();
   const [phase, setPhase] = useState<Phase>(existingScore != null ? "done" : "ready");
   const [ms, setMs] = useState<number | null>(existingScore);
@@ -86,11 +92,13 @@ export function SkillGame({
     }
   }, [seed, existingScore, phase]);
 
-  function finish(t: number, extraStoppedMs?: number) {
+  function finish(val: number, extraStoppedMs?: number) {
     clearTimers();
-    const v = Math.round(t);
+    const v = Math.round(val);
     if (!plausible(game, v, difficulty)) { setPhase("early"); return; }
-    if (extraStoppedMs != null) setStoppedSec(formatSeconds(extraStoppedMs));
+    if (extraStoppedMs != null) {
+      setStoppedSec(locale === "en" ? (extraStoppedMs / 1000).toFixed(2) : formatSeconds(extraStoppedMs));
+    }
     setMs(v);
     setPhase("done");
     onFinishScore(v);
@@ -165,7 +173,7 @@ export function SkillGame({
   const isDecoy = game === "reflejos" && phase === "decoy";
   const cls = boardGame ? "wait playing" : isDecoy ? "decoy" : phase === "go" ? "go" : phase === "done" ? "done" : "wait";
   const inverted = !isBoardGame(game) && !isDecoy && (phase === "wait" || (game === "reflejos" && (phase === "ready" || phase === "early")));
-  const unit = GAMES[game].unit;
+  const unit = gameUnit(game, locale);
   const pulsoClock = elapsed < pulso.hideAtMs ? (elapsed / 1000).toFixed(2) : "?.??";
   const hiddenPulse = game === "latido" && phase === "go" && latido.hideVisualFromBeat != null && beat >= latido.hideVisualFromBeat;
   const visualBeat = game === "latido" && phase === "go" && !hiddenPulse ? beat : undefined;
@@ -173,17 +181,17 @@ export function SkillGame({
 
   const title = phase === "done" ? String(ms)
     : game === "pulso" && phase === "go" ? pulsoClock
-    : faultKind === "decoy" && phase === "early" ? "Señal falsa"
-    : phaseTitle(game, phase);
+    : faultKind === "decoy" && phase === "early" ? t.decoyFaultTitle
+    : phaseTitle(game, phase, locale);
 
   const penaltyMs = falseStarts * REFLEJOS_PENALTY_MS;
   const sub = phase === "done"
-    ? `${unit}${stoppedSec ? ` · Paraste en ${stoppedSec} s` : ""} · ${mode === "practice" ? "Práctica, no cuenta para el ranking." : `Terminaron ${finishedCount} de ${playerCount}.`}`
+    ? `${unit}${stoppedSec ? t.stoppedAt(stoppedSec) : ""} · ${mode === "practice" ? t.donePracticeNote : t.doneFinishedNote(finishedCount, playerCount)}`
     : game === "reflejos" && phase === "early"
-      ? `${faultKind === "decoy" ? "Tocaste la señal falsa" : "Tocaste antes de tiempo"} (+${penaltyMs} ms acumulados). Toca para volver a esperar.`
+      ? t.faultAccumulated(faultKind === "decoy" ? t.decoyFaultPrefix : t.earlyFaultPrefix, penaltyMs)
       : game === "latido" && phase === "go"
-        ? `${hiddenPulse ? "Sin pulso visual · " : fasterPulse ? "Más rápido · " : ""}Toque ${Math.min(tapCount + 1, BEATS)} de ${BEATS}.`
-        : instructionFor(game, phase, difficulty, pulso.targetMs);
+        ? `${hiddenPulse ? t.noVisualPulse : fasterPulse ? t.fasterPulse : ""}${t.beatStep(Math.min(tapCount + 1, BEATS), BEATS)}`
+        : instructionFor(game, phase, difficulty, pulso.targetMs, locale);
 
   return (
     <div
@@ -192,30 +200,28 @@ export function SkillGame({
       onPointerDown={tappable ? tap : undefined}
       role={tappable ? "button" : undefined}
       tabIndex={tappable ? 0 : -1}
-      aria-label={tappable ? "Tocar la pantalla" : undefined}
+      aria-label={tappable ? t.tapScreenAria : undefined}
       onKeyDown={(e) => { if (tappable && (e.key === " " || e.key === "Enter")) { e.preventDefault(); tap(); } }}
     >
-      <div className="topbar">
+      <div className="topbar" onPointerDown={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
         <span className="brand" style={{ color: "inherit" }}><Mark /><span>Divider</span></span>
-        {mode === "practice" ? (
-          <div className="row" style={{ gap: 8 }}>
-            <span className="pill practice-badge">Práctica · No cuenta</span>
-            {onExitPractice && phase !== "done" && (
-              <button
-                type="button"
-                className="practice-exit"
-                onPointerDown={(e) => e.stopPropagation()}
-                onClick={(e) => { e.stopPropagation(); clearTimers(); onExitPractice(); }}
-              >
-                Salir
-              </button>
-            )}
-          </div>
-        ) : (
-          <span className="mono" style={{ fontSize: 13, fontWeight: 500, letterSpacing: ".04em" }}>
-            {GAMES[game].ranked ? "Cuenta para el ranking" : "Cooperativo"}
-          </span>
-        )}
+        <div className="row" style={{ gap: 8 }}>
+          {mode === "practice" ? (
+            <>
+              <span className="pill practice-badge">{t.practiceBadge}</span>
+              {onExitPractice && phase !== "done" && (
+                <button type="button" className="practice-exit" onClick={() => { clearTimers(); onExitPractice(); }}>
+                  {t.exitPractice}
+                </button>
+              )}
+            </>
+          ) : (
+            <span className="mono" style={{ fontSize: 13, fontWeight: 500, letterSpacing: ".04em" }}>
+              {GAMES[game].ranked ? t.countsForRanking : t.cooperative}
+            </span>
+          )}
+          <LanguageToggle locale={locale} onChange={setLocale} tone={inverted || isDecoy ? "dark" : "light"} />
+        </div>
       </div>
 
       {game === "latido" && phase === "go" ? (
@@ -227,7 +233,7 @@ export function SkillGame({
       )}
 
       <p className="mono" style={{ marginTop: 28, fontSize: 13, fontWeight: 500, letterSpacing: ".04em" }}>
-        {GAMES[game].t} · {DIFFICULTY_LABEL[difficulty]}{mode === "round" ? stakesBadge : ""}
+        {gameTitle(game, locale)} · {DIFFICULTY_TEXT[locale][difficulty]}{mode === "round" ? stakesBadge : ""}
         {game === "reflejos" && penaltyMs > 0 && phase !== "done" ? ` · +${penaltyMs} ms` : ""}
       </p>
 
@@ -240,14 +246,14 @@ export function SkillGame({
           <p style={{ marginTop: 20, fontSize: 22, fontWeight: 500, lineHeight: 1.3, letterSpacing: "-.01em" }}>{sub}</p>
           {phase === "done" && saving && (
             <p className="row" style={{ marginTop: 12, fontSize: 14 }}>
-              <span className="spinner" style={{ width: 14, height: 14, borderWidth: 2 }} /> Guardando puntaje…
+              <span className="spinner" style={{ width: 14, height: 14, borderWidth: 2 }} /> {t.savingScore}
             </p>
           )}
           {phase === "done" && saveError && (
             <div className="stack" style={{ marginTop: 16 }}>
               <div className="error" role="alert">{saveError}</div>
               {ms != null && onRetrySave && (
-                <button type="button" className="btn btn-ghost btn-md" onClick={() => onRetrySave(ms)}>Reintentar guardar</button>
+                <button type="button" className="btn btn-ghost btn-md" onClick={() => onRetrySave(ms)}>{t.retrySave}</button>
               )}
             </div>
           )}

@@ -5,7 +5,9 @@ import { ensureSession } from "@/features/cuenta";
 import { failureMessage } from "@/shared/errors";
 import { go } from "@/shared/navigation";
 import { storedName } from "@/shared/storedName";
+import { useLocale } from "@/shared/useLocale";
 import { createGroup } from "../api/grupos";
+import { GRUPOS_COPY } from "../domain/copy";
 
 type Props = {
   trigger: HTMLButtonElement;
@@ -15,6 +17,8 @@ type Props = {
 
 /** Crea un grupo recurrente con nombre usando la misma sesión de invitado. */
 export function NewGroupSheet({ trigger, onSession, onDismiss }: Props) {
+  const locale = useLocale();
+  const t = GRUPOS_COPY[locale];
   const [groupName, setGroupName] = useState("");
   const [memberName, setMemberName] = useState(() => storedName.get());
   const [busy, setBusy] = useState(false);
@@ -35,13 +39,13 @@ export function NewGroupSheet({ trigger, onSession, onDismiss }: Props) {
       storedName.set(m);
       const { data, error: reqError } = await createGroup(g, m);
       if (reqError || !data) {
-        setError(failureMessage(reqError ?? { message: "" }, "No pudimos crear el grupo. Intenta de nuevo."));
+        setError(failureMessage(reqError ?? { message: "" }, t.createGroupError));
         return;
       }
       onDismiss();
       go(`/grupos/${data.id}`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "No pudimos crear el grupo. Intenta de nuevo.");
+      setError(err instanceof Error ? err.message : t.createGroupError);
     } finally {
       busyRef.current = false;
       setBusy(false);
@@ -52,20 +56,18 @@ export function NewGroupSheet({ trigger, onSession, onDismiss }: Props) {
     <ModalSheet labelledBy="new-group-title" trigger={trigger} onDismiss={onDismiss}>
       <form className="sheet" onSubmit={(e) => { void submit(e); }}>
         <div className="sheet-head">
-          <h2 id="new-group-title" style={{ fontSize: 20 }}>Nuevo grupo</h2>
+          <h2 id="new-group-title" style={{ fontSize: 20 }}>{t.newGroup}</h2>
           <SheetClose onClick={onDismiss} />
         </div>
-        <p className="ink-2" style={{ fontSize: 14 }}>
-          Guarda a quienes salen seguido para abrir salidas en un toque y ver el saldo acumulado.
-        </p>
+        <p className="ink-2" style={{ fontSize: 14 }}>{t.newGroupDesc}</p>
         <div className="stack" style={{ gap: 12, marginTop: 14 }}>
           <label className="field-label">
-            <span className="eyebrow">Nombre del grupo</span>
+            <span className="eyebrow">{t.groupNameLabel}</span>
             <input
               className="field"
               type="text"
               maxLength={60}
-              placeholder="Ej. Los del lab"
+              placeholder={t.groupNamePlaceholder}
               value={groupName}
               onChange={(e) => setGroupName(e.target.value)}
               data-sheet-focus
@@ -73,12 +75,12 @@ export function NewGroupSheet({ trigger, onSession, onDismiss }: Props) {
             />
           </label>
           <label className="field-label">
-            <span className="eyebrow">Tu nombre en el grupo</span>
+            <span className="eyebrow">{t.memberNameLabel}</span>
             <input
               className="field"
               type="text"
               maxLength={40}
-              placeholder="Ej. Augusto"
+              placeholder={t.memberNamePlaceholder}
               value={memberName}
               onChange={(e) => setMemberName(e.target.value)}
               required
@@ -90,7 +92,7 @@ export function NewGroupSheet({ trigger, onSession, onDismiss }: Props) {
             className="btn btn-primary btn-block"
             disabled={busy || !groupName.trim() || !memberName.trim()}
           >
-            {busy ? "Creando grupo…" : "Crear grupo"}
+            {busy ? t.creatingGroup : t.createGroupBtn}
           </button>
         </div>
       </form>

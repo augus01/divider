@@ -1,5 +1,6 @@
 import { settleUp, type Bill, type Receipt } from "@/features/cuenta";
 import { money } from "@/shared/format";
+import type { Locale } from "@/shared/locale";
 
 export type Group = {
   id: string;
@@ -123,6 +124,7 @@ export function personalGroupBalances(
   balances: readonly PairBalance[],
   uid: string,
   nameOf: (userId: string) => string,
+  locale: Locale = "es",
 ): PersonalBalanceLine[] {
   return balances
     .filter((b) => b.from === uid || b.to === uid)
@@ -137,9 +139,9 @@ export function personalGroupBalances(
         amount: b.amount,
         currency: b.currency,
         direction: owedToMe ? "owed_to_me" : "i_owe",
-        sentence: owedToMe
-          ? `${otherName} te debe ${formatted} en total`
-          : `Le debes ${formatted} a ${otherName} en total`,
+        sentence: locale === "en"
+          ? (owedToMe ? `${otherName} owes you ${formatted} in total` : `You owe ${otherName} ${formatted} in total`)
+          : (owedToMe ? `${otherName} te debe ${formatted} en total` : `Le debes ${formatted} a ${otherName} en total`),
       };
     });
 }

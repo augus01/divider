@@ -1,18 +1,23 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { LanguageToggle } from "@/components/LanguageToggle";
+import { LoadError } from "@/components/LoadError";
+import { ModalSheet } from "@/components/ModalSheet";
+import { PhotoThumb } from "@/components/PhotoThumb";
+import { ScreenSkeleton } from "@/components/ScreenSkeleton";
+import { TipPicker } from "@/components/TipPicker";
 import { cachedTable, prefetchTable, receiptTip, type Bill, type Receipt, type TableData } from "@/features/cuenta";
 import { prefetchRounds } from "@/features/minijuegos";
 import { prefetchPagos } from "@/features/pagos";
+import { errorMessage, maxAmountMessage } from "@/shared/errors";
 import { money } from "@/shared/format";
-import { errorMessage, MAX_AMOUNT_MESSAGE } from "@/shared/errors";
-import { parseAmount, type ReviewIssue } from "@/shared/receipt";
+import { SHARED_COPY } from "@/shared/i18n";
+import { setLocale } from "@/shared/locale";
 import { go } from "@/shared/navigation";
-import { LoadError } from "@/components/LoadError";
-import { ScreenSkeleton } from "@/components/ScreenSkeleton";
-import { TipPicker } from "@/components/TipPicker";
-import { ModalSheet } from "@/components/ModalSheet";
-import { PhotoThumb } from "@/components/PhotoThumb";
+import { parseAmount, type ReviewIssue } from "@/shared/receipt";
+import { useLocale } from "@/shared/useLocale";
 import { fetchReviewPhoto, keepReceiptPhoto, saveReceipt } from "../api/receipts";
 import { ReviewTable } from "../components/ReviewTable";
+import { BOLETAS_COPY, translateIssueMessage } from "../domain/copy";
 import { canSaveReview, exceedsMaxAmount, mergeReading, niceName, reviewFromReceipt, takeReading, type Reading, type ReadingRow } from "../domain/review";
 
 type Row = ReadingRow;
@@ -26,6 +31,8 @@ const CHECK = <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24"
  * Sin `equal` parte con el modo guardado en la boleta.
  */
 export function Review({ billId, receiptId, equal: startEqual }: { billId: string; receiptId?: string; equal?: boolean }) {
+  const locale = useLocale();
+  const t = BOLETAS_COPY[locale];
   const [receipt, setReceipt] = useState<Receipt | null>(null);
   const [extra, setExtra] = useState(false);
   const [equal, setEqual] = useState(startEqual ?? false);
@@ -51,7 +58,6 @@ export function Review({ billId, receiptId, equal: startEqual }: { billId: strin
   const touched = useRef(false);
   const pending = useRef<Reading | undefined | null>(null);
 
-  // Lo que ya conocemos de la mesa se muestra de inmediato; lo que llega después no pisa lo que se está editando.
   useLayoutEffect(() => {
     let alive = true;
     const show = ({ bill, receipts, items }: TableData) => {
@@ -69,7 +75,6 @@ export function Review({ billId, receiptId, equal: startEqual }: { billId: strin
       const reading = pending.current;
       setPhoto(reading?.photo ?? (current?.photo_path ? { receiptId: current.id } : null));
       if (reading) {
-        // Foto nueva sobre una boleta ya guardada: se muestra la lectura y nada cambia hasta guardar.
         const merged = mergeReading(list, reading);
         touched.current = true;
         setRows(merged.rows); setGone(merged.gone); setEditing(null);
@@ -114,9 +119,9 @@ export function Review({ billId, receiptId, equal: startEqual }: { billId: strin
   }, [rows]);
   const total = parseAmount(totalText);
   const diff = total == null ? null : total - computed;
-  const totalError = exceedsMaxAmount(totalText) ? MAX_AMOUNT_MESSAGE
-    : !equal && computed < 0 ? "El descuento no puede superar la suma de los ítems."
-    : total != null && total < 0 ? "El total impreso no puede ser negativo." : null;
+  const totalError = exceedsMaxAmount(totalText) ? maxAmountMessage(locale)
+    : !equal && computed < 0 ? t.discountExceedsError
+    : total != null && total < 0 ? t.negativeTotalError : null;
   const hasRowReview = rows.some((r) => r.needsReview);
   const extraIssues = issues.filter((issue) => issue.code !== "missing_total" && (diff !== 0 ? issue.code !== "total_mismatch" : true));
   const matches = !totalError && diff === 0 && itemsSum > 0;
@@ -132,7 +137,7 @@ export function Review({ billId, receiptId, equal: startEqual }: { billId: strin
   const remove = (key: string) => { setRows((rs) => rs.filter((r) => r.key !== key)); setEditing(null); };
   const add = (kind: Row["kind"]) => {
     const k = newKey();
-    setRows((rs) => [...rs, { key: k, kind, name: kind === "discount" ? "Descuento" : "", qty: 1, amount: "" }]);
+    setRows((rs) => [...rs, { key: k, kind, name: kind === "discount" ? t.defaultDiscountName : "", qty: 1, amount: "" }]);
     setEditing(k);
   };
 
@@ -143,7 +148,6 @@ export function Review({ billId, receiptId, equal: startEqual }: { billId: strin
     try {
       const clean = rows.flatMap((row) => {
         const amount = Math.abs(parseAmount(row.amount) ?? 0);
-        // En partes iguales los ítems no se ven: uno sobre el máximo se descarta en vez de frenar el guardado.
         return amount && !exceedsMaxAmount(row.amount) ? [{ ...row, value: amount }] : [];
       });
       const { error, claimedItemIds } = await saveReceipt({
@@ -151,7 +155,7 @@ export function Review({ billId, receiptId, equal: startEqual }: { billId: strin
         receiptId: receipt?.id ?? receiptId ?? null,
         items: clean.map((r, i) => ({
           id: r.id, kind: r.kind, position: r.kind === "item" ? i : 1000 + i,
-          name: r.name.trim() || (r.kind === "item" ? "Ítem" : "Descuento"),
+          name: r.name.trim() || (r.kind === "item" ? t.defaultItemName : t.defaultDiscountName),
           qty: Math.max(1, r.qty || 1),
           unit_price: r.kind === "item" ? Math.round(r.value / Math.max(1, r.qty || 1)) : null,
           line_total: r.kind === "item" ? r.value : -r.value,
@@ -180,16 +184,16 @@ export function Review({ billId, receiptId, equal: startEqual }: { billId: strin
     }
   }
 
-  if (loading) return <ScreenSkeleton variant="review" label="Cargando boleta…" />;
-  if (!bill && error) return <LoadError what="la boleta" onRetry={() => setLoadAttempt((n) => n + 1)} />;
+  if (loading) return <ScreenSkeleton variant="review" label={t.loadingReceipt} />;
+  if (!bill && error) return <LoadError what={SHARED_COPY[locale].receiptWhat} onRetry={() => setLoadAttempt((n) => n + 1)} />;
 
   const read = receipt?.parse_ok != null;
   const fromMesa = receiptId !== undefined && receipt?.status === "open";
   const chosen = read && !fromMesa;
   const suffix = receiptId ? `/${receiptId}` : "";
-  const [backPath, backLabel] = fromMesa ? [`/b/${billId}`, "Volver a la salida"]
-    : chosen ? [`/b/${billId}/division${suffix}`, "Volver a elegir cómo dividir"]
-    : [`/b/${billId}/boleta${suffix}`, "Volver a la foto"];
+  const [backPath, backLabel] = fromMesa ? [`/b/${billId}`, t.backToOuting]
+    : chosen ? [`/b/${billId}/division${suffix}`, t.backToSplitChoice]
+    : [`/b/${billId}/boleta${suffix}`, t.backToPhoto];
   const calculatedTip = total != null && total > 0 ? receiptTip({ total, tip_pct: tipPct, tip_amount: tipAmount }) : 0;
 
   return (
@@ -197,46 +201,40 @@ export function Review({ billId, receiptId, equal: startEqual }: { billId: strin
       onChangeCapture={() => { touched.current = true; }} onClickCapture={() => { touched.current = true; }}>
       <header className="step-top">
         <a href={`#${backPath}`} className="icon-44" aria-label={backLabel}>{BACK}</a>
-        <p className="eyebrow">{extra ? "Otra boleta" : bill?.is_demo ? "Demo · Paso 1 de 2" : "Paso 2 de 3"}</p>
+        <div className="topbar-right">
+          <p className="eyebrow">{extra ? t.anotherReceipt : bill?.is_demo ? t.demoStep1of2 : t.step2of3}</p>
+          <LanguageToggle locale={locale} onChange={setLocale} />
+        </div>
       </header>
 
       <div>
-        <h1 style={{ fontSize: 30, lineHeight: 1.05, letterSpacing: "-.035em" }}>{equal ? "Partes iguales" : read ? "Revisa la boleta" : "Anota los gastos"}</h1>
+        <h1 style={{ fontSize: 30, lineHeight: 1.05, letterSpacing: "-.035em" }}>{equal ? t.reviewTitleEqual : read ? t.reviewTitleRead : t.reviewTitleManual}</h1>
         <div className="row" style={{ marginTop: 14, gap: 12 }}>
-          {photo ? <PhotoThumb name={title.trim() || "la boleta"} load={loadPhoto} /> : <div className="mini-receipt" aria-hidden="true"><span /><span style={{ width: "70%" }} /><span /><span style={{ width: "80%" }} /><span /></div>}
+          {photo ? <PhotoThumb name={title.trim() || t.theReceiptFallback} load={loadPhoto} /> : <div className="mini-receipt" aria-hidden="true"><span /><span style={{ width: "70%" }} /><span /><span style={{ width: "80%" }} /><span /></div>}
           <p className="ink-2" style={{ fontSize: 14, lineHeight: 1.4 }}>
-            {equal
-              ? "Anota el total y se divide parejo entre todo el grupo."
-              : read
-              ? `Leímos ${itemCount} ${itemCount === 1 ? "ítem" : "ítems"}. Toca uno para corregir la cantidad, el nombre o el monto.`
-              : "Agrega cada gasto con su cantidad, monto y el total que pagaron."}
+            {equal ? t.reviewDescEqual : read ? t.reviewDescRead(itemCount) : t.reviewDescManual}
           </p>
         </div>
       </div>
 
-      {gone && (
-        <p className="check-box" role="status" style={{ fontSize: 14, lineHeight: 1.4 }}>
-          Esta es la lectura de la foto nueva. {gone.length ? `Ya no están: ${gone.join(", ")}. ` : ""}
-          La boleta no cambia hasta que guardes, y lo que no cambió conserva a quienes lo eligieron.
-        </p>
-      )}
+      {gone && <p className="check-box" role="status" style={{ fontSize: 14, lineHeight: 1.4 }}>{t.newPhotoBanner(gone)}</p>}
 
       <label className="field-label">
-        <span className="eyebrow">{extra ? "Nombre de la boleta" : "Nombre de la salida"}</span>
+        <span className="eyebrow">{extra ? t.receiptNameLabel : t.outingNameLabel}</span>
         <input className="field" style={{ height: 48, borderRadius: 12 }} value={title} maxLength={60}
-          placeholder={extra ? "Ej: Bebidas" : "Ej: Comida en El Muelle"} onChange={(e) => setTitle(e.target.value)} />
+          placeholder={extra ? t.receiptNamePlaceholder : t.outingNamePlaceholder} onChange={(e) => setTitle(e.target.value)} />
       </label>
 
       {!chosen && (
-        <div className="tabs" role="group" aria-label="Cómo se divide">
-          <button type="button" className={`tab${equal ? "" : " on"}`} aria-pressed={!equal} onClick={() => setEqual(false)}>Por ítem</button>
-          <button type="button" className={`tab${equal ? " on" : ""}`} aria-pressed={equal} onClick={() => setEqual(true)}>Partes iguales</button>
+        <div className="tabs" role="group" aria-label={t.splitModeAria}>
+          <button type="button" className={`tab${equal ? "" : " on"}`} aria-pressed={!equal} onClick={() => setEqual(false)}>{t.byItemTitle}</button>
+          <button type="button" className={`tab${equal ? " on" : ""}`} aria-pressed={equal} onClick={() => setEqual(true)}>{t.equalTitle}</button>
         </div>
       )}
 
       {equal ? (
         <label className="field-label">
-          <span className="eyebrow">Total de la boleta</span>
+          <span className="eyebrow">{t.receiptTotalLabel}</span>
           <input className="field mono" style={{ height: 64, fontSize: 28 }} inputMode="numeric" maxLength={15} value={totalText} placeholder="0"
             onChange={(e) => setTotalText(e.target.value)} />
           {totalError && <span role="status" style={{ fontSize: 14, color: "var(--brasa-ink)" }}>{totalError}</span>}
@@ -249,38 +247,38 @@ export function Review({ billId, receiptId, equal: startEqual }: { billId: strin
 
         <div className="check-box">
           <div className="row num" style={{ gap: 6, fontSize: 13, color: "var(--ink-2)", flexWrap: "wrap" }}>
-            <span>Suma de ítems {money(computed, currency)} ·</span>
-            <label className="row" style={{ gap: 6 }}>Total impreso
-              <input className="total-input mono" inputMode="numeric" maxLength={15} value={totalText} placeholder="0" aria-label="Total impreso en la boleta"
+            <span>{t.itemsSumPrefix(money(computed, currency))}</span>
+            <label className="row" style={{ gap: 6 }}>{t.printedTotalLabel}
+              <input className="total-input mono" inputMode="numeric" maxLength={15} value={totalText} placeholder="0" aria-label={t.printedTotalAria}
                 onChange={(e) => setTotalText(e.target.value)} />
             </label>
           </div>
           <p className="row" role="status" style={{ marginTop: 4, gap: 6, fontSize: 14, fontWeight: 500, color: needsCheck ? "var(--brasa-ink)" : "var(--menta-ink)" }}>
-            {totalError ?? (!needsCheck ? <>{CHECK}Cuadra con la boleta</>
-              : diff == null ? "Por revisar · Falta el total impreso"
-              : diff > 0 ? `Por revisar · Faltan ${money(diff, currency)} para cuadrar`
-              : diff < 0 ? `Por revisar · Sobran ${money(-diff, currency)}`
-              : "Por revisar · Hay datos que no coinciden con la boleta")}
+            {totalError ?? (!needsCheck ? <>{CHECK}{t.matchesReceipt}</>
+              : diff == null ? t.reviewMissingTotal
+              : diff > 0 ? t.reviewShortBy(money(diff, currency))
+              : diff < 0 ? t.reviewOverBy(money(-diff, currency))
+              : t.reviewMismatch)}
           </p>
           {extraIssues.length > 0 && (
             <ul className="review-issues">
-              {extraIssues.map((issue) => <li key={`${issue.code}-${issue.message}`}>{issue.message}</li>)}
+              {extraIssues.map((issue) => <li key={`${issue.code}-${issue.message}`}>{translateIssueMessage(issue, locale)}</li>)}
             </ul>
           )}
         </div>
       </>}
 
       <div>
-        <TipPicker label="Propina de la boleta" value={tipPct} amount={tipAmount}
+        <TipPicker label={t.tipLabel} value={tipPct} amount={tipAmount}
           onChange={({ tip_pct, tip_amount }) => { setTipPct(tip_pct); setTipAmount(tip_amount); }} />
         <p className="num ink-2" style={{ marginTop: 8, fontSize: 13 }}>
           {calculatedTip > 0 && total != null && total > 0
-            ? `Propina ${money(calculatedTip, currency)} · Total con propina ${money(total + calculatedTip, currency)}`
-            : "Déjala en 0% si no corresponde o si ya viene incluida en el total."}
+            ? t.tipSummary(money(calculatedTip, currency), money(total + calculatedTip, currency))
+            : t.tipZeroHint}
         </p>
         {printedTip > 0 && total != null && total > 0 && calculatedTip !== printedTip && (
           <p className="num" style={{ marginTop: 4, fontSize: 13, color: "var(--brasa-ink)" }}>
-            Por revisar · Propina impresa en la boleta: {money(printedTip, currency)}
+            {t.printedTipWarn(money(printedTip, currency))}
           </p>
         )}
       </div>
@@ -289,21 +287,19 @@ export function Review({ billId, receiptId, equal: startEqual }: { billId: strin
 
       <div className="end-cta">
         <button className="btn btn-primary btn-block" onClick={(e) => void save(e.currentTarget)} disabled={!bill || !ok || saving}>
-          {saving && <span className="spinner" />} {fromMesa ? "Guardar cambios" : extra ? "Agregar a la salida" : "Todo bien, crear la salida"}
+          {saving && <span className="spinner" />} {fromMesa ? t.saveChangesBtn : extra ? t.addToOutingBtn : t.createOutingBtn}
         </button>
       </div>
 
       {warning && (
         <ModalSheet labelledBy="receipt-warning-title" trigger={warning.trigger} onDismiss={() => setWarning(null)} dismissible={!saving}>
           <div className="sheet">
-            <h2 id="receipt-warning-title">¿Quitar ítems ya elegidos?</h2>
-            <p className="ink-2">
-              Alguien de tu grupo ya eligió estos ítems. Los demás no cambian.
-            </p>
+            <h2 id="receipt-warning-title">{t.removeClaimedTitle}</h2>
+            <p className="ink-2">{t.removeClaimedBody}</p>
             <button data-sheet-focus type="button" className="btn btn-ghost btn-block" disabled={saving}
-              onClick={() => setWarning(null)}>Cancelar</button>
+              onClick={() => setWarning(null)}>{t.cancel}</button>
             <button type="button" className="btn btn-primary btn-block" disabled={saving}
-              onClick={() => void save(warning.trigger, warning.itemIds)}>Quitar ítems y guardar</button>
+              onClick={() => void save(warning.trigger, warning.itemIds)}>{t.removeClaimedConfirm}</button>
           </div>
         </ModalSheet>
       )}
