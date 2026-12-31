@@ -7,6 +7,7 @@ export type SalidasCopy = {
   people: (n: number) => string;
   loadingOutings: string;
   tryDemo: string;
+  demoError: string;
   myOutings: string;
   creating: string;
   newOuting: string;
@@ -48,7 +49,8 @@ export const SALIDAS_COPY: Record<Locale, SalidasCopy> = {
     unnamedOuting: "Salida sin nombre",
     people: (n) => `${n} ${n === 1 ? "persona" : "personas"}`,
     loadingOutings: "Cargando tus salidas…",
-    tryDemo: "Probar sin boleta",
+    tryDemo: "Demo",
+    demoError: "No pudimos preparar la demo. Intenta de nuevo.",
     myOutings: "Mis salidas",
     creating: "Creando…",
     newOuting: "Nueva salida",
@@ -88,7 +90,8 @@ export const SALIDAS_COPY: Record<Locale, SalidasCopy> = {
     unnamedOuting: "Unnamed outing",
     people: (n) => `${n} ${n === 1 ? "person" : "people"}`,
     loadingOutings: "Loading your outings…",
-    tryDemo: "Try without a receipt",
+    tryDemo: "Demo",
+    demoError: "We could not prepare the demo. Please try again.",
     myOutings: "My outings",
     creating: "Creating…",
     newOuting: "New outing",

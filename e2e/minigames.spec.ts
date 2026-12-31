@@ -86,6 +86,7 @@ test("the game and difficulty are chosen from in-card cover flows and configured
   await sheet.getByRole("tab", { name: "Para los más valientes" }).click();
   const braveGroup = sheet.getByRole("group", { name: "Para los más valientes", exact: true });
   await expect(braveGroup.getByRole("radio")).toHaveCount(2);
+  await expect(sheet.locator(".coverflow-badge")).toHaveCount(0);
   await expect(picked(page)).toHaveText("Ruleta");
   await braveGroup.getByRole("radio", { name: /^Ruleta\./ }).focus();
   await page.keyboard.press("ArrowRight");
@@ -437,7 +438,7 @@ test("plays Ruleta with two players, syncs the same winner and leaves them at $0
   try {
     await pickGame(page, "Ruleta");
     await expect(page.getByRole("button", { name: "Recargo Uno no paga" })).toBeDisabled();
-    await expect(page.getByRole("button", { name: "Nivel No aplica" })).toBeDisabled();
+    await expect(page.getByRole("button", { name: /^Nivel/ })).toHaveCount(0);
     await expect(guest.getByRole("region", { name: "Juego elegido" })).toContainText("Uno no paga", { timeout: 10_000 });
     await guest.getByRole("button", { name: "Estoy listo" }).click();
     await expect(button(page, "Iniciar Ruleta")).toBeEnabled({ timeout: 10_000 });

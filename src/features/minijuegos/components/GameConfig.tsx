@@ -41,7 +41,7 @@ export function GameConfig({
     id: g, title: gameTitle(g, locale), text: gameDesc(g, "normal", locale), tint: COVERS[g].bg, cover: <GameCover game={g} />, badge,
   });
   const classicItems = GAME_KINDS.filter((g) => !isChanceGame(g)).map((g) => toCover(g));
-  const braveItems = GAME_KINDS.filter(isChanceGame).map((g) => toCover(g, t.braveSection));
+  const braveItems = GAME_KINDS.filter(isChanceGame).map((g) => toCover(g));
   const items = brave ? braveItems : classicItems;
   const currentTitle = gameTitle(game, locale);
 

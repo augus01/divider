@@ -26,7 +26,6 @@ export const MINIGAMES_UI_ES = {
   readyProgress: (ready: number, total: number) => `${ready} de ${total} listos`,
   readyBarAria: "Integrantes listos",
   levelBtn: "Nivel",
-  notApplicable: "No aplica",
   starting: "Iniciando…",
   needTwoPlayers: "Necesitas al menos 2 personas en la sala",
   enterFixedAmount: "Ingresa un monto fijo para iniciar",

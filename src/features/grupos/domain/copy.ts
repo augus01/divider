@@ -39,6 +39,11 @@ export type GruposCopy = {
   statusDraft: string;
   statusReview: string;
   statusOpen: string;
+  joinOutingTitle: string;
+  joinOutingBody: (name: string) => string;
+  joinOutingBtn: string;
+  joiningOuting: string;
+  joinOutingError: string;
   inviteTitle: string;
   qrAria: (name: string) => string;
   inviteHint: string;
@@ -97,6 +102,11 @@ export const GRUPOS_COPY: Record<Locale, GruposCopy> = {
     statusDraft: "Preparando boleta",
     statusReview: "Revisando boleta",
     statusOpen: "En vivo",
+    joinOutingTitle: "¿Unirte a esta salida?",
+    joinOutingBody: (name) => `Te sumarás a "${name}" como integrante para elegir tus gastos.`,
+    joinOutingBtn: "Unirme",
+    joiningOuting: "Uniéndome…",
+    joinOutingError: "No pudimos sumarte a la salida. Intenta de nuevo.",
     inviteTitle: "Invitar al grupo",
     qrAria: (name) => `Código QR para entrar al grupo ${name}`,
     inviteHint: "Quien entre una vez verá las próximas salidas en Mis salidas sin escanear otro QR.",
@@ -153,6 +163,11 @@ export const GRUPOS_COPY: Record<Locale, GruposCopy> = {
     statusDraft: "Preparing receipt",
     statusReview: "Reviewing receipt",
     statusOpen: "Live",
+    joinOutingTitle: "Join this outing?",
+    joinOutingBody: (name) => `You will join "${name}" as a member to pick your items.`,
+    joinOutingBtn: "Join",
+    joiningOuting: "Joining…",
+    joinOutingError: "We could not add you to the outing. Please try again.",
     inviteTitle: "Invite to group",
     qrAria: (name) => `QR code to join group ${name}`,
     inviteHint: "Anyone who joins once will see future outings in My outings without scanning another QR.",

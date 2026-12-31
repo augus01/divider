@@ -20,7 +20,7 @@ async function createEqualGroupOuting(page: Page, name: string, total: string) {
   await page.getByRole("button", { name: "Ir a la salida" }).click();
 }
 
-test("grupos recurrentes: crear salida en un toque visible en Mis salidas sin QR, saldo acumulado y RLS", async ({ page, browser, baseURL }) => {
+test("grupos recurrentes: crear salida, unirse desde el grupo con confirmación, saldo acumulado y RLS", async ({ page, browser, baseURL }) => {
   await page.goto("/#/salidas");
   await page.getByRole("button", { name: "Nuevo grupo" }).click();
   const dialog = page.getByRole("dialog", { name: "Nuevo grupo" });
@@ -62,11 +62,21 @@ test("grupos recurrentes: crear salida en un toque visible en Mis salidas sin QR
     await expect(page.getByText("Integrantes (2)")).toBeVisible();
     await createEqualGroupOuting(page, "Almuerzo del lab", "10000");
 
-    // Cata la ve directo en «Mis salidas» sin escanear otro QR.
+    // Cata no entra sola a la salida: se une al presionarla dentro del grupo y confirmar.
+    await cata.goto(`${baseURL}/#/salidas`);
+    await expect(cata.getByText("Almuerzo del lab")).toHaveCount(0);
+    await cata.goto(groupUrl);
+    await cata.getByRole("button", { name: /Almuerzo del lab/ }).click();
+    const joinDialog = cata.getByRole("dialog", { name: "¿Unirte a esta salida?" });
+    await expect(joinDialog).toContainText("Almuerzo del lab");
+    await joinDialog.getByRole("button", { name: "Unirme" }).click();
+    await expect(cata.getByRole("heading", { name: "Partes iguales" })).toBeVisible();
     await cata.goto(`${baseURL}/#/salidas`);
     await expect(cata.getByText("Almuerzo del lab")).toBeVisible();
 
-    // Augusto cierra la primera salida.
+    // Augusto ve a Cata sumada y cierra la primera salida.
+    await page.reload();
+    await expect(page.getByRole("region", { name: "Tu parte" })).toContainText("$5.000");
     await openTab(page, "Resumen");
     await page.getByRole("button", { name: "Cerrar salida" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Sí, cerrar" }).click();
@@ -76,6 +86,16 @@ test("grupos recurrentes: crear salida en un toque visible en Mis salidas sin QR
     await page.goto(groupUrl);
     await expect(page.getByRole("region", { name: "Saldo acumulado" })).toContainText("Cata te debe $5.000 en total");
     await createEqualGroupOuting(page, "Café del lab", "7000");
+
+    // Cata también se une a la segunda salida antes de que Augusto la cierre.
+    await cata.goto(groupUrl);
+    await cata.getByRole("button", { name: /Café del lab/ }).click();
+    const joinSecond = cata.getByRole("dialog", { name: "¿Unirte a esta salida?" });
+    await joinSecond.getByRole("button", { name: "Unirme" }).click();
+    await expect(cata.getByRole("heading", { name: "Partes iguales" })).toBeVisible();
+
+    await page.reload();
+    await expect(page.getByRole("region", { name: "Tu parte" })).toContainText("$3.500");
     await openTab(page, "Resumen");
     await page.getByRole("button", { name: "Cerrar salida" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Sí, cerrar" }).click();
@@ -175,4 +195,75 @@ test("compartir resumen al cerrar la salida: montos exactos, datos bancarios opc
 test("privacidad informa la retención de 90 días para grupos sin actividad", async ({ page }) => {
   await page.goto("/#/privacidad");
   await expect(page.getByText("Los grupos sin actividad se borran a los 90 días.")).toBeVisible();
+});
+
+test("grupos: Nuevo grupo va a lo ancho sin grupos, vuelve a la cabecera y las tarjetas usan todo el ancho", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 844 });
+  await page.goto("/#/salidas");
+  await expect(page.getByRole("heading", { name: "Mis salidas" })).toBeVisible();
+
+  const section = page.getByRole("region", { name: "Grupos" });
+  const emptyButton = section.getByRole("button", { name: "Nuevo grupo" });
+  await expect(emptyButton).toBeVisible();
+  await expect(section.getByText("Crea un grupo con quienes sales seguido")).toBeVisible();
+  const sectionBox = (await section.boundingBox())!;
+  const emptyBox = (await emptyButton.boundingBox())!;
+  expect(Math.abs(emptyBox.width - sectionBox.width)).toBeLessThanOrEqual(2);
+
+  await emptyButton.click();
+  const dialog = page.getByRole("dialog", { name: "Nuevo grupo" });
+  await dialog.getByLabel("Nombre del grupo").fill("Crew");
+  await dialog.getByLabel("Tu nombre en el grupo").fill("Augusto");
+  await dialog.getByRole("button", { name: "Crear grupo" }).click();
+  await expect(page.getByRole("heading", { name: "Crew" })).toBeVisible();
+
+  await page.goto("/#/salidas");
+  await expect(section.locator(".grupo-card")).toHaveCount(1);
+  const headerButton = section.locator(".topbar").getByRole("button", { name: "Nuevo grupo" });
+  await expect(headerButton).toBeVisible();
+  expect((await headerButton.boundingBox())!.width).toBeLessThan(sectionBox.width / 2);
+  expect(Math.abs((await section.locator(".grupo-card").boundingBox())!.width - sectionBox.width)).toBeLessThanOrEqual(2);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  expect((await section.locator(".grupo-card").boundingBox())!.width).toBeLessThanOrEqual(390);
+});
+
+test("quien entra al grupo después puede unirse a una salida activa con confirmación", async ({ page, browser, baseURL }) => {
+  await page.goto("/#/salidas");
+  await page.getByRole("button", { name: "Nuevo grupo" }).click();
+  const dialog = page.getByRole("dialog", { name: "Nuevo grupo" });
+  await dialog.getByLabel("Nombre del grupo").fill("Tardíos");
+  await dialog.getByLabel("Tu nombre en el grupo").fill("Augusto");
+  await dialog.getByRole("button", { name: "Crear grupo" }).click();
+  await expect(page.getByRole("heading", { name: "Tardíos" })).toBeVisible();
+  const groupCode = (await page.locator(".code").textContent())?.trim() ?? "";
+
+  await createEqualGroupOuting(page, "Cena tardía", "12000");
+
+  const lateContext = await browser.newContext({ baseURL });
+  try {
+    const late = await lateContext.newPage();
+    await late.goto(`/#/g/${groupCode}`);
+    await late.getByLabel("Tu nombre").fill("Diego");
+    await late.getByRole("button", { name: "Entrar al grupo" }).click();
+    await expect(late.getByRole("heading", { name: "Tardíos" })).toBeVisible();
+    await expect(late.getByText("Integrantes (2)")).toBeVisible();
+
+    await late.getByRole("button", { name: /Cena tardía/ }).click();
+    const dialog = late.getByRole("dialog", { name: "¿Unirte a esta salida?" });
+    await expect(dialog).toContainText("Cena tardía");
+    await dialog.getByRole("button", { name: "Cancelar" }).click();
+    await expect(dialog).toHaveCount(0);
+
+    await late.getByRole("button", { name: /Cena tardía/ }).click();
+    await late.getByRole("dialog", { name: "¿Unirte a esta salida?" }).getByRole("button", { name: "Unirme" }).click();
+    await expect(late.getByRole("heading", { name: "Partes iguales" })).toBeVisible();
+    await expect(late.getByRole("region", { name: "Tu parte" })).toContainText("$6.000");
+
+    await late.goto("/#/salidas");
+    await expect(late.getByText("Cena tardía")).toBeVisible();
+  } finally {
+    await lateContext.close();
+  }
 });

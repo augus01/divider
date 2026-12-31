@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { failureMessage } from "@/shared/errors";
 import { getLocale } from "@/shared/locale";
 import { go } from "@/shared/navigation";
-import { createGroupBill, fetchGroupLedger } from "../api/grupos";
+import { createGroupBill, fetchGroupLedger, joinGroupBill } from "../api/grupos";
 import type { GroupLedger } from "../domain/balance";
 import { GRUPOS_COPY } from "../domain/copy";
 
@@ -88,6 +88,23 @@ export function useGrupo(groupId: string) {
     }
   }, [groupId]);
 
+  const joinOuting = useCallback(async (billId: string) => {
+    const { error: reqError } = await joinGroupBill(billId);
+    if (reqError) return failureMessage(reqError, GRUPOS_COPY[getLocale()].joinOutingError);
+    setLedger((current) => {
+      if (!current) return current;
+      const next: GroupLedger = {
+        ...current,
+        bills: current.bills.map((bill) => (
+          bill.id === billId && !bill.is_member ? { ...bill, is_member: true, people: bill.people + 1 } : bill
+        )),
+      };
+      cache.set(groupId, next);
+      return next;
+    });
+    return null;
+  }, [groupId]);
+
   return {
     ledger,
     loading,
@@ -96,5 +113,6 @@ export function useGrupo(groupId: string) {
     startOuting,
     creating,
     createError,
+    joinOuting,
   };
 }

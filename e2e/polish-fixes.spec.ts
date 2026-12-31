@@ -28,7 +28,7 @@ async function openTab(page: Page, name: "Boletas" | "Resumen" | "Juegos" | "QR"
   await expect(bubble).toHaveAttribute("aria-current", "page");
 }
 
-test("landing en computador mantiene Nueva salida, Probar sin boleta y Mis salidas en una sola línea sin desborde", async ({ page }) => {
+test("landing en computador mantiene Nueva salida, Demo y Mis salidas en una sola línea sin desborde", async ({ page }) => {
   await page.goto("/");
   for (const width of [900, 1024, 1280, 1440]) {
     await page.setViewportSize({ width, height: 844 });
@@ -41,7 +41,7 @@ test("landing en computador mantiene Nueva salida, Probar sin boleta y Mis salid
 
     const hero = page.locator(".hero-ctas");
     const nueva = hero.getByRole("button", { name: "Nueva salida" });
-    const demo = hero.getByRole("button", { name: "Probar sin boleta" });
+    const demo = hero.getByRole("button", { name: "Demo", exact: true });
     const verSalidas = hero.getByRole("link", { name: "Ver mis salidas" });
 
     for (const cta of [nueva, demo, verSalidas]) {

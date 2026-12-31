@@ -16,13 +16,14 @@ const procedures = new Set([
   "save_payout_details", "set_transfer_paid",
   "demo_join_member", "demo_claim_item", "demo_mark_paid",
   "demo_lobby_ready", "demo_submit_score", "demo_flip_coin",
-  "create_group", "join_group", "create_group_bill", "get_group_ledger",
+  "create_group", "join_group", "join_group_bill", "create_group_bill", "get_group_ledger", "create_demo_profile",
 ]);
 const demoProcedures = new Set([
   "rpc/demo_join_member", "rpc/demo_claim_item", "rpc/demo_mark_paid",
   "rpc/demo_lobby_ready", "rpc/demo_submit_score", "rpc/demo_flip_coin",
+  "rpc/create_demo_profile",
 ]);
-const groupWriteProcedures = new Set(["rpc/create_group", "rpc/join_group", "rpc/create_group_bill"]);
+const groupWriteProcedures = new Set(["rpc/create_group", "rpc/join_group", "rpc/join_group_bill", "rpc/create_group_bill"]);
 const gameWriteProcedures = new Set(["rpc/create_game_round", "rpc/submit_game_score", "rpc/flip_round_coin"]);
 
 export function isDataRoute(method: string, path: string) {

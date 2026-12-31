@@ -9,18 +9,21 @@ export function GroupsSection({ uid, onSession }: { uid: string | null; onSessio
   const t = GRUPOS_COPY[locale];
   const { groups, loading, error, retry } = useGrupos(uid);
   const [trigger, setTrigger] = useState<HTMLButtonElement | null>(null);
+  const empty = !loading && !error && groups.length === 0;
 
   return (
     <section aria-label={t.sectionTitle} className="grupos-section">
       <div className="topbar" style={{ marginBottom: 12 }}>
         <p className="eyebrow">{t.sectionTitle}</p>
-        <button
-          type="button"
-          className="btn btn-ghost btn-sm"
-          onClick={(e) => setTrigger(e.currentTarget)}
-        >
-          {t.newGroup}
-        </button>
+        {!empty && (
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            onClick={(e) => setTrigger(e.currentTarget)}
+          >
+            {t.newGroup}
+          </button>
+        )}
       </div>
 
       {error ? (
@@ -33,7 +36,16 @@ export function GroupsSection({ uid, onSession }: { uid: string | null; onSessio
       ) : loading ? (
         <p className="muted" style={{ fontSize: 14 }}>{t.loadingList}</p>
       ) : groups.length === 0 ? (
-        <p className="muted" style={{ fontSize: 14 }}>{t.emptyList}</p>
+        <div className="stack" style={{ gap: 12 }}>
+          <p className="muted" style={{ fontSize: 14 }}>{t.emptyList}</p>
+          <button
+            type="button"
+            className="btn btn-primary btn-block"
+            onClick={(e) => setTrigger(e.currentTarget)}
+          >
+            {t.newGroup}
+          </button>
+        </div>
       ) : (
         <div className="grupos-grid">
           {groups.map((g) => (

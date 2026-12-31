@@ -198,9 +198,11 @@ describe("API de datos y boletas", () => {
       ["demo_lobby_ready", "demo", { p_bill_id: bill, p_member_key: "cata", p_ready_for: "start", p_draft: {} }],
       ["demo_submit_score", "demo", { p_round_id: bill, p_member_key: "cata", p_score_ms: 300 }],
       ["demo_flip_coin", "demo", { p_round_id: bill, p_choice: "cara" }],
+      ["create_demo_profile", "demo", { p_host_name: "Augusto" }],
       ["set_item_claim", "claim", { p_item_id: bill, p_shares: 1 }],
       ["create_group", "group", { p_name: "Los del lab", p_member_name: "Ana" }],
       ["join_group", "group", { p_code: "ABC123", p_member_name: "Cata" }],
+      ["join_group_bill", "group", { p_bill_id: bill }],
       ["create_group_bill", "group", { p_group_id: bill }],
     ] as const) {
       mocks.limit.mockClear();

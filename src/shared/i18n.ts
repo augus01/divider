@@ -28,7 +28,6 @@ export type SharedCopy = {
   photoLoadError: string;
   tableBack: string;
   tableCodeWord: string;
-  personCount: (n: number) => string;
   tableNavAria: string;
   tabs: { boletas: string; resumen: string; juegos: string; qr: string };
   receiptsUnassignedAria: (n: number) => string;
@@ -76,7 +75,6 @@ export const SHARED_COPY: Record<Locale, SharedCopy> = {
     photoLoadError: "No pudimos cargar la foto.",
     tableBack: "Mis salidas",
     tableCodeWord: "Código\u00a0",
-    personCount: (n) => `${n} ${n === 1 ? "persona" : "personas"}`,
     tableNavAria: "Navegación de la salida",
     tabs: { boletas: "Boletas", resumen: "Resumen", juegos: "Juegos", qr: "QR" },
     receiptsUnassignedAria: (n) => `Boletas, ${n} sin asignar`,
@@ -122,7 +120,6 @@ export const SHARED_COPY: Record<Locale, SharedCopy> = {
     photoLoadError: "We could not load the photo.",
     tableBack: "My outings",
     tableCodeWord: "Code\u00a0",
-    personCount: (n) => `${n} ${n === 1 ? "person" : "people"}`,
     tableNavAria: "Outing navigation",
     tabs: { boletas: "Receipts", resumen: "Summary", juegos: "Games", qr: "QR" },
     receiptsUnassignedAria: (n) => `Receipts, ${n} unassigned`,

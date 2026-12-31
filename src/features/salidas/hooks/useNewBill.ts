@@ -1,10 +1,10 @@
 import { useRef, useState } from "react";
-import { loadDemoReceipt } from "@/features/boletas";
 import { createBill, ensureSession } from "@/features/cuenta";
 import { errorMessage } from "@/shared/errors";
 import { go } from "@/shared/navigation";
+import { createDemoProfile } from "../api/demoProfile";
 
-/** Crea una mesa y abre su primera boleta; con `demo`, carga una de ejemplo. */
+/** Crea una mesa y abre su primera boleta; con `demo`, prepara el perfil de prueba y abre Mis salidas. */
 export function useNewBill(onSession: (uid: string) => void) {
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
@@ -16,10 +16,15 @@ export function useNewBill(onSession: (uid: string) => void) {
     setBusy(true); setError(null);
     try {
       const uid = await ensureSession();
-      const id = await createBill(name, demo);
-      if (demo) await loadDemoReceipt(id);
       onSession(uid);
-      go(`/b/${id}/${demo ? "division" : "boleta"}`);
+      if (demo) {
+        await createDemoProfile(name);
+        if (location.hash === "#/salidas") location.reload();
+        else go("/salidas");
+        return;
+      }
+      const id = await createBill(name);
+      go(`/b/${id}/boleta`);
     } catch (e) {
       setError(errorMessage(e));
     } finally {

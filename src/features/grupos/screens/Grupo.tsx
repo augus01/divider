@@ -1,7 +1,8 @@
-import { useMemo } from "react";
+import { useId, useMemo, useRef, useState } from "react";
 import { LanguageToggle } from "@/components/LanguageToggle";
 import { LoadError } from "@/components/LoadError";
 import { Brand } from "@/components/Logo";
+import { ModalSheet } from "@/components/ModalSheet";
 import { Qr, ShareLink } from "@/components/Qr";
 import { ScreenSkeleton } from "@/components/ScreenSkeleton";
 import { money } from "@/shared/format";
@@ -27,7 +28,12 @@ function billHref(bill: GroupBillRow, uid: string) {
 export function Grupo({ groupId, uid }: { groupId: string; uid: string }) {
   const locale = useLocale();
   const t = GRUPOS_COPY[locale];
-  const { ledger, loading, error, retry, startOuting, creating, createError } = useGrupo(groupId);
+  const { ledger, loading, error, retry, startOuting, creating, createError, joinOuting } = useGrupo(groupId);
+  const joinTitleId = useId();
+  const [joinSheet, setJoinSheet] = useState<{ bill: GroupBillRow; trigger: HTMLButtonElement } | null>(null);
+  const [joining, setJoining] = useState(false);
+  const joiningRef = useRef(false);
+  const [joinError, setJoinError] = useState<string | null>(null);
 
   const nameMap = useMemo(() => {
     const map = new Map<string, string>();
@@ -55,6 +61,26 @@ export function Grupo({ groupId, uid }: { groupId: string; uid: string }) {
     if (status === "review") return t.statusReview;
     return t.statusOpen;
   };
+
+  async function confirmJoin() {
+    if (!joinSheet || joiningRef.current) return;
+    joiningRef.current = true;
+    setJoining(true);
+    setJoinError(null);
+    try {
+      const failed = await joinOuting(joinSheet.bill.id);
+      if (failed) {
+        setJoinError(failed);
+        return;
+      }
+      const href = billHref({ ...joinSheet.bill, is_member: true }, uid);
+      setJoinSheet(null);
+      location.hash = href;
+    } finally {
+      joiningRef.current = false;
+      setJoining(false);
+    }
+  }
 
   if (loading) return <ScreenSkeleton variant="group" label={t.loadingGroup} />;
   if (error || !ledger) return <LoadError what={SHARED_COPY[locale].groupWhat} onRetry={retry} />;
@@ -140,15 +166,31 @@ export function Grupo({ groupId, uid }: { groupId: string; uid: string }) {
           <p className="muted" style={{ marginTop: 10, fontSize: 14 }}>{t.noGroupOutings}</p>
         ) : (
           <div className="list" style={{ marginTop: 10 }}>
-            {bills.map((b) => (
-              <a key={b.id} href={billHref(b, uid)} className="list-row">
-                <div>
-                  <p className="name">{b.merchant?.trim() || t.unnamedOuting}</p>
-                  <p className="sub">{billStatusLabel(b.status)} · {t.people(b.people)}</p>
-                </div>
-                {b.total != null && <span className="num" style={{ fontWeight: 500 }}>{money(b.total, b.currency)}</span>}
-              </a>
-            ))}
+            {bills.map((b) => {
+              const content = (
+                <>
+                  <div>
+                    <p className="name">{b.merchant?.trim() || t.unnamedOuting}</p>
+                    <p className="sub">{billStatusLabel(b.status)} · {t.people(b.people)}</p>
+                  </div>
+                  {b.total != null && <span className="num" style={{ fontWeight: 500 }}>{money(b.total, b.currency)}</span>}
+                </>
+              );
+              if (!b.is_member && b.status !== "closed") {
+                return (
+                  <button
+                    key={b.id}
+                    type="button"
+                    className="list-row grupo-outing-join"
+                    aria-haspopup="dialog"
+                    onClick={(e) => { setJoinError(null); setJoinSheet({ bill: b, trigger: e.currentTarget }); }}
+                  >
+                    {content}
+                  </button>
+                );
+              }
+              return <a key={b.id} href={billHref(b, uid)} className="list-row">{content}</a>;
+            })}
           </div>
         )}
       </section>
@@ -163,6 +205,29 @@ export function Grupo({ groupId, uid }: { groupId: string; uid: string }) {
           <p className="muted" style={{ fontSize: 12, textAlign: "center" }}>{t.inactiveHint(GROUP_INACTIVE_DAYS)}</p>
         </div>
       </section>
+
+      {joinSheet && (
+        <ModalSheet
+          labelledBy={joinTitleId}
+          trigger={joinSheet.trigger}
+          onDismiss={() => { if (!joining) setJoinSheet(null); }}
+          dismissible={!joining}
+        >
+          <div className="sheet">
+            <h2 id={joinTitleId} style={{ fontSize: 24 }}>{t.joinOutingTitle}</h2>
+            <p className="ink-2" style={{ fontSize: 14 }}>
+              {t.joinOutingBody(joinSheet.bill.merchant?.trim() || t.unnamedOuting)}
+            </p>
+            {joinError && <div className="error" role="alert">{joinError}</div>}
+            <button data-sheet-focus type="button" className="btn btn-primary btn-block" disabled={joining} onClick={() => void confirmJoin()}>
+              {joining && <span className="spinner" />} {joining ? t.joiningOuting : t.joinOutingBtn}
+            </button>
+            <button type="button" className="btn btn-ghost btn-block" disabled={joining} onClick={() => setJoinSheet(null)}>
+              {SHARED_COPY[locale].cancel}
+            </button>
+          </div>
+        </ModalSheet>
+      )}
     </main>
   );
 }

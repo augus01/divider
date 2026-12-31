@@ -34,7 +34,7 @@ test("top navbar ES / EN toggle switches live, persists across reloads, honors ?
   await expect(enToggle.getByRole("button", { name: "EN" })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("heading", { name: /The bill belongs to everyone/ })).toBeVisible();
   await expect(page.getByRole("button", { name: "New outing" }).first()).toBeVisible();
-  await expect(page.getByRole("button", { name: "Try without a receipt" }).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Demo", exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "My outings", exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Privacy", exact: true })).toBeVisible();
 
@@ -93,10 +93,16 @@ test("full English journey for AWS judges: demo, table navbars at 320-1280px, mi
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/?lang=en");
 
-  // 1. Demo outing flow in English (Dividir -> Review -> QR -> TableShell -> Minigames lobby & practice).
-  await page.getByRole("button", { name: "Try without a receipt" }).first().click();
+  // 1. Demo profile and outing flow in English (My outings -> Dividir -> Review -> QR -> Minigames lobby & practice).
+  await page.getByRole("button", { name: "Demo", exact: true }).click();
   await page.getByLabel("Your name", { exact: true }).fill("Alex");
   await page.getByRole("button", { name: "Continue" }).click();
+
+  await expect(page.getByRole("heading", { name: "My outings" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Groups" })).toContainText("Crew");
+  await expect(page.getByRole("region", { name: "In progress" })).toContainText("Café La Esquina");
+  await expect(page.getByRole("region", { name: "Past outings" })).toContainText("Fuente La Chilena");
+  await page.getByRole("link", { name: /Café La Esquina/ }).click();
 
   await expect(page.getByText("Demo · Step 1 of 2")).toBeVisible();
   await expect(page.getByRole("heading", { name: "How do you want to split it?" })).toBeVisible();
@@ -118,8 +124,12 @@ test("full English journey for AWS judges: demo, table navbars at 320-1280px, mi
     await expect(page.locator(".table-top").getByRole("link", { name: "My outings" })).toBeInViewport({ ratio: 1 });
     await expect(page.locator(".table-top .pill-indigo")).toBeInViewport({ ratio: 1 });
     await expect(page.locator(".table-top .pill-outline")).toBeInViewport({ ratio: 1 });
+    await expect(page.locator(".table-top .pill-outline")).not.toContainText(/people|person/);
     await expect(page.locator(".table-top").getByRole("group", { name: "Language" })).toBeInViewport({ ratio: 1 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    if (width <= 390) {
+      expect((await page.locator(".table-top > div").boundingBox())!.height).toBeLessThanOrEqual(60);
+    }
   }
   await page.setViewportSize({ width: 390, height: 844 });
 
@@ -178,6 +188,14 @@ test("full English journey for AWS judges: demo, table navbars at 320-1280px, mi
     await page.getByLabel("Receipt total").fill("10000");
     await page.getByRole("button", { name: "Looks good, create outing" }).click();
     await page.getByRole("button", { name: "Go to outing" }).click();
+
+    // Sam joins the outing from the group and confirms before Alex closes it.
+    await guest.reload();
+    await guest.getByRole("button", { name: /Team dinner/ }).click();
+    const joinOuting = guest.getByRole("dialog", { name: "Join this outing?" });
+    await joinOuting.getByRole("button", { name: "Join", exact: true }).click();
+    await expect(guest.getByRole("heading", { name: "Split equally" })).toBeVisible();
+    await page.reload();
 
     await openEnglishTab(page, "Summary");
     await page.getByRole("button", { name: "Add details" }).click();

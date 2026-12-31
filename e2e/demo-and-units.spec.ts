@@ -19,9 +19,18 @@ test("demo con amigos simulados en vivo, pasos 1–2 de 2, soltar unidades limpi
   await page.goto("/");
   await expect(page.locator(".logo-loader")).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Probar sin boleta" }).click();
+  await page.getByRole("button", { name: "Demo", exact: true }).click();
   await page.getByLabel("Tu nombre").fill("Augusto");
   await page.getByRole("button", { name: "Continuar" }).click();
+
+  // El perfil de prueba trae un grupo y salidas demo activas y cerradas.
+  await expect(page.getByRole("heading", { name: "Mis salidas" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Grupos" })).toContainText("Crew");
+  await expect(page.getByRole("region", { name: "En curso" })).toContainText("Café La Esquina");
+  await expect(page.getByRole("region", { name: "En curso" })).toContainText("Pizzería El Horno");
+  await expect(page.getByRole("region", { name: "Anteriores" })).toContainText("Fuente La Chilena");
+  await expect(page.getByRole("region", { name: "Anteriores" })).toContainText("Picada Don Lucho");
+  await page.getByRole("link", { name: /Café La Esquina/ }).click();
 
   // La demo no arranca en «Paso 2 de 3».
   await expect(page.getByRole("heading", { name: "¿Cómo la dividen?" })).toBeVisible();
@@ -125,9 +134,10 @@ test("juegos en la demo: Cata, Benja y Sofi dan Listo solos y juegan Reflejos, R
   test.setTimeout(90_000);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  await page.getByRole("button", { name: "Probar sin boleta" }).click();
+  await page.getByRole("button", { name: "Demo", exact: true }).click();
   await page.getByLabel("Tu nombre").fill("Augusto");
   await page.getByRole("button", { name: "Continuar" }).click();
+  await page.getByRole("link", { name: /Café La Esquina/ }).click();
   await page.getByRole("button", { name: /^Partes iguales/ }).click();
   await page.getByRole("button", { name: "Ir a la salida" }).click();
 
