@@ -1,14 +1,25 @@
 import { useEffect, useRef, useState } from "react";
 import { TableShell, useTable, type Member } from "@/features/cuenta";
 import { prefetchPagos } from "@/features/pagos";
-import { GAMES, isChanceGame, playsRound, type GameRound } from "../domain/games";
+import {
+  DIFFICULTY_LABEL,
+  GAMES,
+  gameDescription,
+  isChanceGame,
+  playsRound,
+  roundDifficulty,
+  type GameDifficulty,
+  type GameRound,
+} from "../domain/games";
 import { lobbyStatus } from "../domain/lobby";
+import { hasPracticed, markPracticed } from "../domain/practice";
 import { markRoundSeen, useRound } from "../hooks/useRound";
 import { Countdown } from "../components/Countdown";
-import { GameConfig } from "../components/GameConfig";
+import { GameConfig, type ConfigStep } from "../components/GameConfig";
 import { GameCover } from "../components/GameCover";
 import { LobbyPlayers } from "../components/LobbyPlayers";
 import { RecargoPicker } from "../components/RecargoPicker";
+import { SkillGame, type SkillGameKind } from "../components/SkillGame";
 import { TargetPicker } from "../components/TargetPicker";
 import { money } from "@/shared/format";
 import { go } from "@/shared/navigation";
@@ -16,6 +27,9 @@ import { LoadError } from "@/components/LoadError";
 import { LogoLoader } from "@/components/LogoLoader";
 import { ModalSheet } from "@/components/ModalSheet";
 import { SheetClose } from "@/components/SheetClose";
+
+type ConfigSheet = { trigger: HTMLButtonElement; step: ConfigStep };
+type PracticeRun = { seed: string; game: SkillGameKind; difficulty: GameDifficulty };
 
 export function Ronda({ billId, uid }: { billId: string; uid: string }) {
   const { data, error, reload } = useTable(billId);
@@ -37,8 +51,11 @@ function Lobby({ billId, uid, me, members, hostId, currency }: {
   const isHost = hostId === uid;
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState<string | null>(null);
-  const [configTrigger, setConfigTrigger] = useState<HTMLButtonElement | null>(null);
+  const [configSheet, setConfigSheet] = useState<ConfigSheet | null>(null);
+  const [sheetStep, setSheetStep] = useState<ConfigStep>("game");
   const [launching, setLaunching] = useState<GameRound | null>(null);
+  const [practice, setPractice] = useState<PracticeRun | null>(null);
+  const [practiceTick, setPracticeTick] = useState(0);
 
   // El anfitrión está listo con solo tener la sala abierta.
   const { setReady } = r;
@@ -54,7 +71,8 @@ function Lobby({ billId, uid, me, members, hostId, currency }: {
     if (id === knownRoundId.current) return;
     knownRoundId.current = id;
     if (latest && playsRound(uid, me.joined_at, latest)) {
-      setConfigTrigger(null);
+      setConfigSheet(null);
+      setPractice(null);
       setLaunching(latest);
     }
   }, [r.loading, latest, uid, me.joined_at]);
@@ -62,14 +80,17 @@ function Lobby({ billId, uid, me, members, hostId, currency }: {
   if (r.loading) return <LogoLoader label="Cargando sala…" />;
 
   const game = GAMES[r.game];
+  const chance = isChanceGame(r.game);
+  const difficulty = r.difficulty;
   const lobby = lobbyStatus(members, r.players, hostId, r.readyKey);
   const inRoom = lobby.rows.filter((row) => row.state !== "away").map(({ uid: id, name }) => ({ uid: id, name }));
   const monedaTarget = inRoom.some((p) => p.uid === r.castigo.target) ? (r.castigo.target ?? hostId) : hostId;
   const hostName = members.find((m) => m.user_id === hostId)?.name ?? "el anfitrión";
   const targetPlayer = inRoom.find((p) => p.uid === monedaTarget);
   const targetLabel = targetPlayer ? (targetPlayer.uid === uid ? "Tú" : targetPlayer.name) : hostName;
-  const needsTwo = isChanceGame(r.game) && lobby.total < 2;
+  const needsTwo = chance && lobby.total < 2;
   const invalidFixed = game.ranked && r.castigo.kind === "monto" && (!r.castigo.amount || r.castigo.amount < 1);
+  const practiced = practiceTick >= 0 && !chance && hasPracticed(billId, r.readyKey, r.game, difficulty);
 
   const stakes = r.game === "ruleta"
     ? "Uno no paga"
@@ -91,6 +112,23 @@ function Lobby({ billId, uid, me, members, hostId, currency }: {
     && (latest.game === "moneda" ? !latest.coin_result : !isChanceGame(latest.game) && !r.myScore(latest.id));
   const pending = isPendingRound ? latest : null;
   const enter = (round: GameRound) => { markRoundSeen(billId, round.id); go(`/b/${billId}/reflejos`); };
+
+  function openConfig(trigger: HTMLButtonElement, step: ConfigStep = "game") {
+    const startStep = chance ? "game" : step;
+    setSheetStep(startStep);
+    setConfigSheet({ trigger, step: startStep });
+  }
+
+  function startPractice() {
+    if (isChanceGame(r.game) || practiced || launching) return;
+    markPracticed(billId, r.readyKey, r.game, difficulty);
+    setPracticeTick((n) => n + 1);
+    setPractice({
+      seed: `practica:${billId}:${r.readyKey}:${r.game}:${difficulty}:${Date.now()}`,
+      game: r.game,
+      difficulty,
+    });
+  }
 
   async function handleStart() {
     if (starting || !lobby.allReady || needsTwo || invalidFixed) return;
@@ -120,14 +158,21 @@ function Lobby({ billId, uid, me, members, hostId, currency }: {
         <div className="lobby-banner-top">
           <span className="lobby-cover"><GameCover game={r.game} /></span>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <p className="eyebrow">{isChanceGame(r.game) ? "Para los más valientes" : "Juego elegido"}{!isHost && " · lo elige el anfitrión"}</p>
+            <p className="eyebrow">{chance ? "Para los más valientes" : "Juego elegido"}{!isHost && " · lo elige el anfitrión"}</p>
             <h2>{game.t}</h2>
           </div>
-          {isHost && <button type="button" className="lobby-change" onClick={(e) => setConfigTrigger(e.currentTarget)}>Cambiar</button>}
+          {isHost && <button type="button" className="lobby-change" onClick={(e) => openConfig(e.currentTarget, "game")}>Cambiar</button>}
         </div>
-        <p className="lobby-banner-desc">{game.d}</p>
+        <p className="lobby-banner-desc">{gameDescription(r.game, difficulty)}</p>
         <div className="lobby-banner-meta">
-          {!isHost && <span className="pill lobby-stakes">{stakes}</span>}
+          <div className="row" style={{ gap: 6, flexWrap: "wrap" }}>
+            {!chance && (
+              <span className={`pill ${difficulty === "dificil" ? "pill-brasa" : "lobby-stakes"}`}>
+                Nivel {DIFFICULTY_LABEL[difficulty]}
+              </span>
+            )}
+            {!isHost && <span className="pill lobby-stakes">{stakes}</span>}
+          </div>
           <span className={lobby.allReady ? "all-ready" : undefined} aria-live="polite">
             {lobby.allReady ? "Todos listos" : `${lobby.readyCount} de ${lobby.total} listos`}
           </span>
@@ -142,7 +187,20 @@ function Lobby({ billId, uid, me, members, hostId, currency }: {
       )}
 
       {isHost && !launching && (
-        <RecargoPicker value={r.castigo} applies={game.ranked} disabledLabel={recargoDisabledLabel} currency={currency} onChange={r.setCastigo} />
+        <div className="lobby-controls">
+          <button
+            type="button"
+            className="lobby-recargo lobby-level"
+            disabled={chance}
+            onClick={(e) => openConfig(e.currentTarget, "difficulty")}
+          >
+            <span>Nivel</span>
+            <span className={`v${difficulty === "dificil" && !chance ? " hard" : ""}`}>
+              {chance ? "No aplica" : DIFFICULTY_LABEL[difficulty]}
+            </span>
+          </button>
+          <RecargoPicker value={r.castigo} applies={game.ranked} disabledLabel={recargoDisabledLabel} currency={currency} onChange={r.setCastigo} />
+        </div>
       )}
 
       <LobbyPlayers rows={lobby.rows} readyCount={lobby.readyCount} total={lobby.total} uid={uid} />
@@ -168,8 +226,18 @@ function Lobby({ billId, uid, me, members, hostId, currency }: {
       )}
 
       <div className="stack" style={{ gap: 8 }}>
+        {!chance && !launching && (
+          <button
+            type="button"
+            className="btn btn-ghost btn-md btn-block"
+            disabled={practiced}
+            onClick={startPractice}
+          >
+            {practiced ? "Práctica usada para este juego" : `Practicar ${game.t} (${DIFFICULTY_LABEL[difficulty]})`}
+          </button>
+        )}
         {isHost ? (
-          <button type="button" className="btn btn-ghost btn-md btn-block" onClick={(e) => setConfigTrigger(e.currentTarget)}>Cambiar juego</button>
+          <button type="button" className="btn btn-ghost btn-md btn-block" onClick={(e) => openConfig(e.currentTarget, "game")}>Cambiar juego</button>
         ) : (
           <p className="muted" style={{ textAlign: "center", fontSize: 13 }}>
             {lobby.allReady ? `Todos listos. Esperando a que ${hostName} inicie el juego.` : `Cuando todos marquen listo, ${hostName} podrá iniciar la partida.`}
@@ -182,19 +250,57 @@ function Lobby({ billId, uid, me, members, hostId, currency }: {
         )}
       </div>
 
-      {configTrigger && (
-        <ModalSheet labelledBy="config-title" trigger={configTrigger} onDismiss={() => setConfigTrigger(null)}>
+      {configSheet && (
+        <ModalSheet labelledBy="config-title" trigger={configSheet.trigger} onDismiss={() => setConfigSheet(null)}>
           <div className="sheet lobby-sheet">
             <div className="sheet-head">
-              <h2 id="config-title" style={{ fontSize: 20 }}>Elige el juego</h2>
-              <SheetClose onClick={() => setConfigTrigger(null)} />
+              <h2 id="config-title" style={{ fontSize: 20 }}>
+                {sheetStep === "difficulty" && !chance ? "Elige la dificultad" : "Elige el juego"}
+              </h2>
+              <SheetClose onClick={() => setConfigSheet(null)} />
             </div>
-            <GameConfig game={r.game} onChange={(g) => r.setCastigo({ game: g })} />
-            <button type="button" className="btn btn-primary btn-block" data-sheet-focus onClick={() => setConfigTrigger(null)}>Listo</button>
+            <GameConfig
+              game={r.game}
+              difficulty={difficulty}
+              initialStep={configSheet.step}
+              onChangeGame={(g) => r.setCastigo({ game: g })}
+              onChangeDifficulty={(d) => r.setCastigo({ difficulty: d })}
+              onStepChange={setSheetStep}
+              onDone={() => setConfigSheet(null)}
+            />
           </div>
         </ModalSheet>
       )}
-      {launching && <Countdown game={launching.game} title={`Todos listos · ${GAMES[launching.game].t}`} onDone={() => enter(launching)} />}
+
+      {practice && (
+        <SkillGame
+          mode="practice"
+          seed={practice.seed}
+          game={practice.game}
+          difficulty={practice.difficulty}
+          onFinishScore={() => { /* Práctica: no guarda puntaje */ }}
+          onExitPractice={() => setPractice(null)}
+          doneFooter={(
+            <button type="button" className="btn btn-primary btn-block" onClick={() => setPractice(null)}>
+              Volver al lobby
+            </button>
+          )}
+          footer={(
+            <p className="mono" style={{ fontSize: 12, fontWeight: 500, letterSpacing: ".04em" }}>
+              Solo una prueba previa · Tu puntaje no se guarda
+            </p>
+          )}
+        />
+      )}
+
+      {launching && (
+        <Countdown
+          game={launching.game}
+          difficulty={roundDifficulty(launching)}
+          title={`Todos listos · ${GAMES[launching.game].t}`}
+          onDone={() => enter(launching)}
+        />
+      )}
     </main>
   );
 }

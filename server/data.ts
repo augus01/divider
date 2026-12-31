@@ -8,12 +8,13 @@ const tables = new Set(["bills", "bill_members", "items", "claims", "receipts", 
   "payout_details", "transfer_payments"]);
 const procedures = new Set([
   "create_bill", "join_bill", "view_closed_bill", "close_bill", "split_item", "set_item_claim", "replace_receipt", "delete_receipt",
-  "set_receipt_payer", "set_receipt_tip", "create_game_round", "submit_game_score", "heartbeat_lobby",
+  "set_receipt_payer", "set_receipt_tip", "create_game_round", "flip_round_coin", "submit_game_score", "heartbeat_lobby",
   "delete_bill", "anonymize_my_data",
   "save_payout_details", "set_transfer_paid",
   "demo_join_member", "demo_claim_item", "demo_mark_paid",
 ]);
 const demoProcedures = new Set(["rpc/demo_join_member", "rpc/demo_claim_item", "rpc/demo_mark_paid"]);
+const gameWriteProcedures = new Set(["rpc/create_game_round", "rpc/submit_game_score", "rpc/flip_round_coin"]);
 
 export function isDataRoute(method: string, path: string) {
   if (method === "GET") return tables.has(path);
@@ -29,6 +30,7 @@ export async function sendData(config: Backend, req: IncomingMessage, res: Serve
   if (path === "rpc/join_bill" || path === "rpc/view_closed_bill") await consumeRateLimit(config, "join", rateSubject(req));
   if (demoProcedures.has(path)) await consumeRateLimit(config, "demo", rateSubject(req));
   if (path === "rpc/set_item_claim") await consumeRateLimit(config, "claim", rateSubject(req));
+  if (gameWriteProcedures.has(path)) await consumeRateLimit(config, "game", rateSubject(req));
 
   const headers: Record<string, string> = {};
   const prefer = req.headers.prefer;

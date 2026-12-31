@@ -11,7 +11,7 @@ const BOARD: Record<BoardGame, ComponentType<BoardProps>> = {
   punteria: Punteria, orden: Orden, colores: Colores, memoria: Memoria, distinto: Distinto,
 };
 
-export function Board({ game, onFinish }: BoardProps & { game: BoardGame }) {
+export function Board({ game, seed, difficulty, onFinish }: BoardProps & { game: BoardGame }) {
   const Game = BOARD[game];
-  return <Game onFinish={onFinish} />;
+  return <Game seed={seed} difficulty={difficulty} onFinish={onFinish} />;
 }

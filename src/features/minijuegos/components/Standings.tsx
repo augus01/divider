@@ -1,5 +1,5 @@
 import type { Member } from "@/features/cuenta";
-import { coinWon, computeLeaderboard, computeTableLeaderboard, GAMES, GAME_KINDS, isChanceGame, type GameRound, type GameScore } from "../domain/games";
+import { coinWon, computeLeaderboard, computeTableLeaderboard, DIFFICULTY_LABEL, GAMES, GAME_KINDS, isChanceGame, roundDifficulty, type GameRound, type GameScore } from "../domain/games";
 
 type StandingsProps = {
   rounds: GameRound[]; scores: GameScore[]; members: Member[]; uid: string; onSelectRound: (roundId: string) => void;
@@ -86,7 +86,10 @@ export function Standings({ rounds, scores, members, uid, onSelectRound }: Stand
                 onClick={() => onSelectRound(rd.id)}
               >
                 <div style={{ minWidth: 0 }}>
-                  <p className="name">Ronda {num} · {GAMES[rd.game].t}</p>
+                  <p className="name">
+                    Ronda {num} · {GAMES[rd.game].t}
+                    {!isChanceGame(rd.game) && roundDifficulty(rd) === "dificil" ? ` · ${DIFFICULTY_LABEL.dificil}` : ""}
+                  </p>
                   <p className="sub num">{roundSummary(rd)}</p>
                 </div>
                 <span className="pill pill-gray">Ver</span>

@@ -1151,13 +1151,14 @@ async function pickGame(page: Page, game: string) {
   await radio.focus();
   await page.keyboard.press("Space");
   await expect(radio).toBeChecked();
-  await sheet.getByRole("button", { name: "Listo", exact: true }).click();
+  await sheet.getByRole("button", { name: "Elegir dificultad", exact: true }).click();
+  await page.getByRole("dialog", { name: "Elige la dificultad" }).getByRole("button", { name: "Listo", exact: true }).click();
 }
 
 async function pickRecargo(page: Page, pct: number) {
   await page.getByRole("button", { name: /^Recargo/ }).click();
   const sheet = page.getByRole("dialog", { name: "Recargo al último" });
-  await sheet.getByRole("radio", { name: /^Con recargo/ }).check({ force: true });
+  await sheet.getByRole("radio", { name: /^Porcentaje/ }).check({ force: true });
   await sheet.getByRole("button", { name: `${pct}%`, exact: true }).click();
   await sheet.getByRole("button", { name: "Listo", exact: true }).click();
   await expect(page.getByRole("button", { name: `Recargo ${pct}% al último` })).toBeVisible();

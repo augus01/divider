@@ -21,6 +21,32 @@ async function openLobby(page: Page) {
 
 const openPicker = (page: Page) => page.getByRole("button", { name: "Cambiar", exact: true }).click();
 const picked = (page: Page) => page.locator(".coverflow-caption .t");
+const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+
+async function pickGame(page: Page, game: string, difficulty: "Normal" | "Difícil" = "Normal") {
+  await openPicker(page);
+  const chance = game === "Ruleta" || game === "Cara o sello";
+  if (chance) {
+    await page.getByRole("tab", { name: "Para los más valientes" }).click();
+  }
+  const radio = page.getByRole("radio", { name: new RegExp(`^${game}\\.`) });
+  await radio.focus();
+  await page.keyboard.press("Space");
+  await expect(radio).toBeChecked();
+  if (chance) {
+    await button(page, "Listo").click();
+    return;
+  }
+  await button(page, "Elegir dificultad").click();
+  await expect(page.getByRole("heading", { name: "Elige la dificultad" })).toBeVisible();
+  if (difficulty === "Difícil") {
+    const hardRadio = page.getByRole("radio", { name: /^Difícil\./ });
+    await hardRadio.focus();
+    await page.keyboard.press("Space");
+    await expect(hardRadio).toBeChecked();
+  }
+  await button(page, "Listo").click();
+}
 
 async function swipe(page: Page, dx: number, { release = true } = {}) {
   const stage = (await page.locator(".coverflow-stage").boundingBox())!;
@@ -48,7 +74,7 @@ async function flick(page: Page, dx: number) {
   await page.waitForTimeout(450);
 }
 
-test("the game is chosen from a cover flow by swiping, tapping a cover or using the arrow keys", async ({ page }, testInfo) => {
+test("the game and difficulty are chosen from in-card cover flows and configured beside recargo", async ({ page }, testInfo) => {
   await openLobby(page);
   await openPicker(page);
   const sheet = page.getByRole("dialog", { name: "Elige el juego" });
@@ -99,25 +125,48 @@ test("the game is chosen from a cover flow by swiping, tapping a cover or using 
   await page.waitForTimeout(450);
   await page.screenshot({ path: testInfo.outputPath("coverflow.png") });
 
+  // Transición en la misma card hacia el carrusel de dificultad.
+  await sheet.getByRole("button", { name: "Elegir dificultad", exact: true }).click();
+  const diffSheet = page.getByRole("dialog", { name: "Elige la dificultad" });
+  const diffGroup = diffSheet.getByRole("group", { name: "Dificultad", exact: true });
+  await expect(diffGroup.getByRole("radio")).toHaveCount(2);
+  await expect(picked(page)).toHaveText("Normal");
+  await diffGroup.getByRole("radio", { name: /^Normal\./ }).focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(picked(page)).toHaveText("Difícil");
+  await expect(diffSheet).toContainText("desaparecen en 1,2 s");
+
   for (const width of [320, 390, 1280]) {
     await page.setViewportSize({ width, height: 844 });
-    expect(await sheet.locator(".sheet").evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
-    await page.screenshot({ path: testInfo.outputPath(`coverflow-${width}.png`) });
+    expect(await diffSheet.locator(".sheet").evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
   }
+  await page.setViewportSize({ width: 390, height: 844 });
 
-  // La ventana se cierra con su botón y deja el juego elegido; el recargo se elige aparte, en el lobby.
-  await expect(sheet.getByText(/recargo/i)).toHaveCount(0);
-  await sheet.getByRole("button", { name: "Cerrar", exact: true }).click();
-  await expect(sheet).toHaveCount(0);
+  // Puede volver a elegir juego sin cerrar la hoja y luego confirmar.
+  await diffSheet.getByRole("button", { name: "← Cambiar juego" }).click();
+  await expect(page.getByRole("dialog", { name: "Elige el juego" })).toBeVisible();
+  await page.getByRole("button", { name: "Elegir dificultad", exact: true }).click();
+  await expect(diffSheet.getByRole("radio", { name: /^Difícil\./ })).toBeChecked();
+  await expect(diffSheet.getByText(/recargo/i)).toHaveCount(0);
+  await diffSheet.getByRole("button", { name: "Listo", exact: true }).click();
+  await expect(diffSheet).toHaveCount(0);
+
   await expect(page.getByRole("region", { name: "Juego elegido" })).toContainText("Puntería");
+  await expect(page.getByRole("region", { name: "Juego elegido" })).toContainText("Nivel Difícil");
+
+  // Botón de Nivel junto al recargo abre directo en el carrusel de dificultad.
+  await page.getByRole("button", { name: "Nivel Difícil" }).click();
+  await expect(page.getByRole("dialog", { name: "Elige la dificultad" })).toBeVisible();
+  await page.getByRole("radio", { name: /^Normal\./ }).focus();
+  await page.keyboard.press("Space");
+  await button(page, "Listo").click();
+  await expect(page.getByRole("button", { name: "Nivel Normal" })).toBeVisible();
 
   await page.getByRole("button", { name: "Recargo Sin recargo" }).click();
   const recargo = page.getByRole("dialog", { name: "Recargo al último" });
   await recargo.getByRole("radio", { name: /^Porcentaje/ }).check({ force: true });
   await expect(recargo).toContainText("El último paga un % extra sobre lo suyo");
   await recargo.getByRole("button", { name: "15%", exact: true }).click();
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.screenshot({ path: testInfo.outputPath("recargo.png") });
   await recargo.getByRole("button", { name: "Cerrar", exact: true }).click();
   await expect(page.getByRole("button", { name: "Recargo 15% al último" })).toBeVisible();
   await page.getByRole("button", { name: "Recargo 15% al último" }).click();
@@ -135,7 +184,6 @@ test("the game is chosen from a cover flow by swiping, tapping a cover or using 
 
 /** Un promedio bajo 100 ms por paso no es humano y no cuenta. */
 const humanPace = (page: Page) => page.waitForTimeout(120);
-const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 
 const PLAY: { game: string; unit: string; color: string; play: (page: Page) => Promise<void> }[] = [
   {
@@ -185,7 +233,6 @@ const PLAY: { game: string; unit: string; color: string; play: (page: Page) => P
       await expect(page.locator(".memory-card.up:not(.used)")).toHaveCount(0);
       for (const symbol of new Set(symbols)) {
         const [a, b] = symbols.flatMap((s, i) => (s === symbol ? [i + 1] : []));
-        // Un par destapado de corrido en la primera pasada ya quedó resuelto.
         if (a % 2 && b === a + 1) continue;
         await card(a).click();
         await card(b).click();
@@ -210,19 +257,13 @@ const PLAY: { game: string; unit: string; color: string; play: (page: Page) => P
 for (const { game, unit, color, play } of PLAY) {
   test(`plays ${game} and saves the score`, async ({ page }, testInfo) => {
     await openLobby(page);
-    await openPicker(page);
-    const radio = page.getByRole("radio", { name: new RegExp(`^${game}\\.`) });
-    await radio.focus();
-    await page.keyboard.press("Space");
-    await expect(radio).toBeChecked();
-    await button(page, "Listo").click();
+    await pickGame(page, game, "Normal");
     await button(page, `Iniciar ${game}`).click();
     await expect(page.locator(".game")).toContainText("Toca para empezar", { timeout: 10_000 });
     await page.locator(".game").click();
     await expect(page.locator(".board")).toBeVisible({ timeout: 5_000 });
     await page.screenshot({ path: testInfo.outputPath("juego.png") });
     expect(await page.locator(".board").evaluate((el) => el.scrollHeight - el.clientHeight)).toBe(0);
-    // Por dentro, el juego lleva el color de su portada.
     const background = () => page.locator(".game").evaluate((el) => getComputedStyle(el).backgroundColor);
     expect(await background()).toBe(color);
     await play(page);
@@ -235,6 +276,90 @@ for (const { game, unit, color, play } of PLAY) {
     await expect(page.getByRole("listitem").filter({ hasText: "Tú" })).toContainText(unit);
   });
 }
+
+test("plays Colores, Memoria, El distinto and Puntería in Difícil (with reduced motion) and Reflejos early penalty", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await openLobby(page);
+
+  // Reflejos Normal: adelantarse suma +300 ms y no permite reintentar gratis.
+  await button(page, "Iniciar Reflejos").click();
+  await expect(page.locator(".game")).toContainText("Toca para empezar", { timeout: 10_000 });
+  await page.locator(".game").click();
+  await expect(page.getByRole("heading", { name: "Espera…" })).toBeVisible();
+  await page.locator(".game").click();
+  await expect(page.locator(".game")).toContainText("+300 ms acumulados");
+  await page.locator(".game").click();
+  await expect(page.getByRole("heading", { name: "Toca." })).toBeVisible({ timeout: 8_000 });
+  await page.waitForTimeout(140);
+  await page.locator(".game").click();
+  await expect(page.getByRole("button", { name: "Ver ranking" })).toBeVisible();
+  const reflejosScore = Number((await page.getByText(/^Tú: \d+ ms$/).textContent())?.match(/\d+/)?.[0] ?? 0);
+  expect(reflejosScore).toBeGreaterThanOrEqual(400);
+  await page.getByRole("button", { name: "Ver ranking" }).click();
+  await page.getByRole("button", { name: "Otra ronda" }).click();
+
+  // Colores Difícil: 12 palabras y cambio de regla en la 7.ª con aviso en pantalla.
+  await pickGame(page, "Colores", "Difícil");
+  await button(page, "Iniciar Colores").click();
+  await expect(page.locator(".game")).toContainText("Toca para empezar", { timeout: 10_000 });
+  await page.locator(".game").click();
+  await expect(page.locator(".board")).toBeVisible({ timeout: 5_000 });
+  for (let i = 1; i <= 12; i++) {
+    await expect(page.getByText(`Palabra ${i} de 12`)).toBeVisible();
+    const word = page.locator(".ink-word");
+    const rule = await word.getAttribute("data-rule");
+    if (i === 7) {
+      await expect(page.locator(".rule-banner")).toContainText("Cambio de regla · Toca lo que dice la palabra");
+      expect(rule).toBe("word");
+    }
+    const answer = rule === "word" ? await word.getAttribute("data-word-id") : await word.getAttribute("data-ink");
+    await humanPace(page);
+    await page.getByRole("button", { name: new RegExp(`^${answer}$`, "i") }).click();
+  }
+  await expect(page.getByRole("button", { name: "Ver ranking" })).toBeVisible();
+  await page.getByRole("button", { name: "Ver ranking" }).click();
+  await expect(page.locator(".eyebrow").first()).toContainText("Difícil");
+  await page.getByRole("button", { name: "Otra ronda" }).click();
+
+  // El distinto Difícil: 8 tableros hasta 6×6 sin desborde en 320 px.
+  await page.setViewportSize({ width: 320, height: 844 });
+  await pickGame(page, "El distinto", "Difícil");
+  await button(page, "Iniciar El distinto").click();
+  await expect(page.locator(".game")).toContainText("Toca para empezar", { timeout: 10_000 });
+  await page.locator(".game").click();
+  await expect(page.locator(".board")).toBeVisible({ timeout: 5_000 });
+  for (let i = 1; i <= 8; i++) {
+    await expect(page.getByText(`Tablero ${i} de 8`)).toBeVisible();
+    if (i === 8) await expect(page.locator(".board-tile")).toHaveCount(36);
+    expect(await page.locator(".board").evaluate((el) => el.scrollHeight - el.clientHeight)).toBe(0);
+    const odd = await page.locator(".board-tile").evaluateAll((all) => {
+      const colors = all.map((el) => (el as HTMLElement).style.background);
+      return colors.findIndex((c) => colors.filter((x) => x === c).length === 1);
+    });
+    await humanPace(page);
+    await page.locator(".board-tile").nth(odd).click();
+  }
+  await expect(page.getByRole("button", { name: "Ver ranking" })).toBeVisible();
+  await page.getByRole("button", { name: "Ver ranking" }).click();
+  await page.getByRole("button", { name: "Otra ronda" }).click();
+
+  // Puntería Difícil con movimiento reducido: blancos chicos y últimos 3 sin movimiento.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await pickGame(page, "Puntería", "Difícil");
+  await button(page, "Iniciar Puntería").click();
+  await expect(page.locator(".game")).toContainText("Toca para empezar", { timeout: 10_000 });
+  await page.locator(".game").click();
+  await expect(page.locator(".board")).toBeVisible({ timeout: 5_000 });
+  for (let i = 1; i <= 10; i++) {
+    await expect(page.getByText(`Blanco ${i} de 10`)).toBeVisible();
+    const target = button(page, "Blanco");
+    await expect(target).toHaveClass(/aim-target-hard/);
+    if (i >= 8) await expect(target).toHaveAttribute("data-moving", "false");
+    await humanPace(page);
+    await target.click();
+  }
+  await expect(page.getByRole("button", { name: "Ver ranking" })).toBeVisible();
+});
 
 async function createEqualTableWithGuest(page: Page, browser: Parameters<Parameters<typeof test>[1]>[0]["browser"], baseURL: string | undefined) {
   await page.goto("/");
@@ -256,30 +381,63 @@ async function createEqualTableWithGuest(page: Page, browser: Parameters<Paramet
   await guest.goto(`${baseURL}/#/m/${code}`);
   await guest.getByLabel("Tu nombre").fill("Gabo");
   await guest.getByRole("button", { name: "Entrar", exact: true }).click();
-  await expect(guest.getByRole("heading", { name: "Partes iguales" })).toBeVisible();
+  await expect(guest.getByRole("navigation", { name: "Navegación de la salida" })).toBeVisible();
   await guest.getByRole("navigation", { name: "Navegación de la salida" }).getByRole("link", { name: "Juegos" }).click();
   await expect(guest.getByRole("heading", { name: "Lobby de la salida" })).toBeVisible();
 
   return { guestContext, guest };
 }
 
-async function pickGame(page: Page, game: string) {
-  await openPicker(page);
-  if (game === "Ruleta" || game === "Cara o sello") {
-    await page.getByRole("tab", { name: "Para los más valientes" }).click();
+test("syncs Difícil level, allows one-time practice without saving, and deals identical seeded Orden 16→1 boards to both players", async ({ page, browser, baseURL }) => {
+  const { guestContext, guest } = await createEqualTableWithGuest(page, browser, baseURL);
+  try {
+    await pickGame(page, "Orden", "Difícil");
+    await expect(guest.getByRole("region", { name: "Juego elegido" })).toContainText("Orden", { timeout: 10_000 });
+    await expect(guest.getByRole("region", { name: "Juego elegido" })).toContainText("Nivel Difícil", { timeout: 10_000 });
+
+    // El invitado practica una sola vez antes de la ronda sin guardar puntaje.
+    await guest.getByRole("button", { name: "Practicar Orden (Difícil)" }).click();
+    await expect(guest.locator(".practice-overlay")).toContainText("Práctica · No cuenta");
+    await guest.locator(".practice-overlay").click();
+    await expect(guest.locator(".board")).toBeVisible({ timeout: 5_000 });
+    await guest.getByRole("button", { name: "Salir", exact: true }).click();
+    await expect(guest.getByRole("button", { name: "Práctica usada para este juego" })).toBeDisabled();
+    await expect(guest.getByRole("button", { name: /^Ranking/ })).toHaveCount(0);
+
+    await guest.getByRole("button", { name: "Estoy listo" }).click();
+    await expect(button(page, "Iniciar Orden")).toBeEnabled({ timeout: 10_000 });
+    await button(page, "Iniciar Orden").click();
+
+    await expect(page.locator(".game")).toContainText("Toca para empezar", { timeout: 10_000 });
+    await expect(guest.locator(".game")).toContainText("Toca para empezar", { timeout: 10_000 });
+    await page.locator(".game").click();
+    await guest.locator(".game").click();
+    await expect(page.locator(".board")).toBeVisible({ timeout: 5_000 });
+    await expect(guest.locator(".board")).toBeVisible({ timeout: 5_000 });
+
+    // Ambos teléfonos reciben exactamente el mismo tablero 4×4 (semilla = round.id).
+    const hostOrder = await page.locator(".order-tile").allInnerTexts();
+    const guestOrder = await guest.locator(".order-tile").allInnerTexts();
+    expect(hostOrder).toHaveLength(16);
+    expect(hostOrder).toEqual(guestOrder);
+    expect(await page.locator(".board").evaluate((el) => el.scrollHeight - el.clientHeight)).toBe(0);
+
+    for (let n = 16; n >= 1; n--) {
+      await humanPace(page);
+      await button(page, String(n)).click();
+    }
+    await expect(page.getByRole("button", { name: "Ver ranking" })).toBeVisible();
+  } finally {
+    await guestContext.close();
   }
-  const radio = page.getByRole("radio", { name: new RegExp(`^${game}\\.`) });
-  await radio.focus();
-  await page.keyboard.press("Space");
-  await expect(radio).toBeChecked();
-  await button(page, "Listo").click();
-}
+});
 
 test("plays Ruleta with two players, syncs the same winner and leaves them at $0 including tip", async ({ page, browser, baseURL }) => {
   const { guestContext, guest } = await createEqualTableWithGuest(page, browser, baseURL);
   try {
     await pickGame(page, "Ruleta");
     await expect(page.getByRole("button", { name: "Recargo Uno no paga" })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Nivel No aplica" })).toBeDisabled();
     await expect(guest.getByRole("region", { name: "Juego elegido" })).toContainText("Uno no paga", { timeout: 10_000 });
     await guest.getByRole("button", { name: "Estoy listo" }).click();
     await expect(button(page, "Iniciar Ruleta")).toBeEnabled({ timeout: 10_000 });
@@ -332,5 +490,12 @@ test("plays Cara o sello with lobby consent, live observer view and double-or-no
     expect(values).toEqual([0, 11000]);
   } finally {
     await guestContext.close();
+  }
+});
+
+test("landing lists all 10 minigames and fixed-amount surcharge", async ({ page }) => {
+  await page.goto("/#/como-funciona");
+  for (const text of ["Reflejos", "Ruleta", "Cara o sello", "Monto fijo", "Normal o Difícil"]) {
+    await expect(page.locator(".games")).toContainText(text);
   }
 });
