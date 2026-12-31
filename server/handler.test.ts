@@ -104,7 +104,7 @@ describe("sesión invitada", () => {
     const url = `${origin}/api/session/guest`;
     const created = await fetch(url, { method: "POST", headers: { origin } });
     expect(created.status).toBe(201);
-    expect(created.headers.get("set-cookie")).toBe(`${session}; Path=/; HttpOnly; SameSite=Lax`);
+    expect(created.headers.get("set-cookie")).toBe(`${session}; Path=/; Max-Age=604800; HttpOnly; SameSite=Lax`);
     expect(await created.json()).toEqual({ uid: "guest" });
 
     const reused = await fetch(url, { method: "POST", headers: { origin, cookie: session } });

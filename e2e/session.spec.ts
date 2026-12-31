@@ -18,9 +18,9 @@ test("passive visits do not create guests and a new page reuses the host cookie"
   await expect(page.getByRole("heading", { name: "Sube la foto de la boleta" })).toBeVisible();
   expect(guestCalls).toEqual(["POST"]);
   const cookies = await context.cookies();
-  expect(cookies).toEqual(expect.arrayContaining([expect.objectContaining({
-    name: "amplifygen3.session_token", httpOnly: true, sameSite: "Lax", path: "/",
-  })]));
+  const sessionCookie = cookies.find((cookie) => cookie.name === "amplifygen3.session_token");
+  expect(sessionCookie).toMatchObject({ httpOnly: true, sameSite: "Lax", path: "/" });
+  expect(sessionCookie?.expires).toBeGreaterThan(Date.now() / 1000);
   const session = await (await page.request.get("/api/session")).json();
   expect(session.uid).toEqual(expect.any(String));
 

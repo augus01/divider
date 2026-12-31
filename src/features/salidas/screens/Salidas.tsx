@@ -72,7 +72,12 @@ export function Salidas({ uid, onSession }: { uid: string | null; onSession: (ui
               {t.retry}
             </button>
           </div>
-        ) : !salidas.length && <p className="muted">{t.empty}</p>}
+        ) : !salidas.length && (
+          <>
+            <p className="muted">{t.empty}</p>
+            {uid === null && <p className="muted">{t.noSessionHint}</p>}
+          </>
+        )}
 
         {open.length > 0 && (
           <section aria-label={t.inProgress}>

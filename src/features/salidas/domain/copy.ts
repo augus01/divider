@@ -15,6 +15,7 @@ export type SalidasCopy = {
   loadError: string;
   retry: string;
   empty: string;
+  noSessionHint: string;
   inProgress: string;
   statusLive: string;
   statusDraft: string;
@@ -58,6 +59,7 @@ export const SALIDAS_COPY: Record<Locale, SalidasCopy> = {
     loadError: "No pudimos cargar tus salidas.",
     retry: "Reintentar",
     empty: "Todavía no tienes salidas.",
+    noSessionHint: "Si ya tenías salidas en este navegador, su sesión ya no está disponible. Vuelve a entrar con el código o el enlace de cada salida.",
     inProgress: "En curso",
     statusLive: "En vivo",
     statusDraft: "Preparando boleta",
@@ -99,6 +101,7 @@ export const SALIDAS_COPY: Record<Locale, SalidasCopy> = {
     loadError: "We could not load your outings.",
     retry: "Retry",
     empty: "You do not have any outings yet.",
+    noSessionHint: "If you had outings in this browser, their session is no longer available. Join again with each outing's code or link.",
     inProgress: "In progress",
     statusLive: "Live",
     statusDraft: "Preparing receipt",

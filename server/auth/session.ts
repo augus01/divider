@@ -40,9 +40,13 @@ function cacheUntil(token: string) {
 
 export function browserCookie(lines: string[], secure: boolean) {
   for (const line of lines) {
-    const pair = sessionCookie(line.split(";", 1)[0]);
+    const [pair, ...attributes] = line.split(";").map((part) => part.trim());
     if (!pair || (!secure && pair.startsWith("__"))) continue;
-    return `${pair}; Path=/; HttpOnly; SameSite=Lax${secure ? "; Secure" : ""}`;
+    if (!sessionCookie(pair)) continue;
+    const maxAge = attributes
+      .map((attribute) => /^max-age=(\d+)$/i.exec(attribute)?.[1])
+      .find((value) => value !== undefined && Number(value) > 0);
+    return `${pair}; Path=/${maxAge ? `; Max-Age=${maxAge}` : ""}; HttpOnly; SameSite=Lax${secure ? "; Secure" : ""}`;
   }
   return null;
 }
