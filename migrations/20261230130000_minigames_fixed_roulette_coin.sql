@@ -14,7 +14,7 @@ alter table public.game_rounds
   add column coin_choice text check (coin_choice is null or coin_choice in ('cara', 'sello')),
   add column coin_result text check (coin_result is null or coin_result in ('cara', 'sello'));
 
-alter table public.game_rounds add constraint game_rounds_castigo_amount_check
+alter table public.game_rounds add constraint game_rounds_castigo_monto_required_check
   check (castigo_kind <> 'monto' or castigo_amount is not null);
 
 drop function if exists public.create_game_round(uuid, text, text, integer);
