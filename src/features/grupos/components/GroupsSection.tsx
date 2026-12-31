@@ -23,7 +23,7 @@ export function GroupsSection({ uid, onSession }: { uid: string | null; onSessio
 
       {error ? (
         <div className="stack" style={{ gap: 10 }}>
-          <div className="error" role="alert">No pudimos cargar tus grupos.</div>
+          <div className="error" role="alert">{error}</div>
           <button type="button" className="btn btn-ghost btn-sm" style={{ alignSelf: "flex-start" }} onClick={retry}>
             Reintentar
           </button>

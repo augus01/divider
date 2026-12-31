@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { ModalSheet } from "@/components/ModalSheet";
 import { deleteBill } from "@/features/cuenta";
 import { failureMessage } from "@/shared/errors";
@@ -17,18 +17,24 @@ export function DeleteSalida({ billId, name, variant, onDeleted }: Props) {
   const id = useId();
   const [trigger, setTrigger] = useState<HTMLButtonElement | null>(null);
   const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const label = `Borrar ${name}`;
 
   async function confirm() {
-    if (busy) return;
+    if (busyRef.current) return;
+    busyRef.current = true;
     setBusy(true);
     setError(null);
-    const { error } = await deleteBill(billId);
-    setBusy(false);
-    if (error) return setError(failureMessage(error, "No pudimos borrar la salida. Intenta de nuevo."));
-    setTrigger(null);
-    onDeleted(billId);
+    try {
+      const { error } = await deleteBill(billId);
+      if (error) return setError(failureMessage(error, "No pudimos borrar la salida. Intenta de nuevo."));
+      setTrigger(null);
+      onDeleted(billId);
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
   }
 
   return (

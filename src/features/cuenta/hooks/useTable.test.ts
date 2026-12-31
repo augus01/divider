@@ -126,6 +126,21 @@ describe("useTable", () => {
     expect(renderHook(useTable, "b").initial.data?.bill.id).toBe("b");
   });
 
+  it("reuses an in-flight prefetch without issuing duplicate queries", async () => {
+    const resolveBills = defer("bills");
+    const boot = prefetchTable("a");
+    expect(tablesQueried()).toEqual(allTables);
+    const view = renderHook(useTable, "a");
+    expect(tablesQueried()).toEqual(allTables);
+    resolveBills({ data: [{ id: "a" }] });
+    await boot;
+    await tick();
+    expect(view.render().data?.bill.id).toBe("a");
+    expect(view.render().error).toBeNull();
+    expect(tablesQueried()).toEqual(allTables);
+    view.unmount();
+  });
+
   it("polls only the current bill, preserves unchanged values and detects deleted rows", async () => {
     const view = renderHook(useTable);
     expect(view.initial.data).toBeNull();

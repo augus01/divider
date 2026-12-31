@@ -7,7 +7,7 @@ import { DeleteSalida } from "../components/DeleteSalida";
 import { NewBillSheet } from "../components/NewBillSheet";
 import { useNewBill } from "../hooks/useNewBill";
 import { Brand } from "@/components/Logo";
-import { LogoLoader } from "@/components/LogoLoader";
+import { ScreenSkeleton } from "@/components/ScreenSkeleton";
 
 const PLUS = (
   <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
@@ -34,12 +34,10 @@ export function Salidas({ uid, onSession }: { uid: string | null; onSession: (ui
     else setAsk({ trigger, demo });
   }
 
-  const loader = <LogoLoader key="loader" label="Cargando tus salidas…" ready={!loading} />;
-  if (loading) return <>{loader}</>;
+  if (loading) return <ScreenSkeleton variant="salidas" label="Cargando tus salidas…" />;
 
   return (
     <>
-    {loader}
     <div className="salidas">
       <div className="wide">
         <header className="topbar salidas-top">
@@ -61,7 +59,7 @@ export function Salidas({ uid, onSession }: { uid: string | null; onSession: (ui
         {!loadError && <GroupsSection uid={uid} onSession={onSession} />}
         {loadError ? (
           <div className="stack">
-            <div className="error" role="alert">No pudimos cargar tus salidas.</div>
+            <div className="error" role="alert">{loadError}</div>
             <button type="button" className="btn btn-ghost btn-md" style={{ alignSelf: "flex-start" }} onClick={retry}>
               Reintentar
             </button>

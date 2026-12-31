@@ -8,7 +8,7 @@ import { ChanceParticipants, PayoutPanel } from "../components/RoundOutcome";
 import { Standings } from "../components/Standings";
 import { go } from "@/shared/navigation";
 import { LoadError } from "@/components/LoadError";
-import { LogoLoader } from "@/components/LogoLoader";
+import { ScreenSkeleton } from "@/components/ScreenSkeleton";
 
 type Tab = "round" | "table";
 
@@ -17,7 +17,7 @@ export function Ranking({ billId, uid, resultsOnly = false }: { billId: string; 
   const me = data?.members.find((m) => m.user_id === uid);
   if (!data && error) return <LoadError what="la salida" onRetry={() => void reload()} />;
   // Quien solo mira una salida cerrada no es integrante y ve los resultados igual.
-  if (!data || (!me && data.bill.status !== "closed")) return <LogoLoader label="Cargando…" />;
+  if (!data || (!me && data.bill.status !== "closed")) return <ScreenSkeleton variant="lobby" label="Cargando…" />;
   const split = computeSplit(data.items, data.claims, data.members, data.receipts);
   const totals = closingAmounts(split, data.members);
   return (
@@ -63,7 +63,8 @@ function View({ billId, uid, resultsOnly, name, isMember, joinedAt, members, par
 
   const label = (u: string, n: string) => (u === uid ? "Tú" : n);
 
-  if (r.loading) return <LogoLoader label="Cargando ranking…" />;
+  if (r.loading) return <ScreenSkeleton variant="lobby" label="Cargando ranking…" />;
+  if (r.error && !r.rounds.length) return <LoadError what="los juegos de la salida" onRetry={() => void r.reload()} />;
 
   if (!r.rounds.length) {
     return (

@@ -23,6 +23,7 @@ export function MonedaGame({ round, members, uid, billId, onFlip, onRefresh }: {
   const challengerName = isChallenger ? "Tú" : (challenger?.name ?? "Jugador");
 
   const [flipping, setFlipping] = useState(false);
+  const flippingRef = useRef(false);
   const [flipError, setFlipError] = useState<string | null>(null);
   const [animating, setAnimating] = useState(false);
   const [settled, setSettled] = useState(() => Boolean(round.coin_result));
@@ -63,12 +64,17 @@ export function MonedaGame({ round, members, uid, billId, onFlip, onRefresh }: {
   }, [round.coin_result]);
 
   async function choose(choice: CoinSide) {
-    if (flipping || round.coin_result) return;
+    if (flippingRef.current || round.coin_result) return;
+    flippingRef.current = true;
     setFlipping(true);
     setFlipError(null);
-    const { error } = await onFlip(choice);
-    setFlipping(false);
-    if (error) setFlipError(error);
+    try {
+      const { error } = await onFlip(choice);
+      if (error) setFlipError(error);
+    } finally {
+      flippingRef.current = false;
+      setFlipping(false);
+    }
   }
 
   const won = coinWon(round);

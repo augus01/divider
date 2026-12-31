@@ -63,11 +63,21 @@ export function markRoundSeen(billId: string, roundId: string) {
 type Results = { rounds: GameRound[]; scores: GameScore[] };
 /** Últimas rondas conocidas de cada mesa, para no volver a cargar al cambiar de pantalla. */
 const cache = new Map<string, Results>();
+const inFlight = new Map<string, Promise<string | null>>();
 
 /** Trae las rondas desde la mesa para que el juego y el ranking abran sin espera. */
-export async function prefetchRounds(billId: string) {
-  const { rounds, scores, error } = await loadRoundResults(billId);
-  if (!error) cache.set(billId, { rounds, scores });
+export function prefetchRounds(billId: string): Promise<string | null> {
+  const active = inFlight.get(billId);
+  if (active) return active;
+  const run = loadRoundResults(billId)
+    .then(({ rounds, scores, error }) => {
+      if (error) return failureMessage(error, "No pudimos cargar los juegos. Intenta de nuevo.");
+      cache.set(billId, { rounds, scores });
+      return null;
+    })
+    .finally(() => { if (inFlight.get(billId) === run) inFlight.delete(billId); });
+  inFlight.set(billId, run);
+  return run;
 }
 
 /**
@@ -108,9 +118,26 @@ export function useRound(billId: string, uid: string, name: string, inLobby = tr
   }, [billId]);
 
   useEffect(() => {
-    const polling = poll(load, 4000);
-    return () => { version.current++; polling.stop(); };
-  }, [load]);
+    const pendingPrefetch = !cache.has(billId) ? inFlight.get(billId) : undefined;
+    const polling = poll(load, 4000, !pendingPrefetch);
+    let cancelled = false;
+    if (pendingPrefetch) {
+      void pendingPrefetch.then((err) => {
+        if (cancelled) return;
+        const known = cache.get(billId);
+        if (known && !err) {
+          setError(null);
+          setRounds((prev) => JSON.stringify(prev) === JSON.stringify(known.rounds) ? prev : known.rounds);
+          setScores((prev) => JSON.stringify(prev) === JSON.stringify(known.scores) ? prev : known.scores);
+          setLoading(false);
+        } else if (err) {
+          setError(err);
+          setLoading(false);
+        }
+      });
+    }
+    return () => { cancelled = true; version.current++; polling.stop(); };
+  }, [billId, load]);
 
   useEffect(() => {
     if (!inLobby) return;

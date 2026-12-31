@@ -5,7 +5,7 @@ import {
   DEMO_GAME_MEMBERS,
   generateDemoScore,
   needsDemoCoinFlip,
-  nextDemoLobbyMember,
+  pendingDemoLobbyMembers,
   pendingDemoScorers,
   pickDemoCoinChoice,
   type TimedGame,
@@ -13,7 +13,6 @@ import {
 import { isChanceGame, type GameRound, type GameScore } from "../domain/games";
 import type { DraftConfig, LobbyPlayer } from "./useRound";
 
-const LOBBY_STEP_MS = 450;
 const LOBBY_KEEPALIVE_MS = 18_000;
 const SCORE_STEP_MS = 650;
 const COIN_FLIP_DELAY_MS = 850;
@@ -33,7 +32,7 @@ type Options = {
   refreshLobby?: () => void;
 };
 
-/** Hace que Cata, Benja y Sofi den «Listo» en el lobby y jueguen rondas en salidas demo. */
+/** Hace que Cata, Benja y Sofi den «Listo» de inmediato en el lobby y jueguen rondas en salidas demo. */
 export function useDemoGames({
   billId,
   isHostDemo,
@@ -48,58 +47,79 @@ export function useDemoGames({
   reloadRounds,
   refreshLobby,
 }: Options) {
-  const inFlight = useRef(false);
-  const refs = useRef({ reloadTable, reloadRounds, refreshLobby, draft });
-  refs.current = { reloadTable, reloadRounds, refreshLobby, draft };
+  const lobbyInFlight = useRef(false);
+  const lobbyRetry = useRef(false);
+  const mounted = useRef(true);
+  const roundInFlight = useRef(false);
+  const refs = useRef({ reloadTable, reloadRounds, refreshLobby, draft, members, players, readyKey });
+  refs.current = { reloadTable, reloadRounds, refreshLobby, draft, members, players, readyKey };
 
-  const nextLobbyMember = isHostDemo && mode === "lobby" && readyKey
-    ? nextDemoLobbyMember(players, readyKey)
-    : null;
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
+
+  const missingLobby = isHostDemo && mode === "lobby" && readyKey
+    ? pendingDemoLobbyMembers(players, readyKey)
+    : [];
+  const missingLobbyKey = missingLobby.join(",");
   const hasMissingSimulatedMember = DEMO_GAME_MEMBERS.some(
     (friend) => !members.some((m) => m.user_id === friend.userId),
   );
 
-  // En el lobby de demo, suma y marca «Listo» a Cata, Benja y Sofi uno tras otro.
+  // En el lobby de demo, suma y marca «Listo» a Cata, Benja y Sofi en paralelo apenas abre.
   useEffect(() => {
-    if (!isHostDemo || mode !== "lobby" || !readyKey || !nextLobbyMember) return;
-    let cancelled = false;
-    const timer = window.setTimeout(() => {
-      if (cancelled || inFlight.current) return;
-      inFlight.current = true;
-      void (async () => {
-        try {
-          const { error } = await demoLobbyReady(billId, nextLobbyMember, readyKey, refs.current.draft ?? {});
-          if (!error && !cancelled) {
-            if (hasMissingSimulatedMember && refs.current.reloadTable) await refs.current.reloadTable();
-            refs.current.refreshLobby?.();
-          }
-        } finally {
-          inFlight.current = false;
+    if (!isHostDemo || mode !== "lobby" || !readyKey || !missingLobbyKey) return;
+
+    async function syncMissing() {
+      if (!mounted.current) return;
+      if (lobbyInFlight.current) {
+        lobbyRetry.current = true;
+        return;
+      }
+      const currentReadyKey = refs.current.readyKey;
+      const toReady = pendingDemoLobbyMembers(refs.current.players, currentReadyKey);
+      if (!toReady.length) return;
+      const needsTableReload = DEMO_GAME_MEMBERS.some(
+        (friend) => !refs.current.members.some((m) => m.user_id === friend.userId),
+      );
+      lobbyInFlight.current = true;
+      lobbyRetry.current = false;
+      try {
+        const results = await Promise.all(
+          toReady.map((key) => demoLobbyReady(billId, key, currentReadyKey, refs.current.draft ?? {})),
+        );
+        if (mounted.current && results.some(({ error }) => !error)) {
+          refs.current.refreshLobby?.();
+          if (needsTableReload && refs.current.reloadTable) await refs.current.reloadTable();
         }
-      })();
-    }, LOBBY_STEP_MS);
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-    };
-  }, [billId, isHostDemo, mode, readyKey, nextLobbyMember, hasMissingSimulatedMember]);
+      } finally {
+        lobbyInFlight.current = false;
+      }
+      if (mounted.current && (lobbyRetry.current || refs.current.readyKey !== currentReadyKey)) {
+        lobbyRetry.current = false;
+        void syncMissing();
+      }
+    }
+
+    void syncMissing();
+  }, [billId, isHostDemo, mode, readyKey, missingLobbyKey, hasMissingSimulatedMember]);
 
   // Mantiene vigente la presencia de los 3 simulados mientras el anfitrión sigue en el lobby.
   useEffect(() => {
-    if (!isHostDemo || mode !== "lobby" || !readyKey || nextLobbyMember !== null) return;
+    if (!isHostDemo || mode !== "lobby" || !readyKey || missingLobbyKey !== "") return;
     let cancelled = false;
     const id = window.setInterval(() => {
-      if (cancelled || inFlight.current) return;
-      inFlight.current = true;
+      if (cancelled || lobbyInFlight.current) return;
+      lobbyInFlight.current = true;
       void (async () => {
         try {
-          for (const friend of DEMO_GAME_MEMBERS) {
-            if (cancelled) break;
-            await demoLobbyReady(billId, friend.key, readyKey, refs.current.draft ?? {});
-          }
+          await Promise.all(
+            DEMO_GAME_MEMBERS.map((friend) => demoLobbyReady(billId, friend.key, readyKey, refs.current.draft ?? {})),
+          );
           if (!cancelled) refs.current.refreshLobby?.();
         } finally {
-          inFlight.current = false;
+          lobbyInFlight.current = false;
         }
       })();
     }, LOBBY_KEEPALIVE_MS);
@@ -107,7 +127,7 @@ export function useDemoGames({
       cancelled = true;
       window.clearInterval(id);
     };
-  }, [billId, isHostDemo, mode, readyKey, nextLobbyMember]);
+  }, [billId, isHostDemo, mode, readyKey, missingLobbyKey]);
 
   const pending = isHostDemo && mode === "round" ? pendingDemoScorers(latestRound, scores, members) : [];
   const nextScorer = pending[0] ?? null;
@@ -122,8 +142,8 @@ export function useDemoGames({
     let cancelled = false;
     const delay = shouldFlip ? COIN_FLIP_DELAY_MS : SCORE_STEP_MS;
     const timer = window.setTimeout(() => {
-      if (cancelled || inFlight.current) return;
-      inFlight.current = true;
+      if (cancelled || roundInFlight.current) return;
+      roundInFlight.current = true;
       void (async () => {
         try {
           if (shouldFlip) {
@@ -135,7 +155,7 @@ export function useDemoGames({
             if (!error && !cancelled) await refs.current.reloadRounds();
           }
         } finally {
-          inFlight.current = false;
+          roundInFlight.current = false;
         }
       })();
     }, delay);

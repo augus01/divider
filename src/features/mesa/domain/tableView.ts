@@ -2,7 +2,7 @@ import { closingAmounts, computeSplit, receiptTip, settleUp, type Member, type R
 import { payoutExpired } from "@/features/pagos";
 import { applyRoundSurcharge, computeRoundSurcharge, latestCompletedRound, type GameRound, type GameScore } from "@/features/minijuegos";
 import { money } from "@/shared/format";
-import { explainTransfer } from "./transferDetail";
+import { explainTransfer, explainTransfers } from "./transferDetail";
 
 export function joinNames(list: string[]) {
   if (list.length <= 1) return list[0] ?? "";
@@ -77,14 +77,14 @@ export function tableView(data: TableData, uid: string, results: RoundResults, r
     return [`Consumo ${money(owed, cur)}`, tip > 0 && `+ propina ${money(tip, cur)}`, game].filter(Boolean).join(" ");
   };
 
-  const transferDetails = (transfer: Transfer) => explainTransfer(transfer, {
-    amounts, receipts: ready, hostId: bill.host_id, uid, cur, nameOf, receiptName,
-  });
+  const transferCtx = { amounts, receipts: ready, hostId: bill.host_id, uid, cur, nameOf, receiptName };
+  const transferDetails = (transfer: Transfer) => explainTransfer(transfer, transferCtx);
+  const transferBreakdown = (list: readonly Transfer[]) => explainTransfers(list, transferCtx);
 
   return {
     billId: bill.id, uid, bill, members, receipts, items, claims, split, me, cur, nameOf, pct, missingItems, done, ready, unfinished,
     hasItems, receiptName, payerOf, payers, detail, closed, isHost, canEditSplit, tipTotal, amounts, finalOf, gameLabel, breakdownOf,
-    transfers, transferDetails, payoutsExpired, receivesMoney,
+    transfers, transferDetails, transferBreakdown, payoutsExpired, receivesMoney,
   };
 }
 

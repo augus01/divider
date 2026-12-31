@@ -12,11 +12,21 @@ type Snapshot = { billId: string } & PagosData;
 
 /** Últimos pagos conocidos de cada mesa: al cambiar de pestaña Resumen abre al instante. */
 const cache = new Map<string, PagosData>();
+const inFlight = new Map<string, Promise<string | null>>();
 
 /** Precarga datos de transferencia y pagos marcados para que Resumen abra sin espera. */
-export async function prefetchPagos(billId: string) {
-  const { data, error } = await fetchPagos(billId);
-  if (!error) cache.set(billId, data);
+export function prefetchPagos(billId: string): Promise<string | null> {
+  const active = inFlight.get(billId);
+  if (active) return active;
+  const run = fetchPagos(billId)
+    .then(({ data, error }) => {
+      if (error) return failureMessage(error, "No pudimos cargar los pagos. Intenta de nuevo.");
+      cache.set(billId, data);
+      return null;
+    })
+    .finally(() => { if (inFlight.get(billId) === run) inFlight.delete(billId); });
+  inFlight.set(billId, run);
+  return run;
 }
 
 /** Datos de transferencia y pagos marcados de una mesa, al día con consultas periódicas. */
@@ -28,6 +38,7 @@ export function usePagos(billId: string, uid: string) {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
   // Una consulta que partió antes de un cambio propio trae datos viejos: se descarta.
   const writes = useRef(0);
 
@@ -45,8 +56,22 @@ export function usePagos(billId: string, uid: string) {
   useEffect(() => {
     const known = cache.get(billId);
     if (known) setSnapshot({ billId, ...known });
-    const polling = poll(load, PAGOS_POLL_MS);
-    return polling.stop;
+    const pendingPrefetch = !known ? inFlight.get(billId) : undefined;
+    const polling = poll(load, PAGOS_POLL_MS, !pendingPrefetch);
+    let cancelled = false;
+    if (pendingPrefetch) {
+      void pendingPrefetch.then((err) => {
+        if (cancelled) return;
+        const loaded = cache.get(billId);
+        if (loaded && !err) {
+          setLoadError(null);
+          setSnapshot({ billId, ...loaded });
+        } else if (err) {
+          setLoadError(err);
+        }
+      });
+    }
+    return () => { cancelled = true; polling.stop(); };
   }, [billId, load]);
 
   const cached = cache.get(billId);
@@ -54,36 +79,47 @@ export function usePagos(billId: string, uid: string) {
 
   /** Guarda los datos propios. Devuelve el mensaje de error, si lo hubo. */
   async function saveDetails(details: PayoutDetails) {
-    const { error } = await savePayoutDetails(billId, details);
-    if (error) return failureMessage(error, "No pudimos guardar tus datos. Intenta de nuevo.");
-    writes.current++;
-    setSnapshot((s) => {
-      if (!s) return s;
-      const next = { ...s, details: [...s.details.filter((d) => d.user_id !== uid), { ...details, user_id: uid }] };
-      cache.set(billId, { details: next.details, payments: next.payments });
-      return next;
-    });
-    await load();
-    return null;
-  }
-
-  async function markPaid(to: string, paid: boolean) {
-    if (busy) return;
-    setBusy(true); setActionError(null);
-    const { error } = await setTransferPaid(billId, to, paid);
-    if (error) setActionError(failureMessage(error, "No pudimos guardar el pago. Intenta de nuevo."));
-    else {
+    if (busyRef.current) return null;
+    busyRef.current = true;
+    try {
+      const { error } = await savePayoutDetails(billId, details);
+      if (error) return failureMessage(error, "No pudimos guardar tus datos. Intenta de nuevo.");
       writes.current++;
-      const others = (list: Payment[]) => list.filter((p) => p.from_user !== uid || p.to_user !== to);
       setSnapshot((s) => {
         if (!s) return s;
-        const next = { ...s, payments: [...others(s.payments), ...(paid ? [{ from_user: uid, to_user: to }] : [])] };
+        const next = { ...s, details: [...s.details.filter((d) => d.user_id !== uid), { ...details, user_id: uid }] };
         cache.set(billId, { details: next.details, payments: next.payments });
         return next;
       });
+      await load();
+      return null;
+    } finally {
+      busyRef.current = false;
     }
-    await load();
-    setBusy(false);
+  }
+
+  async function markPaid(to: string, paid: boolean) {
+    if (busyRef.current) return;
+    busyRef.current = true;
+    setBusy(true); setActionError(null);
+    try {
+      const { error } = await setTransferPaid(billId, to, paid);
+      if (error) setActionError(failureMessage(error, "No pudimos guardar el pago. Intenta de nuevo."));
+      else {
+        writes.current++;
+        const others = (list: Payment[]) => list.filter((p) => p.from_user !== uid || p.to_user !== to);
+        setSnapshot((s) => {
+          if (!s) return s;
+          const next = { ...s, payments: [...others(s.payments), ...(paid ? [{ from_user: uid, to_user: to }] : [])] };
+          cache.set(billId, { details: next.details, payments: next.payments });
+          return next;
+        });
+      }
+      await load();
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
   }
 
   const reload = useCallback(() => load(), [load]);

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Brand } from "@/components/Logo";
 import { ensureSession } from "@/features/cuenta";
 import { failureMessage } from "@/shared/errors";
@@ -10,13 +10,15 @@ export function JoinGroup({ code: initialCode = "", onSession }: { code?: string
   const [code, setCode] = useState(initialCode.toUpperCase());
   const [name, setName] = useState(() => storedName.get());
   const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
   const [error, setError] = useState<string | null>(null);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     const cleanCode = code.trim().toUpperCase();
     const cleanName = name.trim();
-    if (!cleanCode || !cleanName || busy) return;
+    if (!cleanCode || !cleanName || busyRef.current) return;
+    busyRef.current = true;
     setBusy(true);
     setError(null);
     try {
@@ -30,12 +32,13 @@ export function JoinGroup({ code: initialCode = "", onSession }: { code?: string
             ? "No encontramos un grupo con ese código."
             : failureMessage(reqError ?? { message: "" }, "No pudimos sumarte al grupo. Intenta de nuevo."),
         );
-        setBusy(false);
         return;
       }
       go(`/grupos/${data.id}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "No pudimos sumarte al grupo. Intenta de nuevo.");
+    } finally {
+      busyRef.current = false;
       setBusy(false);
     }
   }
@@ -55,9 +58,10 @@ export function JoinGroup({ code: initialCode = "", onSession }: { code?: string
       </div>
       <form className="stack" style={{ gap: 14, marginTop: 8 }} onSubmit={(e) => { void submit(e); }}>
         {!initialCode && (
-          <label className="field">
-            <span>Código del grupo</span>
+          <label className="field-label">
+            <span className="eyebrow">Código del grupo</span>
             <input
+              className="field mono"
               type="text"
               maxLength={8}
               value={code}
@@ -67,9 +71,10 @@ export function JoinGroup({ code: initialCode = "", onSession }: { code?: string
             />
           </label>
         )}
-        <label className="field">
-          <span>Tu nombre</span>
+        <label className="field-label">
+          <span className="eyebrow">Tu nombre</span>
           <input
+            className="field"
             type="text"
             maxLength={40}
             value={name}

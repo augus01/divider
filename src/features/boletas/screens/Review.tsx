@@ -6,7 +6,8 @@ import { money } from "@/shared/format";
 import { errorMessage, MAX_AMOUNT_MESSAGE } from "@/shared/errors";
 import { parseAmount, type ReviewIssue } from "@/shared/receipt";
 import { go } from "@/shared/navigation";
-import { LogoLoader } from "@/components/LogoLoader";
+import { LoadError } from "@/components/LoadError";
+import { ScreenSkeleton } from "@/components/ScreenSkeleton";
 import { TipPicker } from "@/components/TipPicker";
 import { ModalSheet } from "@/components/ModalSheet";
 import { PhotoThumb } from "@/components/PhotoThumb";
@@ -38,7 +39,9 @@ export function Review({ billId, receiptId, equal: startEqual }: { billId: strin
   const [printedTip, setPrintedTip] = useState(0);
   const [issues, setIssues] = useState<ReviewIssue[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const [warning, setWarning] = useState<{ trigger: HTMLButtonElement; itemIds: string[] } | null>(null);
 
@@ -88,16 +91,17 @@ export function Review({ billId, receiptId, equal: startEqual }: { billId: strin
     };
     const known = cachedTable(billId);
     if (known) show(known);
+    else { setLoading(true); setError(null); }
     void prefetchRounds(billId);
     void prefetchPagos(billId);
-    void prefetchTable(billId).then((error) => {
+    void prefetchTable(billId).then((err) => {
       if (!alive) return;
-      if (error) { setError(error); setLoading(false); return; }
+      if (err) { setError(err); setLoading(false); return; }
       const fresh = cachedTable(billId);
       if (fresh && !touched.current && JSON.stringify(fresh) !== JSON.stringify(known)) show(fresh);
     });
     return () => { alive = false; };
-  }, [billId, receiptId, startEqual]);
+  }, [billId, receiptId, startEqual, loadAttempt]);
 
   const currency = bill?.currency ?? "CLP";
   const { itemsSum, discountSum, computed } = useMemo(() => {
@@ -133,7 +137,8 @@ export function Review({ billId, receiptId, equal: startEqual }: { billId: strin
   };
 
   async function save(trigger: HTMLButtonElement, confirmedIds: string[] = []) {
-    if (!bill || !ok || total == null || saving) return;
+    if (!bill || !ok || total == null || savingRef.current) return;
+    savingRef.current = true;
     setSaving(true); setError(null);
     try {
       const clean = rows.flatMap((row) => {
@@ -144,17 +149,13 @@ export function Review({ billId, receiptId, equal: startEqual }: { billId: strin
       const { error, claimedItemIds } = await saveReceipt({
         billId,
         receiptId: receipt?.id ?? receiptId ?? null,
-        items: clean.map((r, i) => {
-          const v = r.value;
-          return {
-            id: r.id,
-            kind: r.kind, position: r.kind === "item" ? i : 1000 + i,
-            name: r.name.trim() || (r.kind === "item" ? "Ítem" : "Descuento"),
-            qty: Math.max(1, r.qty || 1),
-            unit_price: r.kind === "item" ? Math.round(v / Math.max(1, r.qty || 1)) : null,
-            line_total: r.kind === "item" ? v : -v,
-          };
-        }),
+        items: clean.map((r, i) => ({
+          id: r.id, kind: r.kind, position: r.kind === "item" ? i : 1000 + i,
+          name: r.name.trim() || (r.kind === "item" ? "Ítem" : "Descuento"),
+          qty: Math.max(1, r.qty || 1),
+          unit_price: r.kind === "item" ? Math.round(r.value / Math.max(1, r.qty || 1)) : null,
+          line_total: r.kind === "item" ? r.value : -r.value,
+        })),
         receipt: {
           total, tip_pct: tipPct, tip_amount: tipAmount, status: "open", merchant: title.trim() || receipt?.merchant || null,
           split_mode: equal ? "equal" : "items",
@@ -164,7 +165,6 @@ export function Review({ billId, receiptId, equal: startEqual }: { billId: strin
       });
       if (claimedItemIds) {
         setWarning({ trigger, itemIds: [...confirmedIds, ...claimedItemIds] });
-        setSaving(false);
         return;
       }
       if (error) throw new Error(error);
@@ -174,11 +174,14 @@ export function Review({ billId, receiptId, equal: startEqual }: { billId: strin
     } catch (e) {
       setWarning(null);
       setError(errorMessage(e));
+    } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   }
 
-  if (loading) return <LogoLoader label="Cargando boleta…" />;
+  if (loading) return <ScreenSkeleton variant="review" label="Cargando boleta…" />;
+  if (!bill && error) return <LoadError what="la boleta" onRetry={() => setLoadAttempt((n) => n + 1)} />;
 
   const read = receipt?.parse_ok != null;
   const fromMesa = receiptId !== undefined && receipt?.status === "open";
@@ -282,7 +285,7 @@ export function Review({ billId, receiptId, equal: startEqual }: { billId: strin
         )}
       </div>
 
-      {error && <div className="error">{error}</div>}
+      {error && <div className="error" role="alert">{error}</div>}
 
       <div className="end-cta">
         <button className="btn btn-primary btn-block" onClick={(e) => void save(e.currentTarget)} disabled={!bill || !ok || saving}>

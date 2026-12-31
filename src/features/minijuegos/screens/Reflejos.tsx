@@ -10,13 +10,13 @@ import { useDemoGames } from "../hooks/useDemoGames";
 import { money } from "@/shared/format";
 import { go } from "@/shared/navigation";
 import { LoadError } from "@/components/LoadError";
-import { LogoLoader } from "@/components/LogoLoader";
+import { ScreenSkeleton } from "@/components/ScreenSkeleton";
 
 export function Reflejos({ billId, uid }: { billId: string; uid: string }) {
   const { data, error, reload } = useTable(billId);
   const me = data?.members.find((m) => m.user_id === uid);
   if (!data && error) return <LoadError what="la salida" onRetry={() => void reload()} />;
-  if (!data || !me) return <LogoLoader label="Cargando…" />;
+  if (!data || !me) return <ScreenSkeleton variant="lobby" label="Cargando…" />;
   return (
     <Game
       billId={billId}
@@ -56,7 +56,8 @@ function Game({ billId, uid, name, joinedAt, members, isHost, isDemo, currency }
     setSaveError(null);
   }, [billId, currentRoundId]);
 
-  if (r.loading) return <LogoLoader label="Cargando juego…" />;
+  if (r.loading) return <ScreenSkeleton variant="lobby" label="Cargando juego…" />;
+  if (r.error && !round) return <LoadError what="los juegos de la salida" onRetry={() => void r.reload()} />;
 
   if (!round) {
     return (

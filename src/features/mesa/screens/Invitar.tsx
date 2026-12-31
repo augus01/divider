@@ -4,8 +4,8 @@ import { prefetchRounds } from "@/features/minijuegos";
 import { prefetchPagos } from "@/features/pagos";
 import { go } from "@/shared/navigation";
 import { LoadError } from "@/components/LoadError";
-import { LogoLoader } from "@/components/LogoLoader";
 import { Qr, joinUrl } from "@/components/Qr";
+import { ScreenSkeleton } from "@/components/ScreenSkeleton";
 import { shareLink } from "@/shared/shareLink";
 import { useDemoPlay } from "../hooks/useDemoPlay";
 
@@ -21,8 +21,8 @@ export function Invitar({ billId, uid, fromMesa }: { billId: string; uid: string
   useEffect(() => { void prefetchRounds(billId); void prefetchPagos(billId); }, [billId]);
   useDemoPlay({ data, uid, allowClaims: false, reloadTable: reload });
 
-  if (error) return <LoadError what="la salida" onRetry={() => void reload()} />;
-  if (!data) return <LogoLoader label="Cargando…" />;
+  if (!data && error) return <LoadError what="la salida" onRetry={() => void reload()} />;
+  if (!data) return <ScreenSkeleton variant={fromMesa ? "table" : "generic"} label="Cargando…" />;
 
   const { bill, members } = data;
   const url = joinUrl(bill.code);

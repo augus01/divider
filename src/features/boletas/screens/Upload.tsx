@@ -29,10 +29,13 @@ export function Upload({ billId, receiptId }: { billId: string; receiptId?: stri
   const suffix = receiptId ? `/${receiptId}` : "";
   const reviewPath = `/b/${billId}/revision${suffix}`;
   const { preview, phase, error, read, setPhase, setError } = usePhotoRead(billId, receiptId, `/b/${billId}/division${suffix}`);
+  const demoBusy = useRef(false);
 
   useEffect(() => { void prefetchTable(billId); void prefetchRounds(billId); void prefetchPagos(billId); }, [billId]);
 
   async function demo() {
+    if (demoBusy.current || phase !== "pick") return;
+    demoBusy.current = true;
     setError(null);
     setPhase("reading");
     try {
@@ -43,6 +46,8 @@ export function Upload({ billId, receiptId }: { billId: string; receiptId?: stri
       setPhase("pick");
       console.error(e);
       setError("No pudimos cargar la boleta de ejemplo. Intenta de nuevo.");
+    } finally {
+      demoBusy.current = false;
     }
   }
 
@@ -131,7 +136,7 @@ function CameraView({ reviewPath, equalPath, closePath, step, phase, preview, er
         </svg>
         {phase === "reading" && <span className="scan" aria-hidden="true" />}
         {(status || error) && (
-          <p className="cam-status" role="status">
+          <p className="cam-status" role={error ? "alert" : "status"}>
             <span className="dot" style={{ width: 8, height: 8, background: error ? "var(--brasa)" : "var(--menta)" }} />
             {error ?? status}
           </p>
@@ -148,7 +153,12 @@ function CameraView({ reviewPath, equalPath, closePath, step, phase, preview, er
       <div className="cam-controls">
         <label className={`cam-gallery${busy ? " off" : ""}`} aria-label="Elegir de la galería">
           {GALLERY}
-          <input type="file" accept="image/*" disabled={busy} className="sr-only" onChange={(e) => { stop(); read(e.target.files?.[0]); }} />
+          <input type="file" accept="image/*" disabled={busy} className="sr-only" onChange={(e) => {
+            const file = e.currentTarget.files?.[0];
+            e.currentTarget.value = "";
+            stop();
+            read(file);
+          }} />
         </label>
         {live && !busy ? (
           <button type="button" className="cam-shutter" aria-label="Tomar foto" onClick={shoot} />
@@ -156,7 +166,11 @@ function CameraView({ reviewPath, equalPath, closePath, step, phase, preview, er
           // Sin acceso a la cámara en vivo (o mientras sube): cae a la cámara nativa del sistema.
           <label className={`cam-shutter${busy ? " off" : ""}`} aria-label="Tomar foto">
             {busy ? <span className="spinner" style={{ width: 28, height: 28, color: "var(--ink)" }} /> : null}
-            <input type="file" accept="image/*" capture="environment" disabled={busy} className="sr-only" onChange={(e) => read(e.target.files?.[0])} />
+            <input type="file" accept="image/*" capture="environment" disabled={busy} className="sr-only" onChange={(e) => {
+              const file = e.currentTarget.files?.[0];
+              e.currentTarget.value = "";
+              read(file);
+            }} />
           </label>
         )}
         <span style={{ width: 52 }} aria-hidden="true" />
@@ -214,7 +228,11 @@ function DesktopView({ reviewPath, equalPath, closePath, step, phase, preview, e
             <span className="muted">o haz clic para elegirla · también puedes pegarla con Ctrl+V</span>
           </span>
         )}
-        <input type="file" accept="image/*" disabled={busy} className="sr-only" onChange={(e) => read(e.target.files?.[0])} />
+        <input type="file" accept="image/*" disabled={busy} className="sr-only" onChange={(e) => {
+          const file = e.currentTarget.files?.[0];
+          e.currentTarget.value = "";
+          read(file);
+        }} />
       </label>
 
       {busy && (

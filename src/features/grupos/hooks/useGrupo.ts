@@ -1,28 +1,65 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { failureMessage } from "@/shared/errors";
 import { go } from "@/shared/navigation";
 import { createGroupBill, fetchGroupLedger } from "../api/grupos";
 import type { GroupLedger } from "../domain/balance";
 
+const cache = new Map<string, GroupLedger>();
+const inFlight = new Map<string, Promise<string | null>>();
+
+export function prefetchGroup(groupId: string): Promise<string | null> {
+  const active = inFlight.get(groupId);
+  if (active) return active;
+  const run = fetchGroupLedger(groupId)
+    .then(({ data, error }) => {
+      if (error || !data) return failureMessage(error ?? { message: "" }, "No pudimos cargar el grupo. Intenta de nuevo.");
+      cache.set(groupId, data);
+      return null;
+    })
+    .finally(() => { if (inFlight.get(groupId) === run) inFlight.delete(groupId); });
+  inFlight.set(groupId, run);
+  return run;
+}
+
 export function useGrupo(groupId: string) {
-  const [ledger, setLedger] = useState<GroupLedger | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [ledger, setLedger] = useState<GroupLedger | null>(() => cache.get(groupId) ?? null);
+  const [loading, setLoading] = useState(() => !cache.has(groupId));
   const [error, setError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const creatingRef = useRef(false);
 
   useEffect(() => {
     const controller = new AbortController();
-    setLoading(true);
+    const known = cache.get(groupId) ?? null;
+    setLedger(known);
+    setLoading(!known);
     setError(null);
+    const pendingPrefetch = !known && attempt === 0 ? inFlight.get(groupId) : undefined;
+    if (pendingPrefetch) {
+      void pendingPrefetch.then((err) => {
+        if (controller.signal.aborted) return;
+        const loaded = cache.get(groupId) ?? null;
+        if (loaded && !err) {
+          setLedger(loaded);
+          setError(null);
+        } else {
+          setLedger(null);
+          setError(err ?? "No pudimos cargar el grupo. Intenta de nuevo.");
+        }
+        setLoading(false);
+      });
+      return () => controller.abort();
+    }
     void (async () => {
       const { data, error: reqError } = await fetchGroupLedger(groupId, controller.signal);
       if (controller.signal.aborted) return;
       if (reqError || !data) {
-        setLedger(null);
+        if (!known) setLedger(null);
         setError(failureMessage(reqError ?? { message: "" }, "No pudimos cargar el grupo. Intenta de nuevo."));
       } else {
+        cache.set(groupId, data);
         setLedger(data);
         setError(null);
       }
@@ -32,17 +69,22 @@ export function useGrupo(groupId: string) {
   }, [groupId, attempt]);
 
   const startOuting = useCallback(async () => {
-    if (creating) return;
+    if (creatingRef.current) return;
+    creatingRef.current = true;
     setCreating(true);
     setCreateError(null);
-    const { data, error: reqError } = await createGroupBill(groupId);
-    setCreating(false);
-    if (reqError || !data) {
-      setCreateError(failureMessage(reqError ?? { message: "" }, "No pudimos crear la salida del grupo. Intenta de nuevo."));
-      return;
+    try {
+      const { data, error: reqError } = await createGroupBill(groupId);
+      if (reqError || !data) {
+        setCreateError(failureMessage(reqError ?? { message: "" }, "No pudimos crear la salida del grupo. Intenta de nuevo."));
+        return;
+      }
+      go(`/b/${data.id}/boleta`);
+    } finally {
+      creatingRef.current = false;
+      setCreating(false);
     }
-    go(`/b/${data.id}/boleta`);
-  }, [groupId, creating]);
+  }, [groupId]);
 
   return {
     ledger,

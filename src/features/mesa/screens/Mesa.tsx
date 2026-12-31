@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { LoadError } from "@/components/LoadError";
-import { LogoLoader } from "@/components/LogoLoader";
 import { Qr, ShareLink, joinUrl } from "@/components/Qr";
+import { ScreenSkeleton } from "@/components/ScreenSkeleton";
 import { TableShell, useTable } from "@/features/cuenta";
 import { prefetchRounds, useFollowHost, useRound } from "@/features/minijuegos";
 import { incoming, prefetchPagos, usePagos } from "@/features/pagos";
@@ -20,12 +20,12 @@ export function Mesa({ billId, uid, receiptId, summary = false }: { billId: stri
 
   useEffect(() => { void prefetchRounds(billId); void prefetchPagos(billId); }, [billId]);
 
-  if (error) return <LoadError what="la salida" onRetry={() => void reload()} />;
-  if (!data) return <LogoLoader label="Abriendo la salida…" />;
-  return <MesaView key={billId} {...{ data, setData, reload, uid, receiptId, summary }} />;
+  if (!data && error) return <LoadError what="la salida" onRetry={() => void reload()} />;
+  if (!data) return <ScreenSkeleton variant={summary ? "summary" : "table"} label="Abriendo la salida…" />;
+  return <MesaView key={billId} {...{ data, setData, reload, uid, receiptId, summary, syncError: error }} />;
 }
 
-function MesaView({ summary, ...input }: Omit<Parameters<typeof useMesa>[0], "round"> & { summary: boolean }) {
+function MesaView({ summary, syncError, ...input }: Omit<Parameters<typeof useMesa>[0], "round"> & { summary: boolean; syncError: string | null }) {
   const { data, uid } = input;
   const billId = data.bill.id;
   const me = data.members.find((m) => m.user_id === uid);
@@ -50,11 +50,18 @@ function MesaView({ summary, ...input }: Omit<Parameters<typeof useMesa>[0], "ro
 
   // Sin las rondas los montos saldrían sin el recargo; en una cuenta cerrada ya están guardados.
   if (!closed && round.error) return <LoadError what="los juegos de la salida" onRetry={() => void round.reload()} />;
-  if (!closed && round.loading) return <LogoLoader label="Abriendo la salida…" />;
+  if (!closed && round.loading) return <ScreenSkeleton variant={summary ? "summary" : "table"} label="Abriendo la salida…" />;
   const alert = actionError && !confirming && <div className="error" role="alert">{actionError}</div>;
+  const syncAlert = syncError && (
+    <div className="error row" role="alert" style={{ justifyContent: "space-between", flexWrap: "wrap" }}>
+      <span>{syncError}</span>
+      <button type="button" className="btn btn-ghost btn-sm" onClick={() => void input.reload()}>Reintentar</button>
+    </div>
+  );
   return (
     <TableShell data={data} uid={uid} tab={summary ? "resumen" : "boletas"}>
       <main className={summary ? "app" : "app mesa-page"}>
+        {syncAlert}
         {summary ? <><Resumen mesa={mesa} pagos={pagos} />{alert}</> : (
           <>
             <MesaTitle mesa={mesa} />

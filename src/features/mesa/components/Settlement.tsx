@@ -29,16 +29,18 @@ export function Settlement({ mesa, pagos, actions = false }: Props) {
   const { members, payers, closed, payoutsExpired, uid, cur, nameOf, tipTotal } = mesa;
   if (!payers.size || members.length < 2) return null;
   const transfers = ownTransfers(mesa.transfers, uid);
+  const breakdown = mesa.transferBreakdown(transfers);
   const settling = closed && pagos.loaded;
   return (
     <div role="group" aria-label="Transferencias" className="settlement">
       <p className="eyebrow">Transferencias{transfers.length > 0 && tipTotal > 0 ? " · con propina" : ""}</p>
       {settling && <Incoming mesa={mesa} pagos={pagos} />}
-      {transfers.map((t) => {
+      {breakdown.ownLine && <p className="transfer-own-summary num">{breakdown.ownLine}</p>}
+      {transfers.map((t, index) => {
         const paid = settling && isPaid(pagos.payments, t);
         const amount = money(t.amount, cur);
         const [before, after] = transferSentence(t, uid, nameOf, paid);
-        const details = mesa.transferDetails(t);
+        const details = breakdown.byTransfer[index] ?? [];
         return (
           <div key={`${t.from}-${t.to}`} role="group" aria-label={`${before} ${amount} ${after}`.trim()} className="transfer">
             <details className="transfer-item" open={actions || undefined}>
