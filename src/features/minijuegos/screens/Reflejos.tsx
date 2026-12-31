@@ -1,22 +1,26 @@
 import { useEffect, useState } from "react";
+import { LoadError } from "@/components/LoadError";
+import { LogoLoader } from "@/components/LogoLoader";
 import { useTable, type Member } from "@/features/cuenta";
-import { computeLeaderboard, GAMES, playsRound, roundDifficulty } from "../domain/games";
+import { money } from "@/shared/format";
+import { SHARED_COPY } from "@/shared/i18n";
+import { go } from "@/shared/navigation";
+import { useLocale } from "@/shared/useLocale";
 import { MonedaGame } from "../components/MonedaGame";
 import { NoGame } from "../components/NoGame";
 import { RuletaGame } from "../components/RuletaGame";
 import { SkillGame } from "../components/SkillGame";
-import { markRoundSeen, useRound } from "../hooks/useRound";
+import { computeLeaderboard, GAMES, playsRound, roundDifficulty } from "../domain/games";
+import { MINIGAMES_UI } from "../domain/uiCopy";
 import { useDemoGames } from "../hooks/useDemoGames";
-import { money } from "@/shared/format";
-import { go } from "@/shared/navigation";
-import { LoadError } from "@/components/LoadError";
-import { LogoLoader } from "@/components/LogoLoader";
+import { markRoundSeen, useRound } from "../hooks/useRound";
 
 export function Reflejos({ billId, uid }: { billId: string; uid: string }) {
+  const locale = useLocale();
   const { data, error, reload } = useTable(billId);
   const me = data?.members.find((m) => m.user_id === uid);
-  if (!data && error) return <LoadError what="la salida" onRetry={() => void reload()} />;
-  if (!data || !me) return <LogoLoader label="Cargando…" />;
+  if (!data && error) return <LoadError what={SHARED_COPY[locale].billWhat} onRetry={() => void reload()} />;
+  if (!data || !me) return <LogoLoader label={MINIGAMES_UI[locale].loading} />;
   return (
     <Game
       billId={billId}
@@ -34,6 +38,8 @@ export function Reflejos({ billId, uid }: { billId: string; uid: string }) {
 function Game({ billId, uid, name, joinedAt, members, isHost, isDemo, currency }: {
   billId: string; uid: string; name: string; joinedAt?: string; members: Member[]; isHost: boolean; isDemo: boolean; currency: string;
 }) {
+  const locale = useLocale();
+  const t = MINIGAMES_UI[locale];
   const r = useRound(billId, uid, name);
   const round = r.latestRound;
   useDemoGames({
@@ -56,15 +62,15 @@ function Game({ billId, uid, name, joinedAt, members, isHost, isDemo, currency }
     setSaveError(null);
   }, [billId, currentRoundId]);
 
-  if (r.loading) return <LogoLoader label="Cargando juego…" />;
+  if (r.loading) return <LogoLoader label={t.loadingGame} />;
 
   if (!round) {
     return (
       <NoGame
         billId={billId}
-        title="Sin ronda activa"
-        action={{ label: "Ir a la sala de juegos", view: "ronda" }}
-        text={isHost ? "Elige un juego en la sala y parte cuando todos estén listos." : "Entra a la sala, marca que estás listo y espera a que el anfitrión inicie."}
+        title={t.noActiveTitle}
+        action={{ label: t.goToRoom, view: "ronda" }}
+        text={isHost ? t.noActiveHost : t.noActiveGuest}
       />
     );
   }
@@ -72,9 +78,9 @@ function Game({ billId, uid, name, joinedAt, members, isHost, isDemo, currency }
     return (
       <NoGame
         billId={billId}
-        title="Esta ronda ya partió"
-        action={{ label: "Ver ranking", view: isHost ? "ranking" : "minijuegos" }}
-        text="Empezó sin ti porque no estabas en la sala. Puedes jugar la próxima."
+        title={t.alreadyStartedTitle}
+        action={{ label: t.viewRanking, view: isHost ? "ranking" : "minijuegos" }}
+        text={t.alreadyStartedText}
       />
     );
   }
@@ -103,9 +109,9 @@ function Game({ billId, uid, name, joinedAt, members, isHost, isDemo, currency }
   const stakesBadge = !GAMES[game].ranked
     ? ""
     : round.castigo_kind === "recargo"
-      ? ` · Recargo ${round.castigo_pct}%`
+      ? t.stakesBadgePct(round.castigo_pct)
       : round.castigo_kind === "monto" && round.castigo_amount
-        ? ` · Recargo ${money(round.castigo_amount, currency)}`
+        ? t.stakesBadgeAmt(money(round.castigo_amount, currency))
         : "";
 
   async function persistScore(v: number) {
@@ -113,7 +119,7 @@ function Game({ billId, uid, name, joinedAt, members, isHost, isDemo, currency }
     setSaveError(null);
     const { score, error } = await r.submitScore(roundId, v);
     setSaving(false);
-    if (error || !score) setSaveError(error ?? "No se pudo guardar tu puntaje.");
+    if (error || !score) setSaveError(error ?? t.saveScoreError);
   }
 
   return (
@@ -136,25 +142,25 @@ function Game({ billId, uid, name, joinedAt, members, isHost, isDemo, currency }
             <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
               {board.done.map((p) => (
                 <span key={p.uid} className={`pill num${p.uid === uid ? " me" : ""}`}>
-                  {p.uid === uid ? "Tú" : p.name}: {p.ms} ms
+                  {p.uid === uid ? t.you : p.name}: {p.ms} ms
                 </span>
               ))}
             </div>
           )}
           <button className="btn btn-primary btn-block" onClick={() => go(`/b/${billId}/ranking`)}>
-            {GAMES[game].ranked ? "Ver ranking" : "Ver resultado del grupo"}
+            {GAMES[game].ranked ? t.viewRanking : t.viewGroupResult}
           </button>
         </div>
       )}
       footer={(
         <div>
           <p className="mono" style={{ marginBottom: 12, fontSize: 12, fontWeight: 500, letterSpacing: ".04em" }}>
-            Jugando {playerCount} {playerCount === 1 ? "persona" : "personas"} · Terminaron {finished}
+            {t.playingFooter(playerCount, finished)}
           </p>
           <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
             {members.filter((m) => playerIds.has(m.user_id)).map((m) => (
               <span key={m.user_id} className={`player${m.user_id === uid ? " me" : ""}`}>
-                {m.user_id === uid ? "Tú" : m.name}
+                {m.user_id === uid ? t.you : m.name}
               </span>
             ))}
           </div>

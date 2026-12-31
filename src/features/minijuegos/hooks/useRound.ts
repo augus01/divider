@@ -14,7 +14,9 @@ import {
 } from "../domain/games";
 import { lobbyKey } from "../domain/lobby";
 import { failureMessage } from "@/shared/errors";
+import { getLocale } from "@/shared/locale";
 import { poll, pollFailure } from "@/shared/poll";
+import { MINIGAMES_UI } from "../domain/uiCopy";
 
 export type DraftConfig = {
   game: GameKind;
@@ -95,7 +97,7 @@ export function useRound(billId: string, uid: string, name: string, inLobby = tr
     const { rounds, scores, error } = await loadRoundResults(billId, signal);
     if (signal?.aborted || requestVersion !== version.current) return true;
     if (error) {
-      setError(failureMessage(error, "No pudimos cargar los juegos. Intenta de nuevo."));
+      setError(failureMessage(error, MINIGAMES_UI[getLocale()].loadGamesError));
       setLoading(false);
       return pollFailure(error);
     }
@@ -180,7 +182,7 @@ export function useRound(billId: string, uid: string, name: string, inLobby = tr
     const target = patch.target === undefined ? castigo.target : patch.target;
     const { round: created, error } = await createRound(billId, { game, difficulty, kind, pct, amount, target });
     if (error || !created) {
-      return { round: null as GameRound | null, error: failureMessage(error ?? { message: "" }, "No pudimos iniciar el juego. Intenta de nuevo.") };
+      return { round: null as GameRound | null, error: failureMessage(error ?? { message: "" }, MINIGAMES_UI[getLocale()].startError) };
     }
     markRoundSeen(billId, created.id);
     const known = cache.get(billId);
@@ -193,7 +195,7 @@ export function useRound(billId: string, uid: string, name: string, inLobby = tr
   const flipCoin = useCallback(async (roundId: string, choice: CoinSide) => {
     const { round: updated, error } = await flipRoundCoin(roundId, choice);
     if (error || !updated) {
-      return { round: null as GameRound | null, error: failureMessage(error ?? { message: "" }, "No pudimos lanzar la moneda. Intenta de nuevo.") };
+      return { round: null as GameRound | null, error: failureMessage(error ?? { message: "" }, MINIGAMES_UI[getLocale()].flipError) };
     }
     const replace = (list: GameRound[]) => list.map((x) => (x.id === updated.id ? updated : x));
     const known = cache.get(billId);
@@ -206,7 +208,7 @@ export function useRound(billId: string, uid: string, name: string, inLobby = tr
   const submitScore = useCallback(async (roundId: string, ms: number) => {
     const { score: saved, error } = await submitRoundScore(roundId, ms);
     if (error || !saved) {
-      return { score: null as GameScore | null, error: failureMessage(error ?? { message: "" }, "No pudimos guardar el puntaje. Intenta de nuevo.") };
+      return { score: null as GameScore | null, error: failureMessage(error ?? { message: "" }, MINIGAMES_UI[getLocale()].saveScoreError) };
     }
     const known = cache.get(billId);
     if (known) cache.set(billId, { ...known, scores: [...known.scores.filter((s) => s.round_id !== saved.round_id || s.user_id !== saved.user_id), saved] });

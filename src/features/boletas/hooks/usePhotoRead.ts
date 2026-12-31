@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
-import { go } from "@/shared/navigation";
 import { cachedTable, prefetchTable } from "@/features/cuenta";
 import { errorMessage } from "@/shared/errors";
+import { getLocale } from "@/shared/locale";
+import { go } from "@/shared/navigation";
 import { readReceiptPhoto, uploadReceiptPhoto } from "../api/receipts";
+import { BOLETAS_COPY } from "../domain/copy";
 import { keepReading } from "../domain/review";
 import { compressImage } from "../lib/compressImage";
 
@@ -21,13 +23,14 @@ export function usePhotoRead(billId: string, receiptId: string | undefined, done
 
   async function read(file: Blob | undefined) {
     if (!file) return;
-    if (file.type && !file.type.startsWith("image/")) { setError("Ese archivo no es una imagen. Elige una foto de la boleta."); return; }
+    const t = BOLETAS_COPY[getLocale()];
+    if (file.type && !file.type.startsWith("image/")) { setError(t.notAnImageError); return; }
     setError(null);
     setPreview(URL.createObjectURL(file));
     try {
       setPhase("uploading");
       const image = await compressImage(file).catch(() => {
-        throw new Error("No pudimos abrir esa foto. Si es HEIC, guárdala como JPG o súbela como captura de pantalla.");
+        throw new Error(t.heicError);
       });
       const photoId = await uploadReceiptPhoto({ billId, receiptId, image });
 

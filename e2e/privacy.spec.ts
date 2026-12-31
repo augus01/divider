@@ -96,7 +96,7 @@ test("el anfitrión ve una foto retirada y confirma antes de eliminar la salida"
   await expect(photo.getByRole("img")).toHaveCount(0);
   await photo.getByRole("button", { name: "Cerrar" }).click();
   await page.goto(`/#/b/${billId}`);
-  await expect(page.getByRole("banner").getByRole("button")).toHaveCount(0);
+  await expect(page.getByRole("banner").getByRole("button", { name: /Borrar/i })).toHaveCount(0);
   await page.goto("/#/salidas");
 
   const remove = page.getByRole("button", { name: "Borrar Salida de prueba" });

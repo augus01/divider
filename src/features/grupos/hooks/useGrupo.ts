@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { failureMessage } from "@/shared/errors";
+import { getLocale } from "@/shared/locale";
 import { go } from "@/shared/navigation";
 import { createGroupBill, fetchGroupLedger } from "../api/grupos";
 import type { GroupLedger } from "../domain/balance";
+import { GRUPOS_COPY } from "../domain/copy";
 
 export function useGrupo(groupId: string) {
   const [ledger, setLedger] = useState<GroupLedger | null>(null);
@@ -21,7 +23,7 @@ export function useGrupo(groupId: string) {
       if (controller.signal.aborted) return;
       if (reqError || !data) {
         setLedger(null);
-        setError(failureMessage(reqError ?? { message: "" }, "No pudimos cargar el grupo. Intenta de nuevo."));
+        setError(failureMessage(reqError ?? { message: "" }, GRUPOS_COPY[getLocale()].loadGroupError));
       } else {
         setLedger(data);
         setError(null);
@@ -38,7 +40,7 @@ export function useGrupo(groupId: string) {
     const { data, error: reqError } = await createGroupBill(groupId);
     setCreating(false);
     if (reqError || !data) {
-      setCreateError(failureMessage(reqError ?? { message: "" }, "No pudimos crear la salida del grupo. Intenta de nuevo."));
+      setCreateError(failureMessage(reqError ?? { message: "" }, GRUPOS_COPY[getLocale()].createOutingError));
       return;
     }
     go(`/b/${data.id}/boleta`);

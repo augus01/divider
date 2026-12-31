@@ -2,8 +2,8 @@ import { useId, useState } from "react";
 import { ModalSheet } from "@/components/ModalSheet";
 import { deleteBill } from "@/features/cuenta";
 import { failureMessage } from "@/shared/errors";
-
-const CONFIRM_LABEL = "Borrar esta salida";
+import { useLocale } from "@/shared/useLocale";
+import { SALIDAS_COPY } from "../domain/copy";
 
 type Props = {
   billId: string;
@@ -14,11 +14,13 @@ type Props = {
 
 /** Botón de papelera en el listado de Mis salidas: el anfitrión borra la salida tras confirmar. */
 export function DeleteSalida({ billId, name, variant, onDeleted }: Props) {
+  const locale = useLocale();
+  const t = SALIDAS_COPY[locale];
   const id = useId();
   const [trigger, setTrigger] = useState<HTMLButtonElement | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const label = `Borrar ${name}`;
+  const label = t.deleteAria(name);
 
   async function confirm() {
     if (busy) return;
@@ -26,7 +28,7 @@ export function DeleteSalida({ billId, name, variant, onDeleted }: Props) {
     setError(null);
     const { error } = await deleteBill(billId);
     setBusy(false);
-    if (error) return setError(failureMessage(error, "No pudimos borrar la salida. Intenta de nuevo."));
+    if (error) return setError(failureMessage(error, t.deleteError));
     setTrigger(null);
     onDeleted(billId);
   }
@@ -47,12 +49,12 @@ export function DeleteSalida({ billId, name, variant, onDeleted }: Props) {
       {trigger && (
         <ModalSheet labelledBy={id} trigger={trigger} onDismiss={() => setTrigger(null)} dismissible={!busy}>
           <div className="sheet">
-            <h2 id={id}>¿Borrar esta salida?</h2>
-            <p className="ink-2">Se borrarán la salida, sus datos y las fotos de las boletas. No se puede deshacer.</p>
+            <h2 id={id}>{t.deleteTitle}</h2>
+            <p className="ink-2">{t.deleteBody}</p>
             {error && <div className="error" role="alert">{error}</div>}
-            <button data-sheet-focus type="button" className="btn btn-ghost btn-block" disabled={busy} onClick={() => setTrigger(null)}>Cancelar</button>
+            <button data-sheet-focus type="button" className="btn btn-ghost btn-block" disabled={busy} onClick={() => setTrigger(null)}>{t.cancel}</button>
             <button type="button" className="btn btn-brasa btn-block" disabled={busy} onClick={() => void confirm()}>
-              {busy && <span className="spinner" />} {CONFIRM_LABEL}
+              {busy && <span className="spinner" />} {t.deleteConfirm}
             </button>
           </div>
         </ModalSheet>

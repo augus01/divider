@@ -1,5 +1,8 @@
 import type { Member } from "@/features/cuenta";
-import { coinWon, computeLeaderboard, computeTableLeaderboard, DIFFICULTY_LABEL, GAMES, GAME_KINDS, isChanceGame, roundDifficulty, type GameRound, type GameScore } from "../domain/games";
+import { useLocale } from "@/shared/useLocale";
+import { COIN_SIDE_TEXT, DIFFICULTY_TEXT, gameTitle } from "../domain/gameCopy";
+import { coinWon, computeLeaderboard, computeTableLeaderboard, GAMES, GAME_KINDS, isChanceGame, roundDifficulty, type GameRound, type GameScore } from "../domain/games";
+import { MINIGAMES_UI } from "../domain/uiCopy";
 
 type StandingsProps = {
   rounds: GameRound[]; scores: GameScore[]; members: Member[]; uid: string; onSelectRound: (roundId: string) => void;
@@ -7,41 +10,39 @@ type StandingsProps = {
 
 /** Tabla general de la mesa e historial de sus rondas. */
 export function Standings({ rounds, scores, members, uid, onSelectRound }: StandingsProps) {
+  const locale = useLocale();
+  const t = MINIGAMES_UI[locale];
   const standings = computeTableLeaderboard(rounds, scores, members);
-  const label = (u: string, n: string) => (u === uid ? "Tú" : n);
+  const label = (u: string, n: string) => (u === uid ? t.you : n);
   const memberName = (u: string | null | undefined) => {
-    if (!u) return "Jugador";
+    if (!u) return t.playerFallback;
     const found = members.find((m) => m.user_id === u);
-    return label(u, found?.name ?? "Jugador");
+    return label(u, found?.name ?? t.playerFallback);
   };
 
   function roundSummary(rd: GameRound) {
     const rb = computeLeaderboard(rd, scores, members);
-    if (rd.game === "ruleta") {
-      return `No paga ${memberName(rd.target_user_id)}`;
-    }
+    if (rd.game === "ruleta") return t.rouletteHistory(memberName(rd.target_user_id));
     if (rd.game === "moneda") {
       const target = memberName(rd.target_user_id);
-      if (!rd.coin_result) return `Esperando lanzamiento de ${target}`;
-      return coinWon(rd)
-        ? `${target} no paga (${rd.coin_result})`
-        : `${target} paga doble (${rd.coin_result})`;
+      if (!rd.coin_result) return t.coinWaitHistory(target);
+      return t.coinDoneHistory(target, Boolean(coinWon(rd)), COIN_SIDE_TEXT[locale][rd.coin_result].toLowerCase());
     }
     const top = rb.winners[0];
     const playerCount = rb.done.length + rb.pending.length;
     return top
-      ? `${GAMES[rd.game].ranked ? "1.º" : "Mejor"} ${label(top.uid, top.name)} (${top.ms} ms) · ${rb.done.length}/${playerCount}`
-      : `En curso · 0/${playerCount}`;
+      ? `${t.bestRankPrefix(GAMES[rd.game].ranked)} ${label(top.uid, top.name)} (${top.ms} ms) · ${rb.done.length}/${playerCount}`
+      : t.inProgressHistory(playerCount);
   }
 
   return (
     <div className="stack" style={{ gap: 16 }}>
-      <ol className="list" style={{ margin: 0, padding: 0, listStyle: "none" }} aria-label="Tabla general del grupo">
+      <ol className="list" style={{ margin: 0, padding: 0, listStyle: "none" }} aria-label={t.standingsAria}>
         {standings.map((s, idx) => {
           const first = idx === 0 && s.roundsPlayed > 0;
           const bests = GAME_KINDS
             .filter((g) => !isChanceGame(g) && s.bestByGame[g] != null)
-            .map((g) => `${GAMES[g].t}: ${s.bestByGame[g]} ms`);
+            .map((g) => `${gameTitle(g, locale)}: ${s.bestByGame[g]} ms`);
           return (
             <li
               key={s.uid}
@@ -57,15 +58,13 @@ export function Standings({ rounds, scores, members, uid, onSelectRound }: Stand
                   {bests.length > 0
                     ? bests.join(" · ")
                     : s.roundsPlayed > 0
-                      ? "Solo rondas de azar"
-                      : "Sin puntajes aún"}
+                      ? t.chanceOnlySub
+                      : t.noScoresYetSub}
                 </p>
               </div>
               <div style={{ textAlign: "right" }}>
-                <p className="num" style={{ fontSize: 18, fontWeight: 600 }}>
-                  {s.wins} {s.wins === 1 ? "victoria" : "victorias"}
-                </p>
-                <p className="sub num">{s.roundsPlayed} {s.roundsPlayed === 1 ? "ronda" : "rondas"}</p>
+                <p className="num" style={{ fontSize: 18, fontWeight: 600 }}>{t.winsLabel(s.wins)}</p>
+                <p className="sub num">{t.roundsLabel(s.roundsPlayed)}</p>
               </div>
             </li>
           );
@@ -73,7 +72,7 @@ export function Standings({ rounds, scores, members, uid, onSelectRound }: Stand
       </ol>
 
       <div>
-        <p className="eyebrow" style={{ marginBottom: 10 }}>Historial de rondas</p>
+        <p className="eyebrow" style={{ marginBottom: 10 }}>{t.roundHistory}</p>
         <div className="list">
           {rounds.map((rd, idx) => {
             const num = rounds.length - idx;
@@ -87,12 +86,12 @@ export function Standings({ rounds, scores, members, uid, onSelectRound }: Stand
               >
                 <div style={{ minWidth: 0 }}>
                   <p className="name">
-                    Ronda {num} · {GAMES[rd.game].t}
-                    {!isChanceGame(rd.game) && roundDifficulty(rd) === "dificil" ? ` · ${DIFFICULTY_LABEL.dificil}` : ""}
+                    {t.roundTab(num)} · {gameTitle(rd.game, locale)}
+                    {!isChanceGame(rd.game) && roundDifficulty(rd) === "dificil" ? ` · ${DIFFICULTY_TEXT[locale].dificil}` : ""}
                   </p>
                   <p className="sub num">{roundSummary(rd)}</p>
                 </div>
-                <span className="pill pill-gray">Ver</span>
+                <span className="pill pill-gray">{t.viewBtn}</span>
               </button>
             );
           })}

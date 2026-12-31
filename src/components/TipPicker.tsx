@@ -1,5 +1,7 @@
 import { useState } from "react";
+import { SHARED_COPY } from "@/shared/i18n";
 import { MAX_AMOUNT } from "@/shared/receipt";
+import { useLocale } from "@/shared/useLocale";
 
 const PRESETS = [0, 10];
 const MAX_PCT = 100;
@@ -10,6 +12,8 @@ export type TipValue = { tip_pct: number; tip_amount: number | null };
 export function TipPicker({ value, amount = null, onChange, disabled, label, confirm }: {
   value: number; amount?: number | null; onChange: (next: TipValue) => void; disabled?: boolean; label: string; confirm?: boolean;
 }) {
+  const locale = useLocale();
+  const t = SHARED_COPY[locale];
   const [pctText, setPctText] = useState<string | null>(null);
   const [amountText, setAmountText] = useState<string | null>(null);
   const fixedMode = amountText !== null || (pctText === null && amount != null);
@@ -21,7 +25,7 @@ export function TipPicker({ value, amount = null, onChange, disabled, label, con
 
   return (
     <div className="tip-picker" role="group" aria-label={label}>
-      <span>Propina</span>
+      <span>{t.tip}</span>
       {PRESETS.map((preset) => (
         <button key={preset} type="button" className="tip-option" disabled={disabled}
           aria-pressed={!fixedMode && !customPct && value === preset}
@@ -33,7 +37,7 @@ export function TipPicker({ value, amount = null, onChange, disabled, label, con
       {fixedMode ? (
         <>
           <span className="tip-custom">
-            $<input inputMode="numeric" style={{ width: 84 }} aria-label={`${label}, monto`} value={shownAmount} placeholder="0" disabled={disabled}
+            $<input inputMode="numeric" style={{ width: 84 }} aria-label={t.tipAmountAria(label)} value={shownAmount} placeholder="0" disabled={disabled}
               onChange={(e) => {
                 const digits = e.target.value.replace(/\D/g, "").slice(0, 9);
                 const capped = digits ? String(Math.min(MAX_AMOUNT, Number(digits))) : "";
@@ -46,13 +50,13 @@ export function TipPicker({ value, amount = null, onChange, disabled, label, con
               onClick={() => {
                 setAmountText(null);
                 if (parsedAmount !== amount) onChange(parsedAmount > 0 ? { tip_pct: 0, tip_amount: parsedAmount } : { tip_pct: 0, tip_amount: null });
-              }}>Guardar</button>
+              }}>{t.save}</button>
           )}
         </>
       ) : customPct ? (
         <>
           <span className="tip-custom">
-            <input inputMode="numeric" autoFocus={pctText !== null} aria-label={`${label}, porcentaje`} value={shownPct} placeholder="0" disabled={disabled}
+            <input inputMode="numeric" autoFocus={pctText !== null} aria-label={t.tipPercentAria(label)} value={shownPct} placeholder="0" disabled={disabled}
               onChange={(e) => {
                 const next = e.target.value.replace(/\D/g, "").slice(0, 3);
                 const capped = next && String(Math.min(MAX_PCT, Number(next)));
@@ -62,12 +66,12 @@ export function TipPicker({ value, amount = null, onChange, disabled, label, con
           </span>
           {confirm && pctText !== null && (
             <button type="button" className="btn btn-primary btn-sm" disabled={disabled || pctText === ""}
-              onClick={() => { setPctText(null); if (pct !== value || amount != null) onChange({ tip_pct: pct, tip_amount: null }); }}>Guardar</button>
+              onClick={() => { setPctText(null); if (pct !== value || amount != null) onChange({ tip_pct: pct, tip_amount: null }); }}>{t.save}</button>
           )}
         </>
       ) : (
         <button type="button" className="tip-option" disabled={disabled} aria-pressed={false}
-          onClick={() => { setAmountText(null); setPctText(""); }}>Otra</button>
+          onClick={() => { setAmountText(null); setPctText(""); }}>{t.tipOther}</button>
       )}
     </div>
   );

@@ -1,12 +1,16 @@
 import { useEffect, useRef, useState } from "react";
-import type { Member } from "@/features/cuenta";
+import { LanguageToggle } from "@/components/LanguageToggle";
 import { Mark } from "@/components/Logo";
+import type { Member } from "@/features/cuenta";
+import { setLocale } from "@/shared/locale";
 import { go } from "@/shared/navigation";
+import { useLocale } from "@/shared/useLocale";
+import { COIN_SIDE_TEXT } from "../domain/gameCopy";
 import { coinWon, playsRound, type CoinSide, type GameRound } from "../domain/games";
+import { MINIGAMES_UI } from "../domain/uiCopy";
 import { gameColors } from "./GameCover";
 
 const FLIP_MS = 1600;
-const SIDE_LABEL: Record<CoinSide, string> = { cara: "Cara", sello: "Sello" };
 
 /** Pantalla de juego de Cara o sello: elige el retador y toda la sala observa el lanzamiento en vivo. */
 export function MonedaGame({ round, members, uid, billId, onFlip, onRefresh }: {
@@ -17,10 +21,13 @@ export function MonedaGame({ round, members, uid, billId, onFlip, onRefresh }: {
   onFlip: (choice: CoinSide) => Promise<{ round: GameRound | null; error: string | null }>;
   onRefresh: () => void;
 }) {
+  const locale = useLocale();
+  const t = MINIGAMES_UI[locale];
+  const sideLabel = COIN_SIDE_TEXT[locale];
   const players = members.filter((m) => playsRound(m.user_id, m.joined_at, round));
   const challenger = players.find((m) => m.user_id === round.target_user_id);
   const isChallenger = round.target_user_id === uid;
-  const challengerName = isChallenger ? "Tú" : (challenger?.name ?? "Jugador");
+  const challengerName = isChallenger ? t.you : (challenger?.name ?? t.playerFallback);
 
   const [flipping, setFlipping] = useState(false);
   const [flipError, setFlipError] = useState<string | null>(null);
@@ -28,14 +35,12 @@ export function MonedaGame({ round, members, uid, billId, onFlip, onRefresh }: {
   const [settled, setSettled] = useState(() => Boolean(round.coin_result));
   const prevResult = useRef<CoinSide | null | undefined>(round.coin_result);
 
-  // Mientras se espera que el retador lance, refresca más seguido para quienes observan.
   useEffect(() => {
     if (round.coin_result || isChallenger) return;
     const id = window.setInterval(onRefresh, 1500);
     return () => window.clearInterval(id);
   }, [round.coin_result, isChallenger, onRefresh]);
 
-  // Si la ronda pasa de pendiente a resuelta en vivo, anima la moneda antes de revelar el veredicto.
   useEffect(() => {
     if (!round.coin_result) {
       prevResult.current = null;
@@ -76,22 +81,20 @@ export function MonedaGame({ round, members, uid, billId, onFlip, onRefresh }: {
   const choice = round.coin_choice ?? null;
 
   const title = !result
-    ? (isChallenger ? "Elige tu lado" : "Observando")
+    ? (isChallenger ? t.pickYourSide : t.watching)
     : !settled
-      ? "Lanzando…"
+      ? t.flipping
       : won
-        ? (isChallenger ? "No pagas" : `${challengerName} no paga`)
-        : (isChallenger ? "Pagas doble" : `${challengerName} paga doble`);
+        ? (isChallenger ? t.youPayNothing : t.otherPaysNothing(challengerName))
+        : (isChallenger ? t.youPayDouble : t.otherPaysDouble(challengerName));
 
   const sub = !result
     ? isChallenger
-      ? "Si aciertas no pagas nada. Si fallas pagas el doble de tu parte."
-      : `Esperando a que ${challengerName} elija cara o sello.`
+      ? t.coinSelfSub
+      : t.coinWatchSub(challengerName)
     : !settled
-      ? `${challengerName} eligió ${choice ? SIDE_LABEL[choice].toLowerCase() : ""}.`
-      : won
-        ? `Salió ${SIDE_LABEL[result].toLowerCase()} (eligió ${choice ? SIDE_LABEL[choice].toLowerCase() : ""}). Su parte se reparte en partes iguales entre los demás.`
-        : `Salió ${SIDE_LABEL[result].toLowerCase()} (eligió ${choice ? SIDE_LABEL[choice].toLowerCase() : ""}). El recargo se descuenta en partes iguales entre los demás.`;
+      ? t.coinChoseSub(challengerName, choice ? sideLabel[choice].toLowerCase() : "")
+      : t.coinResultSub(sideLabel[result].toLowerCase(), choice ? sideLabel[choice].toLowerCase() : "", Boolean(won));
 
   const coinFace = animating ? "spinning" : result ?? "idle";
 
@@ -99,18 +102,21 @@ export function MonedaGame({ round, members, uid, billId, onFlip, onRefresh }: {
     <div className="game done" style={gameColors("moneda")}>
       <div className="topbar">
         <span className="brand" style={{ color: "inherit" }}><Mark /><span>Divider</span></span>
-        <span className="mono" style={{ fontSize: 13, fontWeight: 500, letterSpacing: ".04em" }}>Azar · Doble o nada</span>
+        <div className="row" style={{ gap: 8 }}>
+          <span className="mono" style={{ fontSize: 13, fontWeight: 500, letterSpacing: ".04em" }}>{t.coinTag}</span>
+          <LanguageToggle locale={locale} onChange={setLocale} tone="dark" />
+        </div>
       </div>
 
       <div className="row" style={{ gap: 8, marginTop: 20 }}><span className="seg" /></div>
       <p className="mono" style={{ marginTop: 24, fontSize: 13, fontWeight: 500, letterSpacing: ".04em" }}>
-        Cara o sello · Se la juega {challengerName}
+        {t.coinPlayingLine(challengerName)}
       </p>
 
       <div className="chance-stage" aria-live="polite">
         <div className={`coin-disc ${coinFace}`} aria-hidden="true">
-          <div className="coin-face coin-cara">Cara</div>
-          <div className="coin-face coin-sello">Sello</div>
+          <div className="coin-face coin-cara">{sideLabel.cara}</div>
+          <div className="coin-face coin-sello">{sideLabel.sello}</div>
         </div>
 
         <h1 className="big chance-title">{title}</h1>
@@ -124,25 +130,25 @@ export function MonedaGame({ round, members, uid, billId, onFlip, onRefresh }: {
           isChallenger ? (
             <div className="coin-actions">
               <button type="button" className="btn btn-primary" disabled={flipping} onClick={() => { void choose("cara"); }}>
-                {flipping ? "Lanzando…" : "Cara"}
+                {flipping ? t.flipping : sideLabel.cara}
               </button>
               <button type="button" className="btn btn-primary" disabled={flipping} onClick={() => { void choose("sello"); }}>
-                {flipping ? "Lanzando…" : "Sello"}
+                {flipping ? t.flipping : sideLabel.sello}
               </button>
             </div>
           ) : (
             <div className="row" style={{ justifyContent: "center", gap: 8 }}>
               <span className="spinner" style={{ width: 14, height: 14, borderWidth: 2 }} />
-              <span className="mono" style={{ fontSize: 13 }}>En vivo · Esperando lanzamiento</span>
+              <span className="mono" style={{ fontSize: 13 }}>{t.liveWaitingFlip}</span>
             </div>
           )
         ) : settled ? (
           <>
             <button type="button" className="btn btn-primary btn-block" onClick={() => go(`/b/${billId}/ranking`)}>
-              Ver resultado
+              {t.viewResult}
             </button>
             <button type="button" className="btn btn-ghost btn-block" onClick={() => go(`/b/${billId}/resumen`)}>
-              Ver el resumen final
+              {t.viewFinalSummary}
             </button>
           </>
         ) : null}

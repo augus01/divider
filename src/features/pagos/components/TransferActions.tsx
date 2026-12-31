@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { Transfer } from "@/features/cuenta";
 import { copyText, shareText } from "@/shared/shareText";
+import { useLocale } from "@/shared/useLocale";
+import { PAGOS_COPY } from "../domain/copy";
 import { isPaid } from "../domain/payments";
 import { transferText } from "../domain/payout";
 import type { PagosModel } from "../hooks/usePagos";
@@ -9,6 +11,8 @@ type Props = { pagos: PagosModel; transfer: Transfer; uid: string; expired: bool
 
 /** Lo que se puede hacer con una transferencia: copiar o compartir los datos y, si es propia, marcarla como pagada. */
 export function TransferActions({ pagos, transfer, uid, expired, nameOf }: Props) {
+  const locale = useLocale();
+  const t = PAGOS_COPY[locale];
   const [note, setNote] = useState<string | null>(null);
   const timer = useRef<number>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -26,17 +30,17 @@ export function TransferActions({ pagos, transfer, uid, expired, nameOf }: Props
 
   return (
     <>
-      {!details && !expired && !paid && to !== uid && <p className="muted transfer-note">{nameOf(to)} todavía no agrega sus datos.</p>}
+      {!details && !expired && !paid && to !== uid && <p className="muted transfer-note">{t.noDetailsYet(nameOf(to))}</p>}
       <div className="transfer-actions">
         {details && !paid && (
           <>
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => void run(copyText)}>Copiar</button>
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => void run(shareText)}>Compartir</button>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => void run(copyText)}>{t.copyBtn}</button>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => void run(shareText)}>{t.shareBtn}</button>
           </>
         )}
         {from === uid && (
           <button type="button" className={`btn btn-sm ${paid ? "btn-ghost" : "btn-primary"}`} disabled={pagos.busy}
-            onClick={() => void pagos.markPaid(to, !paid)}>{paid ? "Deshacer" : "Ya pagué"}</button>
+            onClick={() => void pagos.markPaid(to, !paid)}>{paid ? t.undoBtn : t.paidBtn}</button>
         )}
       </div>
       <p role="status" className="transfer-note" style={{ color: "var(--menta-ink)" }}>{note}</p>

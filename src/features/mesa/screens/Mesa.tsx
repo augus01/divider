@@ -5,27 +5,33 @@ import { Qr, ShareLink, joinUrl } from "@/components/Qr";
 import { TableShell, useTable } from "@/features/cuenta";
 import { prefetchRounds, useFollowHost, useRound } from "@/features/minijuegos";
 import { incoming, prefetchPagos, usePagos } from "@/features/pagos";
+import { SHARED_COPY } from "@/shared/i18n";
 import { go } from "@/shared/navigation";
+import { useLocale } from "@/shared/useLocale";
 import { Boletas } from "../components/Boletas";
 import { ConfirmSheet } from "../components/ConfirmSheet";
 import { EveryoneOwes } from "../components/EveryoneOwes";
 import { PendingAmount } from "../components/PendingAmount";
 import { PrivacyActions } from "../components/PrivacyActions";
 import { Resumen } from "../components/Resumen";
+import { MESA_COPY } from "../domain/copy";
 import { useDemoPlay } from "../hooks/useDemoPlay";
 import { useMesa, type MesaModel } from "../hooks/useMesa";
 
 export function Mesa({ billId, uid, receiptId, summary = false }: { billId: string; uid: string; receiptId?: string; summary?: boolean }) {
+  const locale = useLocale();
   const { data, error, setData, reload } = useTable(billId);
 
   useEffect(() => { void prefetchRounds(billId); void prefetchPagos(billId); }, [billId]);
 
-  if (error) return <LoadError what="la salida" onRetry={() => void reload()} />;
-  if (!data) return <LogoLoader label="Abriendo la salida…" />;
+  if (error) return <LoadError what={SHARED_COPY[locale].billWhat} onRetry={() => void reload()} />;
+  if (!data) return <LogoLoader label={MESA_COPY[locale].openingOuting} />;
   return <MesaView key={billId} {...{ data, setData, reload, uid, receiptId, summary }} />;
 }
 
 function MesaView({ summary, ...input }: Omit<Parameters<typeof useMesa>[0], "round"> & { summary: boolean }) {
+  const locale = useLocale();
+  const t = MESA_COPY[locale];
   const { data, uid } = input;
   const billId = data.bill.id;
   const me = data.members.find((m) => m.user_id === uid);
@@ -45,12 +51,10 @@ function MesaView({ summary, ...input }: Omit<Parameters<typeof useMesa>[0], "ro
     ...model,
     receivesMoney: model.receivesMoney && (!closed || incoming(model.transfers, pagos.payments, uid).pending.length > 0),
   };
-  // Los invitados entran solos al juego cuando el anfitrión lo inicia.
   useFollowHost(round, billId, go, { enabled: !isHost && !!me, joinedAt: me?.joined_at });
 
-  // Sin las rondas los montos saldrían sin el recargo; en una cuenta cerrada ya están guardados.
-  if (!closed && round.error) return <LoadError what="los juegos de la salida" onRetry={() => void round.reload()} />;
-  if (!closed && round.loading) return <LogoLoader label="Abriendo la salida…" />;
+  if (!closed && round.error) return <LoadError what={t.gamesWhat} onRetry={() => void round.reload()} />;
+  if (!closed && round.loading) return <LogoLoader label={t.openingOuting} />;
   const alert = actionError && !confirming && <div className="error" role="alert">{actionError}</div>;
   return (
     <TableShell data={data} uid={uid} tab={summary ? "resumen" : "boletas"}>
@@ -79,27 +83,27 @@ function MesaView({ summary, ...input }: Omit<Parameters<typeof useMesa>[0], "ro
 }
 
 function MesaTitle({ mesa: { closed, done, hasItems } }: { mesa: MesaModel }) {
+  const t = MESA_COPY[useLocale()];
   return (
     <div className="mesa-title">
-      <h1>{closed ? "Salida cerrada" : done && !hasItems ? "Partes iguales" : "Elige tus gastos"}</h1>
+      <h1>{closed ? t.closedHeading : done && !hasItems ? t.equalHeading : t.chooseHeading}</h1>
       <p className="lede" style={{ marginTop: 12 }}>
-        {closed
-          ? "Quedó guardada en Mis salidas."
-          : "Tu grupo ve los montos en vivo. El anfitrión cierra la salida desde Resumen."}
+        {closed ? t.closedLede : t.liveLede}
       </p>
     </div>
   );
 }
 
 function InviteCard({ mesa: { bill } }: { mesa: MesaModel }) {
+  const t = MESA_COPY[useLocale()];
   const url = joinUrl(bill.code);
   return (
     <aside className="mesa-qr-card">
-      <p className="eyebrow" style={{ marginBottom: 16 }}>Invita a tu grupo</p>
-      <Qr value={url} label={`Código QR para entrar a la salida ${bill.code}`} />
+      <p className="eyebrow" style={{ marginBottom: 16 }}>{t.inviteEyebrow}</p>
+      <Qr value={url} label={t.inviteQrAria(bill.code)} />
       <p className="code" style={{ marginTop: 16 }}>{bill.code}</p>
-      <p className="ink-2" style={{ marginTop: 8, fontSize: 14, lineHeight: 1.45 }}>Comparte el QR o el código con tu grupo.</p>
-      <div style={{ marginTop: 16 }}><ShareLink url={url} text={`Súmate a "${bill.merchant || "la salida"}" en Divider. Código ${bill.code}`} /></div>
+      <p className="ink-2" style={{ marginTop: 8, fontSize: 14, lineHeight: 1.45 }}>{t.inviteHint}</p>
+      <div style={{ marginTop: 16 }}><ShareLink url={url} text={t.inviteShareText(bill.merchant || t.fallbackOutingName, bill.code)} /></div>
     </aside>
   );
 }

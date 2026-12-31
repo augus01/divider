@@ -1,6 +1,9 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { boardRng, MEMORIA_PEEK_MS, memoryCards, type CardSymbol } from "@/features/minijuegos/domain/boards";
+import { SYMBOL_NAME } from "@/features/minijuegos/domain/gameCopy";
+import { MINIGAMES_UI } from "@/features/minijuegos/domain/uiCopy";
 import { useBoard, type BoardProps } from "@/features/minijuegos/hooks/useBoard";
+import { useLocale } from "@/shared/useLocale";
 import { BoardFrame, onTap } from "./BoardFrame";
 
 const SHAPES: Record<CardSymbol, ReactNode> = {
@@ -15,6 +18,9 @@ const SHAPES: Record<CardSymbol, ReactNode> = {
 };
 
 export function Memoria(props: BoardProps) {
+  const locale = useLocale();
+  const t = MINIGAMES_UI[locale];
+  const symNames = SYMBOL_NAME[locale];
   const { seed, difficulty } = props;
   const board = useBoard("memoria", props);
   const [cards] = useState(() => memoryCards(boardRng(seed, "memoria", difficulty), difficulty));
@@ -26,8 +32,8 @@ export function Memoria(props: BoardProps) {
 
   useEffect(() => {
     if (!missed) return;
-    const t = window.setTimeout(() => setOpen([]), peekMs);
-    return () => window.clearTimeout(t);
+    const timer = window.setTimeout(() => setOpen([]), peekMs);
+    return () => window.clearTimeout(timer);
   }, [missed, peekMs]);
 
   function flip(id: string, symbol: CardSymbol) {
@@ -46,7 +52,7 @@ export function Memoria(props: BoardProps) {
   }
 
   return (
-    <BoardFrame progress={`Pares ${found.length} de ${cards.length / 2}`} penaltyMs={board.penaltyMs}>
+    <BoardFrame progress={t.pairsProgress(found.length, cards.length / 2)} penaltyMs={board.penaltyMs}>
       <div
         className={`board-grid${isHard ? " memory-grid-hard" : ""}`}
         style={{ gridTemplateColumns: `repeat(${isHard ? 4 : 3}, 1fr)` }}
@@ -60,7 +66,7 @@ export function Memoria(props: BoardProps) {
               type="button"
               className={`board-tile memory-card${up ? " up" : ""}${matched ? " used" : ""}`}
               disabled={matched}
-              aria-label={`Carta ${i + 1}: ${up ? symbol : "tapada"}`}
+              aria-label={t.cardAria(i + 1, up ? symNames[symbol] : null)}
               {...onTap(() => flip(id, symbol))}
             >
               {up ? <svg viewBox="0 0 24 24" aria-hidden="true">{SHAPES[symbol]}</svg> : "?"}

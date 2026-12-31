@@ -1,4 +1,5 @@
 import type { Transfer } from "@/features/cuenta";
+import type { Locale } from "@/shared/locale";
 
 export type Payment = { from_user: string; to_user: string };
 
@@ -16,7 +17,18 @@ export function incoming(transfers: Transfer[], payments: Payment[], uid: string
 }
 
 /** Las dos partes de la frase de una transferencia; el monto va entre ellas. */
-export function transferSentence({ from, to }: Pick<Transfer, "from" | "to">, uid: string, nameOf: (u: string) => string, paid: boolean): [string, string] {
+export function transferSentence(
+  { from, to }: Pick<Transfer, "from" | "to">,
+  uid: string,
+  nameOf: (u: string) => string,
+  paid: boolean,
+  locale: Locale = "es",
+): [string, string] {
+  if (locale === "en") {
+    if (from === uid) return [paid ? "You paid" : "You owe", `to ${nameOf(to)}`];
+    if (to === uid) return [`${nameOf(from)} ${paid ? "paid" : "owes"} you`, ""];
+    return [`${nameOf(from)} ${paid ? "paid" : "owes"}`, `to ${nameOf(to)}`];
+  }
   if (from === uid) return [paid ? "Le pagaste" : "Le debes", `a ${nameOf(to)}`];
   if (to === uid) return [`${nameOf(from)} te ${paid ? "pagó" : "debe"}`, ""];
   return [`${nameOf(from)} le ${paid ? "pagó" : "debe"}`, `a ${nameOf(to)}`];

@@ -1,4 +1,5 @@
 import { money } from "./format.ts";
+import type { Locale } from "./locale.ts";
 
 export type SummaryShare = { userId: string; name: string; amount: number };
 export type SummaryTransfer = { fromId: string; fromName: string; toId: string; toName: string; amount: number };
@@ -22,8 +23,29 @@ export type SummaryResponse = {
 };
 
 /** Plantilla fija verificada para compartir por WhatsApp cuando Bedrock falla o altera un número. */
-export function buildFixedSummary(input: SummaryInput): string {
-  const title = input.merchant?.trim() ? `Resumen de ${input.merchant.trim()}` : "Resumen de la salida";
+export function buildFixedSummary(input: SummaryInput, locale: Locale = "es"): string {
+  const merchant = input.merchant?.trim();
+  if (locale === "en") {
+    const title = merchant ? `Summary for ${merchant}` : "Outing summary";
+    const lines = [
+      title,
+      `Total: ${money(input.total, input.currency)}`,
+      "",
+      "Each person's share:",
+      ...input.shares.map((s) => `- ${s.name}: ${money(s.amount, input.currency)}`),
+      "",
+    ];
+    if (input.transfers.length === 0) {
+      lines.push("Nobody owes anyone.");
+    } else {
+      lines.push("Who pays whom:");
+      for (const t of input.transfers) {
+        lines.push(`- ${t.fromName} pays ${t.toName}: ${money(t.amount, input.currency)}`);
+      }
+    }
+    return lines.join("\n");
+  }
+  const title = merchant ? `Resumen de ${merchant}` : "Resumen de la salida";
   const lines = [
     title,
     `Total: ${money(input.total, input.currency)}`,
@@ -45,6 +67,7 @@ export function buildFixedSummary(input: SummaryInput): string {
 
 function parseIntegerToken(token: string): number | null {
   if (/^\d{1,3}(?:\.\d{3})+$/.test(token)) return Number(token.replaceAll(".", ""));
+  if (/^\d{1,3}(?:,\d{3})+$/.test(token)) return Number(token.replaceAll(",", ""));
   if (/^\d+$/.test(token)) return Number(token);
   return null;
 }
@@ -120,11 +143,12 @@ export function verifySummaryNumbers(text: string, input: SummaryInput): boolean
 }
 
 /** Anexa datos bancarios de forma determinista solo cuando la persona elige incluirlos. */
-export function appendBankDetails(baseText: string, blocks: SummaryBankBlock[]): string {
+export function appendBankDetails(baseText: string, blocks: SummaryBankBlock[], locale: Locale = "es"): string {
   const nonEmpty = blocks.filter((b) => b.lines.length > 0);
   if (nonEmpty.length === 0) return baseText;
+  const heading = locale === "en" ? "Bank transfer details:" : "Datos para transferir:";
   const section = [
-    "Datos para transferir:",
+    heading,
     ...nonEmpty.flatMap((b) => [b.payeeName, ...b.lines, ""]),
   ].join("\n").trimEnd();
   return `${baseText.trimEnd()}\n\n${section}`;

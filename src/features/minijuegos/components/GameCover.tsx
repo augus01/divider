@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
+import { useLocale } from "@/shared/useLocale";
 import type { GameDifficulty, GameKind } from "../domain/games";
 
 /** `ink` es el color de los textos sobre `bg`, dentro del juego. */
@@ -8,6 +9,18 @@ type Cover = { bg: string; ink: string; art: ReactNode };
 const LINE = { fill: "var(--fg, #0a0a0b)" };
 
 const spot = (x: number, y: number, r: number, fill: string) => <circle key={`${x}-${y}-${r}`} cx={x} cy={y} r={r} fill={fill} />;
+
+function ColorCoverArt() {
+  const locale = useLocale();
+  return (
+    <>
+      <text x="60" y="58" textAnchor="middle" fontFamily="Outfit, Geist, sans-serif" fontWeight="700" fontSize="36" letterSpacing="-1" fill="#4d8dff">
+        {locale === "en" ? "Red" : "Rojo"}
+      </text>
+      {["#4d8dff", "#ffd23f", "#ff5e3a", "#ffffff"].map((c, i) => spot(24 + i * 24, 86, 9, c))}
+    </>
+  );
+}
 const tile = (i: number, fill: string) =>
   <rect key={i} x={20 + (i % 3) * 28} y={20 + Math.floor(i / 3) * 28} width="24" height="24" rx="5" fill={fill} />;
 
@@ -65,12 +78,7 @@ export const COVERS: Record<GameKind, Cover> = {
   colores: {
     bg: "#16161a",
     ink: "#ffffff",
-    art: (
-      <>
-        <text x="60" y="58" textAnchor="middle" fontFamily="Outfit, Geist, sans-serif" fontWeight="700" fontSize="36" letterSpacing="-1" fill="#4d8dff">Rojo</text>
-        {["#4d8dff", "#ffd23f", "#ff5e3a", "#ffffff"].map((c, i) => spot(24 + i * 24, 86, 9, c))}
-      </>
-    ),
+    art: <ColorCoverArt />,
   },
   memoria: {
     bg: "#0f7b6c",

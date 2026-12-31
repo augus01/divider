@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
 import qrcode from "qrcode-generator";
+import { SHARED_COPY } from "@/shared/i18n";
 import { shareLink } from "@/shared/shareLink";
+import { useLocale } from "@/shared/useLocale";
 
 export function joinUrl(code: string) {
   return `${location.origin}${location.pathname}#/m/${code}`;
@@ -31,6 +33,7 @@ const SHARE_ICON = <svg aria-hidden="true" width="18" height="18" viewBox="0 0 2
 
 /** Comparte el link de la mesa con el menú nativo; si no existe, lo copia. */
 export function ShareLink({ url, text }: { url: string; text: string }) {
+  const locale = useLocale();
   const [note, setNote] = useState<string | null>(null);
   const flash = (t: string) => { setNote(t); window.setTimeout(() => setNote(null), 2000); };
   async function share() {
@@ -39,7 +42,7 @@ export function ShareLink({ url, text }: { url: string; text: string }) {
   }
   return (
     <div className="stack" style={{ gap: 6 }}>
-      <button type="button" className="btn btn-ghost btn-block" onClick={share}>{SHARE_ICON}Compartir link</button>
+      <button type="button" className="btn btn-ghost btn-block" onClick={share}>{SHARE_ICON}{SHARED_COPY[locale].shareLink}</button>
       <p role="status" className="eyebrow" style={{ textAlign: "center", minHeight: 16, color: "var(--menta-ink)", overflowWrap: "anywhere" }}>{note}</p>
     </div>
   );

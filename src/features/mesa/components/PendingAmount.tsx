@@ -1,22 +1,25 @@
 import { money } from "@/shared/format";
+import { useLocale } from "@/shared/useLocale";
+import { MESA_COPY } from "../domain/copy";
 import type { MesaModel } from "../hooks/useMesa";
 
 /** Cuánto falta asignar, o el total cuando todo está asignado. */
 export function PendingAmount({ mesa: { split, done, closed, missingItems, tipTotal, cur } }: { mesa: MesaModel }) {
+  const t = MESA_COPY[useLocale()];
   return (
     <div className={`falta${done ? " ok" : ""}`}>
       <div className="row">
         <span className="dot" style={{ background: done ? "var(--menta)" : "var(--brasa)" }} />
         <div>
-          <p style={{ fontSize: 15, fontWeight: 500, lineHeight: 1.3 }}>{closed ? "Salida cerrada" : done ? "Todo asignado" : "Sin asignar"}</p>
+          <p style={{ fontSize: 15, fontWeight: 500, lineHeight: 1.3 }}>{closed ? t.closedHeading : done ? t.allAssigned : t.unassignedLabel}</p>
           <p className="ink-2" style={{ marginTop: 2, fontSize: 13 }}>
-            {closed ? "Los montos quedaron guardados" : done ? "Todo cuadra" : `${missingItems} ${missingItems === 1 ? "gasto" : "gastos"}`}
+            {closed ? t.closedSavedSub : done ? t.everythingBalances : t.missingExpenses(missingItems)}
           </p>
         </div>
       </div>
       <div style={{ textAlign: "right" }}>
         <p className="amt num">{money(done ? split.tableTotal + tipTotal : split.missing, cur)}</p>
-        {done && tipTotal > 0 && <p className="num ink-2" style={{ marginTop: 2, fontSize: 13 }}>{money(split.tableTotal, cur)} + propina {money(tipTotal, cur)}</p>}
+        {done && tipTotal > 0 && <p className="num ink-2" style={{ marginTop: 2, fontSize: 13 }}>{t.totalPlusTip(money(split.tableTotal, cur), money(tipTotal, cur))}</p>}
       </div>
     </div>
   );

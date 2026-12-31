@@ -16,19 +16,20 @@ const KNOWN_BANKS = new Map(BANKS.map((bank) => [bankKey(bank), bank]));
 
 const TYPES: [RegExp, string][] = [
   [/corriente/, "Cuenta corriente"], [/vista|chequera/, "Cuenta vista"], [/(cuenta|cta\.?) ?rut/, "Cuenta RUT"], [/ahorro/, "Cuenta de ahorro"],
+  [/\bchecking\b/, "Checking"], [/\bsavings\b/, "Savings"],
 ];
 const accountType = (text: string) => TYPES.find(([pattern]) => pattern.test(plain(text)))?.[1];
 
 /** Qué dato anuncia una etiqueta. El orden importa: «Nombre del banco» es el banco y «RUT del titular», el RUT. */
 const LABELS: [RegExp, Field | "ignore"][] = [
-  [/^(monto|mensaje|comentario|asunto|glosa|telefono|celular|fecha)/, "ignore"],
-  [/correo|e-?mail/, "email"],
-  [/tipo/, "account_type"],
+  [/^(monto|amount|mensaje|message|comentario|comment|note|asunto|subject|glosa|telefono|phone|celular|fecha|date)/, "ignore"],
+  [/correo|e-?mail|\bmail\b/, "email"],
+  [/tipo|account ?type|\btype\b/, "account_type"],
   [/(cuenta|cta\.?) ?rut/, "account_number"],
-  [/\b(rut|run|cedula|rif|documento|dni|ci)\b/, "document_id"],
-  [/^(numero|nro|num|n[°º.]?)\b|n[°º]|cuenta|\bcta\b/, "account_number"],
-  [/banco|institucion|entidad/, "bank"],
-  [/titular|nombre|beneficiario|destinatario|razon social/, "holder_name"],
+  [/\b(rut|run|cedula|rif|documento|dni|ci|tax ?id|id ?number|\bid\b)\b/, "document_id"],
+  [/^(numero|nro|num|number|no\.?|n[°º.]?)\b|n[°º]|cuenta|\bcta\b|account ?(number|no\.?|num|#)|^account$/, "account_number"],
+  [/banco|institucion|entidad|\bbank\b|institution/, "bank"],
+  [/titular|nombre|beneficiario|destinatario|razon social|account ?holder|\bholder\b|\bname\b|beneficiary|recipient/, "holder_name"],
 ];
 const labelField = (label: string) => LABELS.find(([pattern]) => pattern.test(plain(label).trim()))?.[1];
 
@@ -69,7 +70,7 @@ export function parsePayout(text: string): PayoutDetails {
     if (EMAIL.test(line)) return assign("email", line);
     if (/^\$|^clp\b/i.test(line)) return;
     if (type) return assign("account_type", line);
-    const document = line.replace(/^(rut|run|c[eé]dula|rif)\b[\s:.]*/i, "");
+    const document = line.replace(/^(rut|run|c[eé]dula|rif|tax ?id|id ?number)\b[\s:.]*/i, "");
     if (document !== line || /^\d{1,3}(\.?\d{3}){2}-[\dk]$/i.test(line) || (/^[a-z]/i.test(line) && parseDocument(line))) return assign("document_id", document);
     if (/^[\d\s.-]+$/.test(line)) { numbers.push(line.replace(/\D/g, "")); return; }
     if (KNOWN_BANKS.has(bankKey(line)) || /^banco\b/i.test(line)) return assign("bank", line);

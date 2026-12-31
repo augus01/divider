@@ -1,23 +1,27 @@
 import { useState } from "react";
-import { closingAmounts, computeSplit, TableShell, useTable, type Member } from "@/features/cuenta";
-import { computeLeaderboard, DIFFICULTY_LABEL, GAMES, isChanceGame, latestCompletedRound, playsRound, roundDifficulty, wasMemberAtRound, type GameRound } from "../domain/games";
-import { computeRoundSurcharge } from "../domain/payout";
-import { markRoundSeen, useFollowHost, useRound } from "../hooks/useRound";
-import { useDemoGames } from "../hooks/useDemoGames";
-import { ChanceParticipants, PayoutPanel } from "../components/RoundOutcome";
-import { Standings } from "../components/Standings";
-import { go } from "@/shared/navigation";
 import { LoadError } from "@/components/LoadError";
 import { LogoLoader } from "@/components/LogoLoader";
+import { closingAmounts, computeSplit, TableShell, useTable, type Member } from "@/features/cuenta";
+import { SHARED_COPY } from "@/shared/i18n";
+import { go } from "@/shared/navigation";
+import { useLocale } from "@/shared/useLocale";
+import { ChanceParticipants, PayoutPanel } from "../components/RoundOutcome";
+import { Standings } from "../components/Standings";
+import { DIFFICULTY_TEXT, gameTitle, gameUnit } from "../domain/gameCopy";
+import { computeLeaderboard, GAMES, isChanceGame, latestCompletedRound, playsRound, roundDifficulty, wasMemberAtRound, type GameRound } from "../domain/games";
+import { computeRoundSurcharge } from "../domain/payout";
+import { MINIGAMES_UI } from "../domain/uiCopy";
+import { useDemoGames } from "../hooks/useDemoGames";
+import { markRoundSeen, useFollowHost, useRound } from "../hooks/useRound";
 
 type Tab = "round" | "table";
 
 export function Ranking({ billId, uid, resultsOnly = false }: { billId: string; uid: string; resultsOnly?: boolean }) {
+  const locale = useLocale();
   const { data, error, reload } = useTable(billId);
   const me = data?.members.find((m) => m.user_id === uid);
-  if (!data && error) return <LoadError what="la salida" onRetry={() => void reload()} />;
-  // Quien solo mira una salida cerrada no es integrante y ve los resultados igual.
-  if (!data || (!me && data.bill.status !== "closed")) return <LogoLoader label="Cargando…" />;
+  if (!data && error) return <LoadError what={SHARED_COPY[locale].billWhat} onRetry={() => void reload()} />;
+  if (!data || (!me && data.bill.status !== "closed")) return <LogoLoader label={MINIGAMES_UI[locale].loading} />;
   const split = computeSplit(data.items, data.claims, data.members, data.receipts);
   const totals = closingAmounts(split, data.members);
   return (
@@ -45,6 +49,8 @@ function View({ billId, uid, resultsOnly, name, isMember, joinedAt, members, par
   members: Member[]; parts: Record<string, number>; totals: Record<string, number>; closedAt?: string | null; currency: string;
   isHostDemo: boolean;
 }) {
+  const locale = useLocale();
+  const t = MINIGAMES_UI[locale];
   const r = useRound(billId, uid, name, isMember);
   const [tab, setTab] = useState<Tab>("round");
   const [selectedRoundId, setSelectedRoundId] = useState<string | null>(null);
@@ -61,20 +67,20 @@ function View({ billId, uid, resultsOnly, name, isMember, joinedAt, members, par
 
   useFollowHost(r, billId, go, { enabled: !closedAt, joinedAt });
 
-  const label = (u: string, n: string) => (u === uid ? "Tú" : n);
+  const label = (u: string, n: string) => (u === uid ? t.you : n);
 
-  if (r.loading) return <LogoLoader label="Cargando ranking…" />;
+  if (r.loading) return <LogoLoader label={t.loadingRanking} />;
 
   if (!r.rounds.length) {
     return (
       <main className="app">
         <div style={{ marginTop: 4 }}>
-          <h1 className="h-screen">Ranking</h1>
-          <p className="lede" style={{ marginTop: 10 }}>Todavía no han jugado ninguna ronda en esta salida.</p>
+          <h1 className="h-screen">{t.rankingTitle}</h1>
+          <p className="lede" style={{ marginTop: 10 }}>{t.noRoundsYet}</p>
         </div>
         <div className="stack" style={{ marginTop: "auto", gap: 12 }}>
-          {!closedAt && <button className="btn btn-primary btn-block" onClick={() => go(`/b/${billId}/ronda`)}>Ir a la sala de juegos</button>}
-          <button className="btn btn-ghost btn-block" onClick={() => go(`/b/${billId}`)}>Volver a la salida</button>
+          {!closedAt && <button className="btn btn-primary btn-block" onClick={() => go(`/b/${billId}/ronda`)}>{t.goToRoom}</button>}
+          <button className="btn btn-ghost btn-block" onClick={() => go(`/b/${billId}`)}>{t.backToOuting}</button>
         </div>
       </main>
     );
@@ -117,20 +123,20 @@ function View({ billId, uid, resultsOnly, name, isMember, joinedAt, members, par
   return (
     <main className="app">
       <div style={{ marginTop: 4 }}>
-        <h1 className="h-screen">Ranking</h1>
+        <h1 className="h-screen">{t.rankingTitle}</h1>
         <p className="eyebrow" style={{ marginTop: 8 }}>
           {tab === "round"
-            ? `Ronda ${roundNumber} · ${GAMES[game].t}${!chance ? ` · ${DIFFICULTY_LABEL[difficulty]}` : ""} · ${playerCount} ${playerCount === 1 ? "jugador" : "jugadores"}`
-            : `Tabla general · ${r.rounds.length} ${r.rounds.length === 1 ? "ronda" : "rondas"}`}
+            ? t.roundMeta(roundNumber, gameTitle(game, locale), !chance ? DIFFICULTY_TEXT[locale][difficulty] : null, playerCount)
+            : t.tableMeta(r.rounds.length)}
         </p>
       </div>
 
-      <div className="tabs" role="tablist" aria-label="Vista del ranking">
+      <div className="tabs" role="tablist" aria-label={t.rankingTabsAria}>
         <button type="button" role="tab" aria-selected={tab === "round"} className={`tab${tab === "round" ? " on" : ""}`} onClick={() => setTab("round")}>
-          Ronda {roundNumber}
+          {t.roundTab(roundNumber)}
         </button>
         <button type="button" role="tab" aria-selected={tab === "table"} className={`tab${tab === "table" ? " on" : ""}`} onClick={() => setTab("table")}>
-          Tabla general ({r.rounds.length})
+          {t.overallTab(r.rounds.length)}
         </button>
       </div>
 
@@ -153,7 +159,7 @@ function View({ billId, uid, resultsOnly, name, isMember, joinedAt, members, par
               className="btn btn-primary btn-block"
               onClick={() => { markRoundSeen(billId, activeRound.id); go(`/b/${billId}/reflejos`); }}
             >
-              {canEnterCoin ? "Entrar al lanzamiento" : `Jugar ${GAMES[game].t}`}
+              {canEnterCoin ? t.enterFlipBtn : t.playGameBtn(gameTitle(game, locale))}
             </button>
           )}
 
@@ -162,7 +168,7 @@ function View({ billId, uid, resultsOnly, name, isMember, joinedAt, members, par
           ) : (
             <ol className="list" style={{ margin: 0, padding: 0, listStyle: "none" }} aria-live="polite">
               {board.done.map((p) => {
-                const isLast = board.tiedLast.some((t) => t.uid === p.uid);
+                const isLast = board.tiedLast.some((item) => item.uid === p.uid);
                 const first = p.rank === 1;
                 return (
                   <li
@@ -178,11 +184,11 @@ function View({ billId, uid, resultsOnly, name, isMember, joinedAt, members, par
                     </span>
                     <span className="row" style={{ flex: 1, gap: 8, minWidth: 0 }}>
                       <span style={{ fontSize: 17, fontWeight: 600, letterSpacing: "-.01em" }}>{label(p.uid, p.name)}</span>
-                      {isLast && <span className="pill pill-brasa">Último</span>}
+                      {isLast && <span className="pill pill-brasa">{t.lastPill}</span>}
                     </span>
                     <span className="num" style={{ fontSize: 24, fontWeight: 500, letterSpacing: "-.02em" }}>
                       {p.ms}
-                      <span style={{ marginLeft: 4, fontSize: 13, fontWeight: 400, color: "var(--ink-2)" }}>{GAMES[game].unit}</span>
+                      <span style={{ marginLeft: 4, fontSize: 13, fontWeight: 400, color: "var(--ink-2)" }}>{gameUnit(game, locale)}</span>
                     </span>
                   </li>
                 );
@@ -191,7 +197,7 @@ function View({ billId, uid, resultsOnly, name, isMember, joinedAt, members, par
                 <li key={p.uid} className="list-row">
                   <span style={{ fontSize: 17, fontWeight: 600, paddingLeft: 42 }}>{label(p.uid, p.name)}</span>
                   <span className="row muted" style={{ fontSize: 14 }}>
-                    <span className="spinner" style={{ width: 14, height: 14, borderWidth: 2 }} /> Jugando
+                    <span className="spinner" style={{ width: 14, height: 14, borderWidth: 2 }} /> {t.playingPill}
                   </span>
                 </li>
               ))}
@@ -200,12 +206,12 @@ function View({ billId, uid, resultsOnly, name, isMember, joinedAt, members, par
 
           {!ranked && !chance && board.done.length > 0 && (
             <section className="panel">
-              <p className="eyebrow" style={{ fontWeight: 500 }}>Latido grupal{!board.allDone && " · parcial"}</p>
+              <p className="eyebrow" style={{ fontWeight: 500 }}>{gameTitle("latido", locale)}{!board.allDone && t.partialSuffix}</p>
               <p className="num" style={{ marginTop: 10, fontSize: 48, fontWeight: 500, lineHeight: 1, letterSpacing: "-.04em", color: "var(--menta-on-panel)" }}>
                 {board.syncPct}%
               </p>
               <p style={{ marginTop: 10, fontSize: 14, lineHeight: 1.45, color: "#b3b3ba" }}>
-                Sincronía del grupo · desfase promedio {board.avgMs} ms
+                {t.groupSyncLine(board.avgMs)}
               </p>
             </section>
           )}
@@ -223,14 +229,10 @@ function View({ billId, uid, resultsOnly, name, isMember, joinedAt, members, par
           )}
 
           {!chance && board.pending.length > 0 && (
-            <p className="lede" style={{ fontSize: 15 }}>
-              Esperando a que termine todo el grupo… ({board.done.length} de {playerCount})
-            </p>
+            <p className="lede" style={{ fontSize: 15 }}>{t.waitingGroup(board.done.length, playerCount)}</p>
           )}
           {!chance && board.allDone && playerCount === 1 && (
-            <p className="lede" style={{ fontSize: 15 }}>
-              Jugaste solo. Invita a tu grupo con el QR para competir.
-            </p>
+            <p className="lede" style={{ fontSize: 15 }}>{t.playedSolo}</p>
           )}
         </>
       ) : (
@@ -241,10 +243,10 @@ function View({ billId, uid, resultsOnly, name, isMember, joinedAt, members, par
       {r.error && <div className="error" role="alert">{r.error}</div>}
 
       <div className="stack" style={{ marginTop: "auto", gap: 12 }}>
-        {(resultsOnly ? guestPayout : surchargeInfo) && <p className="eyebrow">El ajuste se aplica una sola vez</p>}
-        <button className="btn btn-primary btn-block" onClick={() => go(`/b/${billId}/resumen`)}>Ver el resumen final</button>
+        {(resultsOnly ? guestPayout : surchargeInfo) && <p className="eyebrow">{t.adjustmentOnceNote}</p>}
+        <button className="btn btn-primary btn-block" onClick={() => go(`/b/${billId}/resumen`)}>{t.viewFinalSummary}</button>
         {!closedAt && (
-          <button className="btn btn-ghost btn-block" onClick={() => go(`/b/${billId}/ronda`)}>Otra ronda</button>
+          <button className="btn btn-ghost btn-block" onClick={() => go(`/b/${billId}/ronda`)}>{t.anotherRound}</button>
         )}
       </div>
     </main>

@@ -4,7 +4,9 @@ import { SheetClose } from "@/components/SheetClose";
 import { describePayout, type PagosModel } from "@/features/pagos";
 import { failureMessage } from "@/shared/errors";
 import { appendBankDetails, whatsappShareUrl, type SummaryBankBlock } from "@/shared/summary";
+import { useLocale } from "@/shared/useLocale";
 import { requestBillSummary } from "../api/summary";
+import { MESA_DETAIL_COPY } from "../domain/copyDetail";
 import type { MesaModel } from "../hooks/useMesa";
 
 type Props = {
@@ -16,6 +18,8 @@ type Props = {
 
 /** Arma y comparte un resumen breve para WhatsApp al cerrar la salida. */
 export function ShareSummarySheet({ trigger, mesa, pagos, onDismiss }: Props) {
+  const locale = useLocale();
+  const t = MESA_DETAIL_COPY[locale];
   const { billId, members, transfers, payoutsExpired, nameOf } = mesa;
   const [baseText, setBaseText] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -26,16 +30,16 @@ export function ShareSummarySheet({ trigger, mesa, pagos, onDismiss }: Props) {
   const load = useCallback(async (signal?: AbortSignal) => {
     setLoading(true);
     setError(null);
-    const { data, error: reqError } = await requestBillSummary(billId, signal);
+    const { data, error: reqError } = await requestBillSummary(billId, locale, signal);
     if (signal?.aborted) return;
     if (reqError || !data?.text) {
-      setError(failureMessage(reqError ?? { message: "" }, "No pudimos armar el resumen. Intenta de nuevo."));
+      setError(failureMessage(reqError ?? { message: "" }, MESA_DETAIL_COPY[locale].summaryLoadError));
       setBaseText(null);
     } else {
       setBaseText(data.text);
     }
     setLoading(false);
-  }, [billId]);
+  }, [billId, locale]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -45,20 +49,20 @@ export function ShareSummarySheet({ trigger, mesa, pagos, onDismiss }: Props) {
 
   const bankBlocks = useMemo<SummaryBankBlock[]>(() => {
     if (payoutsExpired) return [];
-    const payeeIds = Array.from(new Set(transfers.map((t) => t.to)));
+    const payeeIds = Array.from(new Set(transfers.map((tr) => tr.to)));
     return payeeIds.flatMap((payeeId) => {
       const details = pagos.details.find((p) => p.user_id === payeeId);
       if (!details) return [];
-      const lines = describePayout(details).map(({ label, value }) => `${label}: ${value}`);
+      const lines = describePayout(details, locale).map(({ label, value }) => `${label}: ${value}`);
       const payeeName = members.find((m) => m.user_id === payeeId)?.name ?? nameOf(payeeId);
       return lines.length > 0 ? [{ payeeName, lines }] : [];
     });
-  }, [payoutsExpired, transfers, pagos.details, members, nameOf]);
+  }, [payoutsExpired, transfers, pagos.details, members, nameOf, locale]);
 
   const finalText = useMemo(() => {
     if (!baseText) return "";
-    return includeBank ? appendBankDetails(baseText, bankBlocks) : baseText;
-  }, [baseText, includeBank, bankBlocks]);
+    return includeBank ? appendBankDetails(baseText, bankBlocks, locale) : baseText;
+  }, [baseText, includeBank, bankBlocks, locale]);
 
   async function copyText() {
     if (!finalText) return;
@@ -75,13 +79,13 @@ export function ShareSummarySheet({ trigger, mesa, pagos, onDismiss }: Props) {
     <ModalSheet labelledBy="share-summary-title" trigger={trigger} onDismiss={onDismiss}>
       <div className="sheet">
         <div className="sheet-head">
-          <h2 id="share-summary-title" style={{ fontSize: 20 }}>Resumen para enviar</h2>
+          <h2 id="share-summary-title" style={{ fontSize: 20 }}>{t.summarySheetTitle}</h2>
           <SheetClose onClick={onDismiss} />
         </div>
 
         {loading && (
           <p className="row muted" style={{ fontSize: 14, padding: "12px 0" }}>
-            <span className="spinner" style={{ width: 16, height: 16, borderWidth: 2 }} /> Armando resumen…
+            <span className="spinner" style={{ width: 16, height: 16, borderWidth: 2 }} /> {t.buildingSummary}
           </p>
         )}
 
@@ -89,14 +93,14 @@ export function ShareSummarySheet({ trigger, mesa, pagos, onDismiss }: Props) {
           <div className="stack" style={{ gap: 12 }}>
             <div className="error" role="alert">{error}</div>
             <button type="button" className="btn btn-primary btn-md" onClick={() => void load()}>
-              Reintentar
+              {t.retryBtn}
             </button>
           </div>
         )}
 
         {!loading && !error && baseText && (
           <div className="stack" style={{ gap: 14 }}>
-            <pre className="summary-preview" aria-label="Texto del resumen">{finalText}</pre>
+            <pre className="summary-preview" aria-label={t.summaryPreviewAria}>{finalText}</pre>
 
             {bankBlocks.length > 0 ? (
               <label className="summary-toggle">
@@ -105,12 +109,10 @@ export function ShareSummarySheet({ trigger, mesa, pagos, onDismiss }: Props) {
                   checked={includeBank}
                   onChange={(e) => setIncludeBank(e.target.checked)}
                 />
-                <span>Incluir datos para transferir</span>
+                <span>{t.includeBankLabel}</span>
               </label>
             ) : (
-              <p className="muted" style={{ fontSize: 13 }}>
-                No se incluyen datos bancarios porque no hay datos guardados vigentes.
-              </p>
+              <p className="muted" style={{ fontSize: 13 }}>{t.noBankDetailsNote}</p>
             )}
 
             <div className="stack" style={{ gap: 8 }}>
@@ -121,10 +123,10 @@ export function ShareSummarySheet({ trigger, mesa, pagos, onDismiss }: Props) {
                 rel="noopener noreferrer"
                 data-sheet-focus
               >
-                Abrir en WhatsApp
+                {t.openWhatsApp}
               </a>
               <button type="button" className="btn btn-ghost btn-md btn-block" onClick={() => void copyText()}>
-                {copied ? "Resumen copiado" : "Copiar texto"}
+                {copied ? t.summaryCopied : t.copyTextBtn}
               </button>
             </div>
           </div>

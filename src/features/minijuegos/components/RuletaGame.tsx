@@ -1,8 +1,13 @@
 import { useEffect, useState } from "react";
-import type { Member } from "@/features/cuenta";
+import { LanguageToggle } from "@/components/LanguageToggle";
 import { Mark } from "@/components/Logo";
+import type { Member } from "@/features/cuenta";
+import { setLocale } from "@/shared/locale";
 import { go } from "@/shared/navigation";
+import { useLocale } from "@/shared/useLocale";
+import { gameTitle } from "../domain/gameCopy";
 import { playsRound, type GameRound } from "../domain/games";
+import { MINIGAMES_UI } from "../domain/uiCopy";
 import { gameColors } from "./GameCover";
 
 const SLICE_COLORS = ["#ffd23f", "#2ee59d", "#ff5a1f", "#4b4cf0", "#ff9ec4", "#38bdf8", "#a855f7", "#fb923c"];
@@ -29,6 +34,8 @@ function shortName(name: string) {
 export function RuletaGame({ round, members, uid, billId }: {
   round: GameRound; members: Member[]; uid: string; billId: string;
 }) {
+  const locale = useLocale();
+  const t = MINIGAMES_UI[locale];
   const players = members
     .filter((m) => playsRound(m.user_id, m.joined_at, round))
     .sort((a, b) => a.user_id.localeCompare(b.user_id));
@@ -58,22 +65,21 @@ export function RuletaGame({ round, members, uid, billId }: {
   }, [round.id]);
 
   const isWinner = winner?.user_id === uid;
-  const headline = !settled ? "Girando…" : isWinner ? "No pagas" : `${winner?.name ?? "Ganador"} no paga`;
-  const sub = !settled
-    ? "Una persona del grupo se salva de pagar su parte."
-    : isWinner
-      ? "Tu consumo y propina se reparten en partes iguales entre los demás."
-      : "Su consumo y propina se reparten en partes iguales entre los demás.";
+  const headline = !settled ? t.spinning : isWinner ? t.youPayNothing : t.otherPaysNothing(winner?.name ?? t.winnerFallback);
+  const sub = !settled ? t.rouletteWaitSub : isWinner ? t.rouletteWinSelf : t.rouletteWinOther;
 
   return (
     <div className="game done" style={gameColors("ruleta")}>
       <div className="topbar">
         <span className="brand" style={{ color: "inherit" }}><Mark /><span>Divider</span></span>
-        <span className="mono" style={{ fontSize: 13, fontWeight: 500, letterSpacing: ".04em" }}>Azar · Uno no paga</span>
+        <div className="row" style={{ gap: 8 }}>
+          <span className="mono" style={{ fontSize: 13, fontWeight: 500, letterSpacing: ".04em" }}>{t.rouletteTag}</span>
+          <LanguageToggle locale={locale} onChange={setLocale} tone="dark" />
+        </div>
       </div>
 
       <div className="row" style={{ gap: 8, marginTop: 20 }}><span className="seg" /></div>
-      <p className="mono" style={{ marginTop: 24, fontSize: 13, fontWeight: 500, letterSpacing: ".04em" }}>Ruleta</p>
+      <p className="mono" style={{ marginTop: 24, fontSize: 13, fontWeight: 500, letterSpacing: ".04em" }}>{gameTitle("ruleta", locale)}</p>
 
       <div className="chance-stage" aria-live="polite">
         <div className="wheel-wrap" aria-hidden="true">
@@ -104,7 +110,7 @@ export function RuletaGame({ round, members, uid, billId }: {
                     fontSize={players.length > 6 ? "11" : "13"}
                     fill="#0a0a0b"
                   >
-                    {shortName(player.user_id === uid ? "Tú" : player.name)}
+                    {shortName(player.user_id === uid ? t.you : player.name)}
                   </text>
                 </g>
               );
@@ -122,15 +128,15 @@ export function RuletaGame({ round, members, uid, billId }: {
         {settled ? (
           <>
             <button type="button" className="btn btn-primary btn-block" onClick={() => go(`/b/${billId}/ranking`)}>
-              Ver resultado
+              {t.viewResult}
             </button>
             <button type="button" className="btn btn-ghost btn-block" onClick={() => go(`/b/${billId}/resumen`)}>
-              Ver el resumen final
+              {t.viewFinalSummary}
             </button>
           </>
         ) : (
           <p className="mono" style={{ textAlign: "center", fontSize: 13 }}>
-            Participan {players.length} personas
+            {t.participantsCount(players.length)}
           </p>
         )}
       </div>

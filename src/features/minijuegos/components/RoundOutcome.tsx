@@ -1,6 +1,9 @@
 import { money } from "@/shared/format";
-import { coinWon, GAMES, isChanceGame, type GameRound, type RoundLeaderboard } from "../domain/games";
+import { useLocale } from "@/shared/useLocale";
+import { COIN_SIDE_TEXT, gameTitle } from "../domain/gameCopy";
+import { coinWon, isChanceGame, type GameRound, type RoundLeaderboard } from "../domain/games";
 import type { RoundSurcharge } from "../domain/payout";
+import { MINIGAMES_UI, type MinigamesUiCopy } from "../domain/uiCopy";
 
 type LabelFn = (uid: string, name: string) => string;
 
@@ -8,27 +11,28 @@ function listMoney(items: { uid: string; name: string; amount: number }[], label
   return items.map((item) => `${label(item.uid, item.name)} ${money(item.amount, currency)}`).join(", ");
 }
 
-function discountSummary(info: RoundSurcharge, label: LabelFn, currency: string) {
+function discountSummary(info: RoundSurcharge, label: LabelFn, currency: string, t: MinigamesUiCopy) {
   if (info.others.every((o) => o.discount === info.each)) {
     const names = info.others.map((o) => label(o.uid, o.name)).join(", ");
-    return `${names} ${info.others.length > 1 ? "ahorran" : "ahorra"} ${money(info.each, currency)} cada uno.`;
+    return t.saveEach(names, info.others.length > 1, money(info.each, currency));
   }
-  return `Descuentos: ${listMoney(info.others.map((o) => ({ uid: o.uid, name: o.name, amount: o.discount })), label, currency)}.`;
+  return t.discountsList(listMoney(info.others.map((o) => ({ uid: o.uid, name: o.name, amount: o.discount })), label, currency));
 }
 
-function extraSummary(info: RoundSurcharge, label: LabelFn, currency: string) {
+function extraSummary(info: RoundSurcharge, label: LabelFn, currency: string, t: MinigamesUiCopy) {
   if (info.losers.every((l) => l.extra === info.each)) {
     const names = info.losers.map((l) => label(l.uid, l.name)).join(", ");
-    return `${names} ${info.losers.length > 1 ? "suman" : "suma"} ${money(info.each, currency)} cada uno.`;
+    return t.addEach(names, info.losers.length > 1, money(info.each, currency));
   }
-  return `Recargos: ${listMoney(info.losers.map((l) => ({ uid: l.uid, name: l.name, amount: l.extra })), label, currency)}.`;
+  return t.surchargesList(listMoney(info.losers.map((l) => ({ uid: l.uid, name: l.name, amount: l.extra })), label, currency));
 }
 
 /** Lista de participantes para una ronda de azar (Ruleta o Cara o sello). */
 export function ChanceParticipants({ round, board, payout, uid, currency }: {
   round: GameRound; board: RoundLeaderboard; payout: RoundSurcharge | null; uid: string; currency: string;
 }) {
-  const label: LabelFn = (u, n) => (u === uid ? "Tú" : n);
+  const t = MINIGAMES_UI[useLocale()];
+  const label: LabelFn = (u, n) => (u === uid ? t.you : n);
   const extraByUid = new Map(payout?.losers.map((l) => [l.uid, l.extra]) ?? []);
   const discountByUid = new Map(payout?.others.map((o) => [o.uid, o.discount]) ?? []);
 
@@ -41,9 +45,9 @@ export function ChanceParticipants({ round, board, payout, uid, currency }: {
             <li key={p.uid} className="list-row">
               <span className="row" style={{ gap: 8, minWidth: 0 }}>
                 <span style={{ fontSize: 17, fontWeight: 600 }}>{label(p.uid, p.name)}</span>
-                {isTarget && <span className="pill pill-indigo">Se la juega</span>}
+                {isTarget && <span className="pill pill-indigo">{t.challengerPill}</span>}
               </span>
-              <span className="muted" style={{ fontSize: 14 }}>{isTarget ? "Por lanzar" : "Observando"}</span>
+              <span className="muted" style={{ fontSize: 14 }}>{isTarget ? t.aboutToFlip : t.watching}</span>
             </li>
           );
         })}
@@ -68,8 +72,8 @@ export function ChanceParticipants({ round, board, payout, uid, currency }: {
           >
             <span className="row" style={{ flex: 1, gap: 8, minWidth: 0 }}>
               <span style={{ fontSize: 17, fontWeight: 600 }}>{label(p.uid, p.name)}</span>
-              {freePass && <span className="pill pill-menta">No paga</span>}
-              {paysDouble && <span className="pill pill-brasa">Paga doble</span>}
+              {freePass && <span className="pill pill-menta">{t.noPayPill}</span>}
+              {paysDouble && <span className="pill pill-brasa">{t.doublePayPill}</span>}
             </span>
             <span className="num" style={{ fontSize: 18, fontWeight: 500, color: discount > 0 ? "var(--menta-ink)" : extra > 0 ? "var(--brasa-ink)" : "var(--muted)" }}>
               {discount > 0 ? `−${money(discount, currency)}` : extra > 0 ? `+${money(extra, currency)}` : "$0"}
@@ -85,26 +89,30 @@ export function ChanceParticipants({ round, board, payout, uid, currency }: {
 export function PayoutPanel({ round, number, info, uid, currency, activeForClose, guest }: {
   round: GameRound; number: number; info: RoundSurcharge; uid: string; currency: string; activeForClose: boolean; guest: boolean;
 }) {
-  const label: LabelFn = (u, n) => (u === uid ? "Tú" : n);
-  const closeNote = activeForClose ? "" : " Este ajuste no se incluye en el cierre.";
+  const locale = useLocale();
+  const t = MINIGAMES_UI[locale];
+  const label: LabelFn = (u, n) => (u === uid ? t.you : n);
+  const closeNote = activeForClose ? "" : t.notIncludedInClose;
 
   if (isChanceGame(round.game)) {
     const won = round.game === "ruleta" || coinWon(round) === true;
+    const coinText = round.coin_result ? COIN_SIDE_TEXT[locale][round.coin_result].toLowerCase() : "";
     const eyebrow = round.game === "ruleta"
-      ? `Ruleta · Ronda ${number} · Uno no paga`
-      : `Cara o sello · Ronda ${number} · Salió ${round.coin_result ?? ""}`;
+      ? t.rouletteOutcomeEyebrow(number)
+      : t.coinOutcomeEyebrow(number, coinText);
     const target = won ? info.others[0] : info.losers[0];
-    const targetName = target ? (target.uid === uid ? "Tú" : target.name) : "Ganador";
+    const isSelf = target?.uid === uid;
+    const targetName = target ? (isSelf ? t.you : target.name) : t.winnerFallback;
     const headline = won
-      ? (target?.uid === uid ? "No pagas" : `${targetName} no paga`)
-      : (target?.uid === uid ? "Pagas doble" : `${targetName} paga doble`);
+      ? (isSelf ? t.youPayNothing : t.otherPaysNothing(targetName))
+      : (isSelf ? t.youPayDouble : t.otherPaysDouble(targetName));
     const detail = info.extra === 0
-      ? "Aún no hay montos asignados para esa persona. Cuando elijan sus consumos se actualizará en el resumen."
+      ? t.noAmountsYet
       : won
-        ? `${target?.uid === uid ? "Ahorras" : `${targetName} ahorra`} ${money(info.extra, currency)}. ${extraSummary(info, label, currency)}`
-        : `${target?.uid === uid ? "Pagas" : `${targetName} paga`} +${money(info.extra, currency)} extra. ${discountSummary(info, label, currency)}`;
+        ? t.chanceWonDetail(isSelf, targetName, money(info.extra, currency), extraSummary(info, label, currency, t))
+        : t.chanceLostDetail(isSelf, targetName, money(info.extra, currency), discountSummary(info, label, currency, t));
     return (
-      <section className="panel" aria-label="Resultado del ajuste">
+      <section className="panel" aria-label={t.adjustmentResultAria}>
         <p className="eyebrow" style={{ fontWeight: 500 }}>{eyebrow}</p>
         <p style={{ marginTop: 10, fontSize: 34, fontWeight: 600, lineHeight: 1.05, letterSpacing: "-.03em", color: won ? "var(--menta-on-panel)" : "var(--brasa-on-panel)" }}>
           {headline}
@@ -118,46 +126,43 @@ export function PayoutPanel({ round, number, info, uid, currency, activeForClose
 
   const fixed = round.castigo_kind === "monto";
   const header = fixed
-    ? `Recargo fijo ${money(round.castigo_amount ?? info.extra, currency)}`
-    : `Recargo ${round.castigo_pct}%`;
+    ? t.fixedSurchargeHeader(money(round.castigo_amount ?? info.extra, currency))
+    : t.pctSurchargeHeader(round.castigo_pct);
 
   if (guest) {
     return (
-      <section className="panel" aria-label="Resultado del recargo">
+      <section className="panel" aria-label={t.surchargeResultAria}>
         <p className="eyebrow" style={{ fontWeight: 500 }}>
-          {header} · Ronda {number} · {GAMES[round.game].t}
+          {header} · {t.roundTab(number)} · {gameTitle(round.game, locale)}
         </p>
-        <p style={{ marginTop: 10, fontWeight: 600 }}>Quién paga el recargo</p>
+        <p style={{ marginTop: 10, fontWeight: 600 }}>{t.whoPaysSurcharge}</p>
         <dl style={{ margin: "6px 0 0" }}>
           {info.losers.map((payer) => (
             <div className="topbar" key={payer.uid}>
-              <dt>{payer.name}{payer.uid === uid && " (tú)"}</dt>
+              <dt>{payer.name}{payer.uid === uid && t.youLowerParen}</dt>
               <dd className="num" style={{ margin: 0, fontSize: 24, color: "var(--brasa-on-panel)" }}>+{money(payer.extra, currency)}</dd>
             </div>
           ))}
         </dl>
         <p className="muted" style={{ marginTop: 10, fontSize: 14, lineHeight: 1.45 }}>
-          {discountSummary(info, label, currency)}{closeNote}
+          {discountSummary(info, label, currency, t)}{closeNote}
         </p>
       </section>
     );
   }
 
-  const tiedNote = info.losers.length > 1
-    ? (fixed ? " (empate: se divide el monto fijo)" : " (empate: cada uno sobre lo suyo)")
-    : "";
+  const tiedNote = info.losers.length > 1 ? (fixed ? t.tiedFixedNote : t.tiedPctNote) : "";
+  const joinWord = locale === "en" ? " and " : " y ";
+  const loserNames = info.losers.map((l) => (l.uid === uid ? (locale === "en" ? "you" : "tú") : l.name)).join(joinWord);
   return (
     <section className="panel">
-      <p className="eyebrow" style={{ fontWeight: 500 }}>{fixed ? `${header} al último` : `${header} sobre su parte`}</p>
+      <p className="eyebrow" style={{ fontWeight: 500 }}>{fixed ? t.fixedToLast(header) : t.pctOnShare(header)}</p>
       <p className="num" style={{ marginTop: 10, fontSize: 48, fontWeight: 500, lineHeight: 1, letterSpacing: "-.04em", color: "var(--brasa-on-panel)" }}>
         +{money(info.extra, currency)}
       </p>
       <p style={{ marginTop: 10, fontSize: 14, lineHeight: 1.45, color: "#b3b3ba" }}>
-        {info.losers.length === 1 && info.losers[0].uid === uid
-          ? "Los pagas tú"
-          : `Los paga${info.losers.length > 1 ? "n" : ""} ${info.losers.map((l) => (l.uid === uid ? "tú" : l.name)).join(" y ")}`}{" "}
-        por quedar último{tiedNote}.{" "}
-        {discountSummary(info, label, currency)}{closeNote}
+        {t.paidByLosers(info.losers.length === 1 && info.losers[0].uid === uid, loserNames, info.losers.length > 1, tiedNote)}{" "}
+        {discountSummary(info, label, currency, t)}{closeNote}
       </p>
     </section>
   );

@@ -1,12 +1,16 @@
 import type { Member } from "@/features/cuenta";
 import type { PagosModel } from "@/features/pagos";
 import { money } from "@/shared/format";
+import { useLocale } from "@/shared/useLocale";
+import { MESA_COPY } from "../domain/copy";
 import { describeLines } from "../domain/tableView";
 import type { MesaModel } from "../hooks/useMesa";
 import { Settlement } from "./Settlement";
 
 /** Total de una persona. Al tocarla se ve qué lo compone. Con `featured`, la propia va destacada y abierta. */
 export function PersonRow({ mesa, member: m, featured = false }: { mesa: MesaModel; member: Member; featured?: boolean }) {
+  const locale = useLocale();
+  const t = MESA_COPY[locale];
   const { split, uid, cur, closed, finalOf, breakdownOf } = mesa;
   const owed = finalOf(m.user_id);
   const tip = split.tips[m.user_id] ?? 0;
@@ -16,20 +20,20 @@ export function PersonRow({ mesa, member: m, featured = false }: { mesa: MesaMod
   const mine = featured && me;
   const row = (
     <>
-      <span className={`avatar${me ? " me" : ""}`} aria-hidden="true">{(me && !featured ? "Tú" : m.name).charAt(0).toUpperCase()}</span>
+      <span className={`avatar${me ? " me" : ""}`} aria-hidden="true">{(me && !featured ? t.you : m.name).charAt(0).toUpperCase()}</span>
       <span style={{ flex: 1, minWidth: 0 }}>
         <span style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 16, fontWeight: mine ? 600 : 500 }}>
-          <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>{me && !featured ? "Tú" : m.name}</span>
-          {mine && <span className="pill pill-menta pill-you">Tú</span>}
+          <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>{me && !featured ? t.you : m.name}</span>
+          {mine && <span className="pill pill-menta pill-you">{t.you}</span>}
         </span>
-        {tip > 0 && <span className="num muted" style={{ display: "block", marginTop: 2, fontSize: 13 }}>Incluye {money(tip, cur)} de propina</span>}
+        {tip > 0 && <span className="num muted" style={{ display: "block", marginTop: 2, fontSize: 13 }}>{t.includesTipAmount(money(tip, cur))}</span>}
       </span>
       {closed || split.owed[m.user_id] > 0 || owed > 0
         ? <span className="num" style={{ fontSize: 18, fontWeight: mine ? 600 : 500 }}>{money(owed, cur)}</span>
-        : <span className="muted" style={{ fontSize: 14 }}>Eligiendo</span>}
+        : <span className="muted" style={{ fontSize: 14 }}>{t.choosing}</span>}
     </>
   );
-  const label = mine ? { role: "group", "aria-label": "Tu parte" } : {};
+  const label = mine ? { role: "group", "aria-label": t.yourPart } : {};
   if (!lines.length && !breakdown) return <div className={`debe-row${mine ? " me" : ""}`} {...label}>{row}</div>;
   return (
     <details className={`debe-item${mine ? " me" : ""}`} open={mine || undefined} {...label}>
@@ -38,7 +42,7 @@ export function PersonRow({ mesa, member: m, featured = false }: { mesa: MesaMod
         <svg className="debe-chevron" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6" /></svg>
       </summary>
       <div className="debe-detail">
-        {lines.length > 0 && <p>{describeLines(lines)}</p>}
+        {lines.length > 0 && <p>{describeLines(lines, locale)}</p>}
         {breakdown && <p className="num">{breakdown}</p>}
       </div>
     </details>
@@ -47,15 +51,17 @@ export function PersonRow({ mesa, member: m, featured = false }: { mesa: MesaMod
 
 /** Lo que debe o paga cada persona, con su detalle. */
 export function EveryoneOwes({ mesa, pagos }: { mesa: MesaModel; pagos: PagosModel }) {
+  const t = MESA_COPY[useLocale()];
   const { members, split, cur, closed, pct } = mesa;
+  const heading = closed ? t.everyonePays : t.everyoneOwes;
   return (
-    <section className="panel" style={{ padding: 24 }} aria-label={closed ? "Cada uno paga" : "Cada uno debe"}>
-      <p className="eyebrow">{closed ? "Cada uno paga" : "Cada uno debe"}</p>
+    <section className="panel" style={{ padding: 24 }} aria-label={heading}>
+      <p className="eyebrow">{heading}</p>
       <div style={{ marginTop: 12 }}>
         {members.map((m) => <PersonRow key={m.user_id} mesa={mesa} member={m} />)}
       </div>
       <div className="bar" style={{ marginTop: 16 }}><div style={{ width: `${pct}%` }} /></div>
-      <p className="num muted" style={{ marginTop: 10, fontSize: 13 }}>{money(split.assigned, cur)} / {money(split.tableTotal, cur)} asignados</p>
+      <p className="num muted" style={{ marginTop: 10, fontSize: 13 }}>{t.assignedRatio(money(split.assigned, cur), money(split.tableTotal, cur))}</p>
       <Settlement mesa={mesa} pagos={pagos} />
     </section>
   );

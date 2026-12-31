@@ -1,6 +1,10 @@
 import { lazy, startTransition, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { checkSession } from "@/features/cuenta";
 import { errorMessage } from "@/shared/errors";
+import { SHARED_COPY } from "@/shared/i18n";
+import { setLocale } from "@/shared/locale";
+import { useLocale } from "@/shared/useLocale";
+import { LanguageToggle } from "@/components/LanguageToggle";
 import { Brand } from "@/components/Logo";
 import { LogoLoader } from "@/components/LogoLoader";
 import { PrivacyFooter } from "@/components/PrivacyFooter";
@@ -70,10 +74,13 @@ function parseHash(): Route {
 }
 
 export function App() {
-  return <><AppContent /><PrivacyFooter href="#/privacidad" label="Privacidad" /></>;
+  const locale = useLocale();
+  return <><AppContent /><PrivacyFooter href="#/privacidad" label={SHARED_COPY[locale].privacy} /></>;
 }
 
 function AppContent() {
+  const locale = useLocale();
+  const t = SHARED_COPY[locale];
   const [route, setRoute] = useState<Route>(parseHash);
   const [uid, setUid] = useState<string | null | undefined>(undefined);
   const [authError, setAuthError] = useState<string | null>(null);
@@ -121,19 +128,19 @@ function AppContent() {
   }, [activeAppRoute, inTable, uid]);
 
   if (route.name === "landing") return <Home onSession={onSession} />;
-  if (route.name === "privacidad") return <Suspense key="privacidad" fallback={<LogoLoader label="Cargando pantalla…" />}><Privacidad /></Suspense>;
+  if (route.name === "privacidad") return <Suspense key="privacidad" fallback={<LogoLoader label={t.loadingScreen} />}><Privacidad /></Suspense>;
 
   if (authError) {
     return (
       <main className="app">
-        <header className="topbar"><Brand /></header>
+        <header className="topbar"><Brand /><LanguageToggle locale={locale} onChange={setLocale} /></header>
         <div className="error" role="alert">{authError}</div>
-        <button type="button" className="btn btn-primary btn-block" onClick={connect}>Reintentar</button>
-        <a href="#/como-funciona" className="btn btn-ghost btn-block">Cómo funciona</a>
+        <button type="button" className="btn btn-primary btn-block" onClick={connect}>{t.retry}</button>
+        <a href="#/como-funciona" className="btn btn-ghost btn-block">{t.howItWorks}</a>
       </main>
     );
   }
-  const label = route.name === "salidas" ? "Cargando tus salidas…" : "Cargando pantalla…";
+  const label = route.name === "salidas" ? t.loadingOutings : t.loadingScreen;
   if (uid === undefined) return <LogoLoader label={label} />;
 
   return (
@@ -144,17 +151,17 @@ function AppContent() {
         : route.name === "group" ? (
           uid ? <Grupo groupId={route.groupId} uid={uid} /> : (
             <main className="app">
-              <header className="topbar"><Brand /></header>
-              <p className="error" role="alert">No tienes una sesión para este grupo. Pide el enlace para volver a unirte.</p>
-              <a href="#/salidas" className="btn btn-primary btn-block">Ir a Mis salidas</a>
+              <header className="topbar"><Brand /><LanguageToggle locale={locale} onChange={setLocale} /></header>
+              <p className="error" role="alert">{t.noGroupSession}</p>
+              <a href="#/salidas" className="btn btn-primary btn-block">{t.goToMyOutings}</a>
             </main>
           )
         )
         : uid ? renderScreen(route, uid) : (
           <main className="app">
-            <header className="topbar"><Brand /></header>
-            <p className="error" role="alert">No tienes una sesión para esta salida. Pide el código para volver a unirte.</p>
-            <a href="#/unirse" className="btn btn-primary btn-block">Tengo un código</a>
+            <header className="topbar"><Brand /><LanguageToggle locale={locale} onChange={setLocale} /></header>
+            <p className="error" role="alert">{t.noBillSession}</p>
+            <a href="#/unirse" className="btn btn-primary btn-block">{t.haveCode}</a>
           </main>
         )}
     </Suspense>

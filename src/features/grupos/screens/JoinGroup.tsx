@@ -1,12 +1,18 @@
 import { useState } from "react";
+import { LanguageToggle } from "@/components/LanguageToggle";
 import { Brand } from "@/components/Logo";
 import { ensureSession } from "@/features/cuenta";
 import { failureMessage } from "@/shared/errors";
+import { setLocale } from "@/shared/locale";
 import { go } from "@/shared/navigation";
 import { storedName } from "@/shared/storedName";
+import { useLocale } from "@/shared/useLocale";
 import { joinGroup } from "../api/grupos";
+import { GRUPOS_COPY } from "../domain/copy";
 
 export function JoinGroup({ code: initialCode = "", onSession }: { code?: string; onSession: (uid: string) => void }) {
+  const locale = useLocale();
+  const t = GRUPOS_COPY[locale];
   const [code, setCode] = useState(initialCode.toUpperCase());
   const [name, setName] = useState(() => storedName.get());
   const [busy, setBusy] = useState(false);
@@ -27,15 +33,15 @@ export function JoinGroup({ code: initialCode = "", onSession }: { code?: string
       if (reqError || !data) {
         setError(
           reqError?.message === "group not found"
-            ? "No encontramos un grupo con ese código."
-            : failureMessage(reqError ?? { message: "" }, "No pudimos sumarte al grupo. Intenta de nuevo."),
+            ? t.groupNotFound
+            : failureMessage(reqError ?? { message: "" }, t.joinError),
         );
         setBusy(false);
         return;
       }
       go(`/grupos/${data.id}`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "No pudimos sumarte al grupo. Intenta de nuevo.");
+      setError(err instanceof Error ? err.message : t.joinError);
       setBusy(false);
     }
   }
@@ -44,37 +50,38 @@ export function JoinGroup({ code: initialCode = "", onSession }: { code?: string
     <main className="app">
       <header className="topbar">
         <Brand />
-        <a href="#/salidas" className="btn btn-ghost btn-sm">Mis salidas</a>
+        <div className="topbar-right">
+          <a href="#/salidas" className="btn btn-ghost btn-sm">{t.myOutings}</a>
+          <LanguageToggle locale={locale} onChange={setLocale} />
+        </div>
       </header>
       <div style={{ marginTop: 8 }}>
-        <p className="eyebrow">Grupo recurrente</p>
-        <h1 className="h-screen" style={{ marginTop: 8 }}>Entrar al grupo</h1>
-        <p className="lede" style={{ marginTop: 10 }}>
-          Te sumas una sola vez con tu sesión de invitado y verás las salidas del grupo directo en Mis salidas.
-        </p>
+        <p className="eyebrow">{t.recurringEyebrow}</p>
+        <h1 className="h-screen" style={{ marginTop: 8 }}>{t.joinTitle}</h1>
+        <p className="lede" style={{ marginTop: 10 }}>{t.joinLede}</p>
       </div>
       <form className="stack" style={{ gap: 14, marginTop: 8 }} onSubmit={(e) => { void submit(e); }}>
         {!initialCode && (
           <label className="field">
-            <span>Código del grupo</span>
+            <span>{t.groupCodeLabel}</span>
             <input
               type="text"
               maxLength={8}
               value={code}
               onChange={(e) => setCode(e.target.value.toUpperCase())}
-              placeholder="Ej. A1B2C3"
+              placeholder={t.groupCodePlaceholder}
               required
             />
           </label>
         )}
         <label className="field">
-          <span>Tu nombre</span>
+          <span>{t.yourNameLabel}</span>
           <input
             type="text"
             maxLength={40}
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="Ej. Cata"
+            placeholder={t.yourNamePlaceholder}
             required
           />
         </label>
@@ -84,7 +91,7 @@ export function JoinGroup({ code: initialCode = "", onSession }: { code?: string
           className="btn btn-primary btn-block"
           disabled={busy || !code.trim() || !name.trim()}
         >
-          {busy ? "Entrando…" : "Entrar al grupo"}
+          {busy ? t.joining : t.joinBtn}
         </button>
       </form>
     </main>

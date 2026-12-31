@@ -38,6 +38,28 @@ describe("draftVerifiedSummary", () => {
     }
   });
 
+  it("redacta y respalda en inglés cuando locale es en", async () => {
+    const ok = await draftVerifiedSummary(
+      sample,
+      async (_input, locale) => ({
+        text: locale === "en"
+          ? "Here is the summary for La Fuente, total $12,000. Ana covered $7,000 and Diego $5,000. Diego pays $5,000 to Ana."
+          : "",
+      }),
+      "en",
+    );
+    expect(ok.source).toBe("bedrock");
+    expect(ok.text).toContain("Here is the summary for La Fuente");
+
+    const fallback = await draftVerifiedSummary(
+      sample,
+      async () => ({ text: "Wrong numbers: Ana $8,000 and Diego $4,000." }),
+      "en",
+    );
+    expect(fallback.source).toBe("template");
+    expect(fallback.text).toBe(buildFixedSummary(sample, "en"));
+  });
+
   it("vuelve a la plantilla fija si Bedrock cambia un número", async () => {
     const result = await draftVerifiedSummary(sample, async () => ({
       text: "Así quedó La Fuente, total $12.000. Ana puso $7.500 y Diego $4.500. Diego le transfiere $4.500 a Ana.",
