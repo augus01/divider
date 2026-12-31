@@ -121,3 +121,31 @@ test("el anfitrión abre la foto de la boleta desde la revisión", async ({ page
   await page.getByRole("button", { name: /^Ver foto de / }).click();
   await expect(page.getByRole("dialog", { name: /^Foto de / }).getByRole("img", { name: /^Foto de la boleta/ })).toBeVisible();
 });
+
+test("el enlace de privacidad queda al fondo en las pantallas cortas", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route("**/api/session", (route) => route.fulfill({ json: { uid: "guest" } }));
+  await page.route("**/api/data/**", (route) => route.fulfill({ json: [] }));
+  for (const target of ["/#/unirse", "/#/salidas"]) {
+    await page.goto(target);
+    const link = page.getByRole("contentinfo").getByRole("link", { name: "Privacidad" });
+    await expect(link).toBeVisible();
+    const box = (await link.boundingBox())!;
+    expect(844 - (box.y + box.height)).toBeLessThanOrEqual(40);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  }
+});
+
+test("el enlace de privacidad queda al fondo de la salida, sobre las burbujas", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await stubTable(page, "host", null);
+  await page.goto(`/#/b/${billId}`);
+  const link = page.getByRole("contentinfo").getByRole("link", { name: "Privacidad" });
+  await expect(link).toBeVisible();
+  const box = (await link.boundingBox())!;
+  const bubble = (await page.locator(".bubble-circle").first().boundingBox())!;
+  const footer = (await page.getByRole("contentinfo").boundingBox())!;
+  expect(box.y).toBeGreaterThan(844 - 180);
+  expect(box.y + box.height).toBeLessThanOrEqual(bubble.y);
+  expect(Math.round(footer.y + footer.height)).toBeGreaterThanOrEqual(843);
+});

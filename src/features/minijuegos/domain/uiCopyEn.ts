@@ -25,7 +25,6 @@ export const MINIGAMES_UI_EN: MinigamesUiCopy = {
   readyProgress: (ready, total) => `${ready} of ${total} ready`,
   readyBarAria: "Ready members",
   levelBtn: "Level",
-  notApplicable: "N/A",
   starting: "Starting…",
   needTwoPlayers: "You need at least 2 people in the lobby",
   enterFixedAmount: "Enter a fixed amount to start",

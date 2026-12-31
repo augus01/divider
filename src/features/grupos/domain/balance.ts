@@ -32,6 +32,7 @@ export type GroupBillRow = {
   created_at: string;
   closed_at: string | null;
   people: number;
+  is_member: boolean;
 };
 
 export type GroupLedgerBill = {

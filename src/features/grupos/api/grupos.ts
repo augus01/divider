@@ -37,6 +37,10 @@ export function createGroupBill(groupId: string) {
   return rpc<Bill>("create_group_bill", { p_group_id: groupId });
 }
 
+export function joinGroupBill(billId: string) {
+  return rpc("join_group_bill", { p_bill_id: billId });
+}
+
 export function fetchGroupLedger(groupId: string, signal?: AbortSignal) {
   return rpc<GroupLedger>("get_group_ledger", { p_group_id: groupId }, signal);
 }

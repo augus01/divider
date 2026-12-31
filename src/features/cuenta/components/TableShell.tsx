@@ -37,7 +37,7 @@ export function TableShell({ data, uid, tab: current, children }: { data: TableD
           </a>
           <div className="table-top-meta">
             {bill.is_demo && <span className="pill pill-indigo">{t.demo}</span>}
-            <span className="pill pill-outline"><span className="table-word">{t.tableCodeWord}</span>{bill.code} · {t.personCount(members.length)}</span>
+            <span className="pill pill-outline"><span className="table-word">{t.tableCodeWord}</span>{bill.code}</span>
             <LanguageToggle locale={locale} onChange={setLocale} />
           </div>
         </div>

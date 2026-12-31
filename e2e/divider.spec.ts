@@ -508,8 +508,12 @@ test("the table keeps its round bubbles, the back link and the code in view, fro
       await expect(page.locator(".table-top").getByRole("link", { name: "Mis salidas" })).toBeInViewport({ ratio: 1 });
       await expect(tableNav(page).getByRole("link", { name: "Salidas" })).toHaveCount(0);
       await expect(page.locator(".table-top .pill")).toBeInViewport({ ratio: 1 });
-      await expect(page.locator(".table-top .pill")).toContainText(`${code} · 1 persona`);
+      await expect(page.locator(".table-top .pill")).toContainText(code);
+      await expect(page.locator(".table-top .pill")).not.toContainText("persona");
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      if (width <= 390) {
+        expect((await page.locator(".table-top > div").first().boundingBox())!.height).toBeLessThanOrEqual(60);
+      }
       const circles = page.locator(".bubble-circle");
       await expect(circles).toHaveCount(4);
       const boxes = await circles.evaluateAll((all) => all.map((el) => el.getBoundingClientRect().toJSON()));
@@ -1450,7 +1454,7 @@ test("each receipt keeps its own tip, inferred or edited, and closing shows the 
     if (body.p_receipt.status === "review") body.p_receipt.tip_pct = 10;
     await route.continue({ postData: JSON.stringify(body) });
   });
-  await page.getByRole("button", { name: /Probar sin boleta/ }).click();
+  await page.getByRole("button", { name: /Boleta de prueba/ }).click();
   await expect(page.getByText("+ propina sugerida 10%: $1.000")).toBeVisible();
   await page.getByRole("button", { name: /^Partes iguales/ }).click();
   const code = await page.locator(".qr-code").textContent();
@@ -1544,7 +1548,7 @@ test("an unfinished extra receipt stays out of the total and blocks closing unti
   await page.getByRole("button", { name: "Todo bien, crear la salida" }).click();
   await page.getByRole("button", { name: "Ir a la salida" }).click();
   await page.getByRole("button", { name: "Agregar otra boleta" }).click();
-  await page.getByRole("button", { name: /Probar sin boleta/ }).click();
+  await page.getByRole("button", { name: /Boleta de prueba/ }).click();
   await expect(page.getByRole("heading", { name: "¿Cómo la dividen?" })).toBeVisible();
   await page.evaluate(() => { location.hash = location.hash.replace(/\/division.*/, ""); });
 
@@ -1565,7 +1569,7 @@ test("an unfinished extra receipt stays out of the total and blocks closing unti
 test("after a scan, an equal split goes straight to the QR, or to the table for an extra receipt", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await createBill(page);
-  await page.getByRole("button", { name: /Probar sin boleta/ }).click();
+  await page.getByRole("button", { name: /Boleta de prueba/ }).click();
   await expect(page.getByRole("heading", { name: "¿Cómo la dividen?" })).toBeVisible();
   await expect(page.getByText("$10.000")).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("split-choice.png") });
@@ -1588,7 +1592,7 @@ test("after a scan, an equal split goes straight to the QR, or to the table for 
   await expect(yourPart(page)).toContainText("$10.000");
 
   await page.getByRole("button", { name: "Agregar otra boleta" }).click();
-  await page.getByRole("button", { name: /Probar sin boleta/ }).click();
+  await page.getByRole("button", { name: /Boleta de prueba/ }).click();
   await expect(page.getByText("Otra boleta", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: /^Partes iguales/ }).click();
   await expect(yourPart(page)).toContainText("$26.000");
@@ -1597,7 +1601,7 @@ test("after a scan, an equal split goes straight to the QR, or to the table for 
 
 test("an equal split that would drop a claimed item explains it in Spanish", async ({ page }) => {
   await createBill(page);
-  await page.getByRole("button", { name: /Probar sin boleta/ }).click();
+  await page.getByRole("button", { name: /Boleta de prueba/ }).click();
   await page.getByRole("button", { name: /^Por ítem/ }).click();
   await page.getByRole("button", { name: "Todo bien, crear la salida" }).click();
   await page.getByRole("button", { name: "Ir a la salida" }).click();
@@ -1629,7 +1633,7 @@ test("a scan without a readable total asks for it before splitting equally", asy
     if (body.p_receipt.status === "review") Object.assign(body.p_receipt, { total: null, parse_ok: false });
     await route.continue({ postData: JSON.stringify(body) });
   });
-  await page.getByRole("button", { name: /Probar sin boleta/ }).click();
+  await page.getByRole("button", { name: /Boleta de prueba/ }).click();
   await expect(page.getByText("No pudimos leer el total.")).toBeVisible();
   await page.getByRole("button", { name: /^Partes iguales/ }).click();
   await page.getByLabel("Total de la boleta").fill("9000");

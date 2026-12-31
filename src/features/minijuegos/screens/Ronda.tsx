@@ -201,18 +201,19 @@ function Lobby({ billId, uid, me, members, hostId, currency, isDemo, reloadTable
       )}
 
       {isHost && !launching && (
-        <div className="lobby-controls">
-          <button
-            type="button"
-            className="lobby-recargo lobby-level"
-            disabled={chance}
-            onClick={(e) => openConfig(e.currentTarget, "difficulty")}
-          >
-            <span>{t.levelBtn}</span>
-            <span className={`v${difficulty === "dificil" && !chance ? " hard" : ""}`}>
-              {chance ? t.notApplicable : diffLabel}
-            </span>
-          </button>
+        <div className={`lobby-controls${chance ? " single" : ""}`}>
+          {!chance && (
+            <button
+              type="button"
+              className="lobby-recargo lobby-level"
+              onClick={(e) => openConfig(e.currentTarget, "difficulty")}
+            >
+              <span>{t.levelBtn}</span>
+              <span className={`v${difficulty === "dificil" ? " hard" : ""}`}>
+                {diffLabel}
+              </span>
+            </button>
+          )}
           <RecargoPicker value={r.castigo} applies={game.ranked} disabledLabel={recargoDisabledLabel} currency={currency} onChange={r.setCastigo} />
         </div>
       )}
