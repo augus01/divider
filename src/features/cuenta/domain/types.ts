@@ -15,6 +15,7 @@ export type Bill = {
   created_at?: string;
   closed_at?: string | null;
   is_demo?: boolean;
+  group_id?: string | null;
 };
 
 export type Item = {

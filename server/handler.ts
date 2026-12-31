@@ -6,6 +6,7 @@ import { logRequestError } from "./error-log.ts";
 import { enforceOrigin, HttpError, json, showsErrorDetail } from "./http.ts";
 import { sendMaintenancePurge } from "./maintenance.ts";
 import { receiptLogPath, sendReceipt } from "./receipts/routes.ts";
+import { sendBillSummary } from "./summary.ts";
 
 export async function handle(req: IncomingMessage, res: ServerResponse) {
   let path = "(unknown)";
@@ -32,6 +33,9 @@ export async function handle(req: IncomingMessage, res: ServerResponse) {
     } else if (url.pathname.startsWith("/api/receipts/")) {
       path = receiptLogPath(req.method, url.pathname);
       await sendReceipt(backend(), req, res, url);
+    } else if (url.pathname.startsWith("/api/bills/")) {
+      path = "/api/bills/:billId/summary";
+      await sendBillSummary(backend(), req, res, url);
     } else {
       json(res, 404, { error: "Ruta no disponible." });
     }

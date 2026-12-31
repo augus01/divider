@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { BILL_DAYS, DEMO_BILL_HOURS, PAYOUT_DAYS, PAYOUT_FORM_NOTICE, RECEIPT_PHOTO_DAYS } from "./retention.ts";
+import { BILL_DAYS, DEMO_BILL_HOURS, GROUP_INACTIVE_DAYS, PAYOUT_DAYS, PAYOUT_FORM_NOTICE, RECEIPT_PHOTO_DAYS } from "./retention.ts";
 
 it("mantiene los plazos de retención de la app y de SQL alineados", () => {
   const migrations = Object.entries(import.meta.glob<string>("../../migrations/*.sql", {
@@ -18,7 +18,12 @@ it("mantiene los plazos de retención de la app y de SQL alineados", () => {
     retention.matchAll(/when '([a-z_]+)' then return interval '(\d+) hours';/g),
     ([, kind, count]) => [kind, Number(count)],
   ));
-  expect(days).toEqual({ payout: PAYOUT_DAYS, receipt_photo: RECEIPT_PHOTO_DAYS, bill: BILL_DAYS });
+  expect(days).toEqual({
+    payout: PAYOUT_DAYS,
+    receipt_photo: RECEIPT_PHOTO_DAYS,
+    bill: BILL_DAYS,
+    group: GROUP_INACTIVE_DAYS,
+  });
   expect(hours).toEqual({ demo_bill: DEMO_BILL_HOURS });
 });
 

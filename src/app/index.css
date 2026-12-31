@@ -784,3 +784,22 @@ button.cam-shutter { appearance: none; background: none; padding: 0; }
   .wheel-svg { transition: none; }
   .coin-disc, .coin-disc.idle, .coin-disc.spinning { animation: none; transition: none; }
 }
+
+/* ---------- Grupos recurrentes, resumen compartible y soltar unidades ---------- */
+.grupos-section { margin-bottom: 24px; }
+.grupos-grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.grupo-card { display: block; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--canvas); transition: border-color .15s ease, background .15s ease; }
+.grupo-card:hover { border-color: var(--line-strong); background: var(--surface); }
+.grupo-card-name { font-family: var(--font-display); font-size: 18px; font-weight: 600; letter-spacing: -.02em; }
+.grupo-balance-list { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.grupo-balance-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 15px; line-height: 1.35; }
+.grupo-balance-sub { font-size: 14px; color: var(--on-panel-2); line-height: 1.35; }
+.field { display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 500; }
+.field input { height: 46px; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--canvas); font-size: 16px; }
+.field input:focus { outline: 0; border-color: var(--indigo); }
+.summary-preview { margin: 0; padding: 14px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); font-family: var(--font-body); font-size: 14px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; max-height: 45dvh; overflow: auto; }
+.summary-toggle { display: flex; align-items: center; gap: 10px; font-size: 14px; cursor: pointer; }
+.summary-toggle input { width: 18px; height: 18px; accent-color: var(--ink); }
+.split-shares-wrap { display: flex; flex-direction: column; gap: 8px; }
+.split-shares-wrap[hidden] { display: none; }
+.split-shares-edit { align-self: flex-start; }

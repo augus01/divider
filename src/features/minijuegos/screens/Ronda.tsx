@@ -4,6 +4,7 @@ import { prefetchPagos } from "@/features/pagos";
 import { GAMES, isChanceGame, playsRound, type GameRound } from "../domain/games";
 import { lobbyStatus } from "../domain/lobby";
 import { markRoundSeen, useRound } from "../hooks/useRound";
+import { useDemoGames } from "../hooks/useDemoGames";
 import { Countdown } from "../components/Countdown";
 import { GameConfig } from "../components/GameConfig";
 import { GameCover } from "../components/GameCover";
@@ -25,16 +26,40 @@ export function Ronda({ billId, uid }: { billId: string; uid: string }) {
   if (!data || !me) return <LogoLoader label="Cargando…" />;
   return (
     <TableShell data={data} uid={uid} tab="juegos">
-      <Lobby billId={billId} uid={uid} me={me} members={data.members} hostId={data.bill.host_id} currency={data.bill.currency} />
+      <Lobby
+        billId={billId}
+        uid={uid}
+        me={me}
+        members={data.members}
+        hostId={data.bill.host_id}
+        currency={data.bill.currency}
+        isDemo={Boolean(data.bill.is_demo && data.bill.status === "open")}
+        reloadTable={reload}
+      />
     </TableShell>
   );
 }
 
-function Lobby({ billId, uid, me, members, hostId, currency }: {
-  billId: string; uid: string; me: Member; members: Member[]; hostId: string; currency: string;
+function Lobby({ billId, uid, me, members, hostId, currency, isDemo, reloadTable }: {
+  billId: string; uid: string; me: Member; members: Member[]; hostId: string; currency: string; isDemo: boolean;
+  reloadTable: () => Promise<void>;
 }) {
   const r = useRound(billId, uid, me.name);
   const isHost = hostId === uid;
+  useDemoGames({
+    billId,
+    isHostDemo: isDemo && isHost,
+    mode: "lobby",
+    members,
+    players: r.players,
+    readyKey: r.readyKey,
+    draft: r.castigo,
+    latestRound: r.latestRound,
+    scores: r.scores,
+    reloadTable,
+    reloadRounds: r.reload,
+    refreshLobby: r.refreshLobby,
+  });
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState<string | null>(null);
   const [configTrigger, setConfigTrigger] = useState<HTMLButtonElement | null>(null);

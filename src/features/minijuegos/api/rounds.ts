@@ -86,3 +86,27 @@ export async function submitRoundScore(roundId: string, ms: number) {
   const { data, error } = await rpc<GameScore>("submit_game_score", { p_round_id: roundId, p_score_ms: ms });
   return { score: data, error };
 }
+
+export function demoLobbyReady(billId: string, memberKey: "cata" | "benja" | "sofi", readyFor: string, draft: object) {
+  return rpc<boolean>("demo_lobby_ready", {
+    p_bill_id: billId,
+    p_member_key: memberKey,
+    p_ready_for: readyFor,
+    p_draft: draft,
+  });
+}
+
+export function demoSubmitScore(roundId: string, memberKey: "cata" | "benja" | "sofi", scoreMs: number) {
+  return rpc<GameScore>("demo_submit_score", {
+    p_round_id: roundId,
+    p_member_key: memberKey,
+    p_score_ms: scoreMs,
+  });
+}
+
+export function demoFlipCoin(roundId: string, choice: CoinSide) {
+  return rpc<GameRound>("demo_flip_coin", {
+    p_round_id: roundId,
+    p_choice: choice,
+  });
+}

@@ -5,12 +5,14 @@ import { isBoardGame } from "../domain/boards";
 import { BEATS, INSTRUCTIONS, phaseTitle, type Phase } from "../domain/gameCopy";
 import { GameArt, gameColors } from "../components/GameCover";
 import { MonedaGame } from "../components/MonedaGame";
+import { NoGame } from "../components/NoGame";
 import { RuletaGame } from "../components/RuletaGame";
 import { Board } from "../components/boards/Board";
 import { markRoundSeen, useRound } from "../hooks/useRound";
+import { useDemoGames } from "../hooks/useDemoGames";
 import { money } from "@/shared/format";
 import { go } from "@/shared/navigation";
-import { Brand, Mark } from "@/components/Logo";
+import { Mark } from "@/components/Logo";
 import { LoadError } from "@/components/LoadError";
 import { LogoLoader } from "@/components/LogoLoader";
 
@@ -22,30 +24,34 @@ export function Reflejos({ billId, uid }: { billId: string; uid: string }) {
   const me = data?.members.find((m) => m.user_id === uid);
   if (!data && error) return <LoadError what="la salida" onRetry={() => void reload()} />;
   if (!data || !me) return <LogoLoader label="Cargando…" />;
-  return <Game billId={billId} uid={uid} name={me.name} joinedAt={me.joined_at} members={data.members} isHost={data.bill.host_id === uid} currency={data.bill.currency} />;
-}
-
-function NoGame({ billId, title, text, action }: { billId: string; title: string; text: string; action: { label: string; view: string } }) {
   return (
-    <main className="app">
-      <header className="topbar"><Brand /></header>
-      <div style={{ marginTop: 12 }}>
-        <h1 className="h-screen">{title}</h1>
-        <p className="lede" style={{ marginTop: 10 }}>{text}</p>
-      </div>
-      <div className="stack" style={{ marginTop: "auto" }}>
-        <button className="btn btn-primary btn-block" onClick={() => go(`/b/${billId}/${action.view}`)}>{action.label}</button>
-        <button className="btn btn-ghost btn-block" onClick={() => go(`/b/${billId}`)}>Volver a la salida</button>
-      </div>
-    </main>
+    <Game
+      billId={billId}
+      uid={uid}
+      name={me.name}
+      joinedAt={me.joined_at}
+      members={data.members}
+      isHost={data.bill.host_id === uid}
+      isDemo={Boolean(data.bill.is_demo && data.bill.status === "open")}
+      currency={data.bill.currency}
+    />
   );
 }
 
-function Game({ billId, uid, name, joinedAt, members, isHost, currency }: {
-  billId: string; uid: string; name: string; joinedAt?: string; members: Member[]; isHost: boolean; currency: string;
+function Game({ billId, uid, name, joinedAt, members, isHost, isDemo, currency }: {
+  billId: string; uid: string; name: string; joinedAt?: string; members: Member[]; isHost: boolean; isDemo: boolean; currency: string;
 }) {
   const r = useRound(billId, uid, name);
   const round = r.latestRound;
+  useDemoGames({
+    billId,
+    isHostDemo: isDemo && isHost,
+    mode: "round",
+    members,
+    latestRound: round,
+    scores: r.scores,
+    reloadRounds: r.reload,
+  });
   const existing = round ? r.myScore(round.id) : null;
 
   const [phase, setPhase] = useState<Phase>(existing ? "done" : "ready");

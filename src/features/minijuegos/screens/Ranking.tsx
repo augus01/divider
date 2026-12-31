@@ -3,6 +3,7 @@ import { closingAmounts, computeSplit, TableShell, useTable, type Member } from 
 import { computeLeaderboard, GAMES, isChanceGame, latestCompletedRound, playsRound, wasMemberAtRound, type GameRound } from "../domain/games";
 import { computeRoundSurcharge } from "../domain/payout";
 import { markRoundSeen, useFollowHost, useRound } from "../hooks/useRound";
+import { useDemoGames } from "../hooks/useDemoGames";
 import { ChanceParticipants, PayoutPanel } from "../components/RoundOutcome";
 import { Standings } from "../components/Standings";
 import { go } from "@/shared/navigation";
@@ -33,18 +34,30 @@ export function Ranking({ billId, uid, resultsOnly = false }: { billId: string; 
         totals={totals}
         closedAt={data.bill.closed_at}
         currency={data.bill.currency}
+        isHostDemo={Boolean(data.bill.is_demo && data.bill.host_id === uid && data.bill.status === "open")}
       />
     </TableShell>
   );
 }
 
-function View({ billId, uid, resultsOnly, name, isMember, joinedAt, members, parts, totals, closedAt, currency }: {
+function View({ billId, uid, resultsOnly, name, isMember, joinedAt, members, parts, totals, closedAt, currency, isHostDemo }: {
   billId: string; uid: string; resultsOnly: boolean; name: string; isMember: boolean; joinedAt?: string;
   members: Member[]; parts: Record<string, number>; totals: Record<string, number>; closedAt?: string | null; currency: string;
+  isHostDemo: boolean;
 }) {
   const r = useRound(billId, uid, name, isMember);
   const [tab, setTab] = useState<Tab>("round");
   const [selectedRoundId, setSelectedRoundId] = useState<string | null>(null);
+
+  useDemoGames({
+    billId,
+    isHostDemo,
+    mode: "round",
+    members,
+    latestRound: r.latestRound,
+    scores: r.scores,
+    reloadRounds: r.reload,
+  });
 
   useFollowHost(r, billId, go, { enabled: !closedAt, joinedAt });
 

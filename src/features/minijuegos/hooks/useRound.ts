@@ -198,6 +198,10 @@ export function useRound(billId: string, uid: string, name: string, inLobby = tr
     [scores, uid],
   );
 
+  const refreshLobby = useCallback(() => {
+    lobbyRef.current?.refresh();
+  }, []);
+
   return {
     rounds,
     scores,
@@ -205,6 +209,7 @@ export function useRound(billId: string, uid: string, name: string, inLobby = tr
     loading,
     error,
     reload: load,
+    refreshLobby,
     players: allLobby,
     castigo,
     game: castigo.game,

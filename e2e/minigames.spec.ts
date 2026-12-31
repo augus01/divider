@@ -256,7 +256,7 @@ async function createEqualTableWithGuest(page: Page, browser: Parameters<Paramet
   await guest.goto(`${baseURL}/#/m/${code}`);
   await guest.getByLabel("Tu nombre").fill("Gabo");
   await guest.getByRole("button", { name: "Entrar", exact: true }).click();
-  await expect(guest.getByRole("heading", { name: "Partes iguales" })).toBeVisible();
+  await expect(guest.getByRole("heading", { name: "Boletas (1)" })).toBeVisible();
   await guest.getByRole("navigation", { name: "Navegación de la salida" }).getByRole("link", { name: "Juegos" }).click();
   await expect(guest.getByRole("heading", { name: "Lobby de la salida" })).toBeVisible();
 
@@ -297,6 +297,7 @@ test("plays Ruleta with two players, syncs the same winner and leaves them at $0
     }
 
     await page.getByRole("button", { name: "Ver el resumen final" }).click();
+    await expect(page.getByRole("region", { name: "Cada uno debe" })).toBeVisible();
     const amounts = await page.getByRole("region", { name: "Cada uno debe" }).locator(".debe-row").allInnerTexts();
     const values = amounts.map((t) => Number((t.match(/\$[\d.]+(?!.*\$)/s)?.[0] ?? "").replace(/\D/g, ""))).toSorted((a, b) => a - b);
     expect(values).toEqual([0, 11000]);
@@ -327,6 +328,7 @@ test("plays Cara o sello with lobby consent, live observer view and double-or-no
     await expect(page.getByRole("button", { name: "Ver resultado" })).toBeVisible({ timeout: 10_000 });
 
     await page.getByRole("button", { name: "Ver el resumen final" }).click();
+    await expect(page.getByRole("region", { name: "Cada uno debe" })).toBeVisible();
     const amounts = await page.getByRole("region", { name: "Cada uno debe" }).locator(".debe-row").allInnerTexts();
     const values = amounts.map((t) => Number((t.match(/\$[\d.]+(?!.*\$)/s)?.[0] ?? "").replace(/\D/g, ""))).toSorted((a, b) => a - b);
     expect(values).toEqual([0, 11000]);

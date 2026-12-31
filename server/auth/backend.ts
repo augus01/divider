@@ -15,7 +15,9 @@ export function authAdmin(config: Backend) {
   return createServerAdmin({ baseUrl: `${config.url}/auth` });
 }
 
-export async function consumeRateLimit(config: Backend, action: "create" | "join" | "demo" | "claim", subject: string) {
+export type RateLimitAction = "create" | "join" | "demo" | "claim" | "group" | "summary";
+
+export async function consumeRateLimit(config: Backend, action: RateLimitAction, subject: string) {
   const admin = createClient(config.url, { awsCredentialsProvider: defaultChainCredentialsProvider("guest rate limit") });
   const { data, error } = await admin.rpc("take_guest_rate_limit", { p_action: action, p_subject: subject });
   if (error) throw new HttpError(503, "No pudimos validar el límite de intentos.");
