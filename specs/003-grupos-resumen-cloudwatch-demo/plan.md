@@ -53,7 +53,7 @@ specs/003-grupos-resumen-cloudwatch-demo/
 
 ```text
 migrations/
-└── 20261230140000_groups_and_demo_games.sql
+└── 20261230160000_groups_and_demo_games.sql
 
 docs/
 └── OBSERVABILIDAD.md

@@ -238,6 +238,31 @@ describe("API de datos y boletas", () => {
     expect(throttled.headers.get("retry-after")).toBe("60");
   });
 
+  it("aplica límite de frecuencia a las escrituras de minijuegos", async () => {
+    mocks.data.mockImplementation(async () => payload({ id: bill }));
+    for (const [rpcName, body] of [
+      ["create_game_round", { p_bill_id: bill, p_game: "orden", p_difficulty: "dificil" }],
+      ["submit_game_score", { p_round_id: bill, p_score_ms: 450 }],
+      ["flip_round_coin", { p_round_id: bill, p_choice: "cara" }],
+    ] as const) {
+      mocks.limit.mockClear();
+      const res = await fetch(`${origin}/api/data/rpc/${rpcName}`, {
+        method: "POST", headers: { origin, cookie: session, "content-type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      expect(res.status).toBe(200);
+      expect(mocks.limit).toHaveBeenCalledWith(expect.anything(), "game", expect.stringMatching(/^[0-9a-f]{64}$/));
+    }
+
+    mocks.limit.mockRejectedValueOnce(new HttpError(429, "Hay demasiados intentos. Espera un minuto e intenta de nuevo."));
+    const throttled = await fetch(`${origin}/api/data/rpc/create_game_round`, {
+      method: "POST", headers: { origin, cookie: session, "content-type": "application/json" },
+      body: JSON.stringify({ p_bill_id: bill, p_game: "reflejos", p_difficulty: "normal" }),
+    });
+    expect(throttled.status).toBe(429);
+    expect(throttled.headers.get("retry-after")).toBe("60");
+  });
+
   it("no permite que un miembro llame a S3 ni a Bedrock por una boleta ajena", async () => {
     mocks.data.mockResolvedValue(payload([{ host_id: "someone-else", status: "open" }]));
     const res = await fetch(`${origin}${receipt}`, {

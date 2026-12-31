@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
-import type { GameKind } from "../domain/games";
+import type { GameDifficulty, GameKind } from "../domain/games";
 
 /** `ink` es el color de los textos sobre `bg`, dentro del juego. */
 type Cover = { bg: string; ink: string; art: ReactNode };
@@ -68,7 +68,7 @@ export const COVERS: Record<GameKind, Cover> = {
     art: (
       <>
         <text x="60" y="58" textAnchor="middle" fontFamily="Outfit, Geist, sans-serif" fontWeight="700" fontSize="36" letterSpacing="-1" fill="#4d8dff">Rojo</text>
-        {["#4d8dff", "#ffd23f", "#f0453a", "#ffffff"].map((c, i) => spot(24 + i * 24, 86, 9, c))}
+        {["#4d8dff", "#ffd23f", "#ff5e3a", "#ffffff"].map((c, i) => spot(24 + i * 24, 86, 9, c))}
       </>
     ),
   },
@@ -123,20 +123,69 @@ export const COVERS: Record<GameKind, Cover> = {
   },
 };
 
+export const DIFFICULTY_COVERS: Record<GameDifficulty, { bg: string; art: ReactNode }> = {
+  normal: {
+    bg: "#2ee59d",
+    art: (
+      <>
+        <circle cx="60" cy="60" r="38" fill="#0a0a0b" />
+        <path d="M44 62 55 73 78 48" fill="none" stroke="#2ee59d" strokeWidth="10" strokeLinecap="round" strokeLinejoin="round" />
+      </>
+    ),
+  },
+  dificil: {
+    bg: "#ff5a1f",
+    art: (
+      <>
+        <circle cx="60" cy="60" r="40" fill="#18181b" />
+        <path d="M66 26 42 62h16l-6 32 28-40H62z" fill="#ffd23f" />
+        <circle cx="30" cy="30" r="7" fill="#fff" />
+        <circle cx="90" cy="90" r="7" fill="#fff" />
+      </>
+    ),
+  },
+};
+
 /** Colores de la portada como variables, para vestir las pantallas del juego. */
 export const gameColors = (game: GameKind) => ({ "--tint": COVERS[game].bg, "--tint-ink": COVERS[game].ink }) as CSSProperties;
 
 /** El dibujo de la portada sin su fondo, para ponerlo sobre una pantalla del mismo color. */
-export function GameArt({ game, beat }: { game: GameKind; beat?: number }) {
+export function GameArt({ game, beat, reducedMotion = false }: { game: GameKind; beat?: number; reducedMotion?: boolean }) {
+  const pulseOn = beat != null && beat % 2 === 0;
+  const style: CSSProperties | undefined = beat == null
+    ? undefined
+    : reducedMotion
+      ? { opacity: pulseOn ? 1 : 0.45 }
+      : { transform: `scale(${pulseOn ? 1.14 : 1})` };
   return (
-    <svg viewBox="8 8 104 104" className="game-art" aria-hidden="true" style={beat == null ? undefined : { transform: `scale(${beat % 2 ? 1 : 1.14})` }}>
+    <svg viewBox="8 8 104 104" className="game-art" aria-hidden="true" style={style}>
       {COVERS[game].art}
+    </svg>
+  );
+}
+
+/** Símbolo de señal falsa en Reflejos Difícil (forma + color alto contraste, apto para daltonismo). */
+export function DecoyArt() {
+  return (
+    <svg viewBox="8 8 104 104" className="game-art" aria-hidden="true">
+      <circle cx="60" cy="60" r="42" fill="none" stroke="#ffffff" strokeWidth="8" strokeDasharray="10 8" />
+      <path d="M40 40 80 80M80 40 40 80" stroke="#ffffff" strokeWidth="10" strokeLinecap="round" />
     </svg>
   );
 }
 
 export function GameCover({ game }: { game: GameKind }) {
   const { bg, art } = COVERS[game];
+  return (
+    <svg viewBox="0 0 120 120" className="game-cover" aria-hidden="true">
+      <rect width="120" height="120" fill={bg} />
+      {art}
+    </svg>
+  );
+}
+
+export function DifficultyCover({ difficulty }: { difficulty: GameDifficulty }) {
+  const { bg, art } = DIFFICULTY_COVERS[difficulty];
   return (
     <svg viewBox="0 0 120 120" className="game-cover" aria-hidden="true">
       <rect width="120" height="120" fill={bg} />

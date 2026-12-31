@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { closingAmounts, computeSplit, TableShell, useTable, type Member } from "@/features/cuenta";
-import { computeLeaderboard, GAMES, isChanceGame, latestCompletedRound, playsRound, wasMemberAtRound, type GameRound } from "../domain/games";
+import { computeLeaderboard, DIFFICULTY_LABEL, GAMES, isChanceGame, latestCompletedRound, playsRound, roundDifficulty, wasMemberAtRound, type GameRound } from "../domain/games";
 import { computeRoundSurcharge } from "../domain/payout";
 import { markRoundSeen, useFollowHost, useRound } from "../hooks/useRound";
 import { useDemoGames } from "../hooks/useDemoGames";
@@ -85,6 +85,7 @@ function View({ billId, uid, resultsOnly, name, isMember, joinedAt, members, par
   const isLatest = activeRound.id === r.rounds[0].id;
   const game = activeRound.game;
   const chance = isChanceGame(game);
+  const difficulty = roundDifficulty(activeRound);
   const ranked = GAMES[game].ranked;
   const board = computeLeaderboard(activeRound, r.scores, members);
   const playerCount = board.done.length + board.pending.length;
@@ -119,7 +120,7 @@ function View({ billId, uid, resultsOnly, name, isMember, joinedAt, members, par
         <h1 className="h-screen">Ranking</h1>
         <p className="eyebrow" style={{ marginTop: 8 }}>
           {tab === "round"
-            ? `Ronda ${roundNumber} · ${GAMES[game].t} · ${playerCount} ${playerCount === 1 ? "jugador" : "jugadores"}`
+            ? `Ronda ${roundNumber} · ${GAMES[game].t}${!chance ? ` · ${DIFFICULTY_LABEL[difficulty]}` : ""} · ${playerCount} ${playerCount === 1 ? "jugador" : "jugadores"}`
             : `Tabla general · ${r.rounds.length} ${r.rounds.length === 1 ? "ronda" : "rondas"}`}
         </p>
       </div>

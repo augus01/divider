@@ -15,7 +15,7 @@ export function authAdmin(config: Backend) {
   return createServerAdmin({ baseUrl: `${config.url}/auth` });
 }
 
-export type RateLimitAction = "create" | "join" | "demo" | "claim" | "group" | "summary";
+export type RateLimitAction = "create" | "join" | "demo" | "claim" | "game" | "group" | "summary";
 
 export async function consumeRateLimit(config: Backend, action: RateLimitAction, subject: string) {
   const admin = createClient(config.url, { awsCredentialsProvider: defaultChainCredentialsProvider("guest rate limit") });

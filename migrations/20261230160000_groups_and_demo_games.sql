@@ -108,11 +108,11 @@ begin
 end $$;
 revoke execute on function private.purge_expired() from public, anon, authenticated;
 
--- Rate limits: agrega acciones 'group' y 'summary'.
-alter table private.guest_rate_limits drop constraint guest_rate_limits_action_check;
+-- Rate limits: agrega acciones 'group' y 'summary' conservando 'game'.
+alter table private.guest_rate_limits drop constraint if exists guest_rate_limits_action_check;
 alter table private.guest_rate_limits
   add constraint guest_rate_limits_action_check
-    check (action in ('create', 'join', 'demo', 'claim', 'group', 'summary'));
+    check (action in ('create', 'join', 'demo', 'claim', 'game', 'group', 'summary'));
 
 create or replace function public.take_guest_rate_limit(p_action text, p_subject text)
 returns boolean language plpgsql security definer set search_path = '' as $$
@@ -126,6 +126,7 @@ begin
     when 'join' then 25
     when 'demo' then 60
     when 'claim' then 120
+    when 'game' then 60
     when 'group' then 30
     when 'summary' then 20
   end;

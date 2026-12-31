@@ -1152,7 +1152,8 @@ async function pickGame(page: Page, game: string) {
   await radio.focus();
   await page.keyboard.press("Space");
   await expect(radio).toBeChecked();
-  await sheet.getByRole("button", { name: "Listo", exact: true }).click();
+  await sheet.getByRole("button", { name: "Elegir dificultad", exact: true }).click();
+  await page.getByRole("dialog", { name: "Elige la dificultad" }).getByRole("button", { name: "Listo", exact: true }).click();
 }
 
 async function pickRecargo(page: Page, pct: number) {

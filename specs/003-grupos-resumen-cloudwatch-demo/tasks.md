@@ -27,7 +27,7 @@
 
 **Purpose**: Migración SQL completa con RLS, guards de demo, retención a 90 días y rate limits, más lista blanca de servidor.
 
-- [X] T003 Create `migrations/20261230140000_groups_and_demo_games.sql` implementing:
+- [X] T003 Create `migrations/20261230160000_groups_and_demo_games.sql` implementing:
   - `public.groups` (`Group.id`, `Group.code`, `Group.name`, `Group.created_by`, `Group.created_at`, `Group.last_activity_at` per `data-model.md`), `public.group_members` (`GroupMember.group_id`, `GroupMember.user_id`, `GroupMember.name`, `GroupMember.joined_at` per `data-model.md`), `public.bills.group_id` (`Bill.group_id` per `data-model.md`), trigger `bills_touch_group_activity`, helper `private.is_group_member` and strict RLS policies;
   - RPCs `create_group`, `join_group`, `create_group_bill`, `get_group_ledger`;
   - Updated `private.retention` (`'group'` = 90 days) and `private.purge_expired()` deleting inactive groups per `data-model.md`;

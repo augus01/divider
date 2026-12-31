@@ -23,6 +23,7 @@ const demoProcedures = new Set([
   "rpc/demo_lobby_ready", "rpc/demo_submit_score", "rpc/demo_flip_coin",
 ]);
 const groupWriteProcedures = new Set(["rpc/create_group", "rpc/join_group", "rpc/create_group_bill"]);
+const gameWriteProcedures = new Set(["rpc/create_game_round", "rpc/submit_game_score", "rpc/flip_round_coin"]);
 
 export function isDataRoute(method: string, path: string) {
   if (method === "GET") return tables.has(path);
@@ -39,6 +40,7 @@ export async function sendData(config: Backend, req: IncomingMessage, res: Serve
   if (demoProcedures.has(path)) await consumeRateLimit(config, "demo", rateSubject(req));
   if (path === "rpc/set_item_claim") await consumeRateLimit(config, "claim", rateSubject(req));
   if (groupWriteProcedures.has(path)) await consumeRateLimit(config, "group", rateSubject(req));
+  if (gameWriteProcedures.has(path)) await consumeRateLimit(config, "game", rateSubject(req));
 
   const headers: Record<string, string> = {};
   const prefer = req.headers.prefer;

@@ -1,6 +1,6 @@
 import { readRows, rpc } from "@/infrastructure/http";
 import { poll, pollFailure } from "@/shared/poll";
-import type { CastigoKind, CoinSide, GameKind, GameRound, GameScore } from "../domain/games";
+import type { CastigoKind, CoinSide, GameDifficulty, GameKind, GameRound, GameScore } from "../domain/games";
 
 export async function loadRoundResults(billId: string, signal?: AbortSignal) {
   const bill_id = `eq.${billId}`;
@@ -59,13 +59,14 @@ export function joinLobby<Draft>(
 
 export type CreateRoundInput = {
   game: GameKind;
+  difficulty?: GameDifficulty;
   kind: CastigoKind;
   pct: number;
   amount?: number | null;
   target?: string | null;
 };
 
-export async function createRound(billId: string, { game, kind, pct, amount = null, target = null }: CreateRoundInput) {
+export async function createRound(billId: string, { game, difficulty = "normal", kind, pct, amount = null, target = null }: CreateRoundInput) {
   const { data, error } = await rpc<GameRound>("create_game_round", {
     p_bill_id: billId,
     p_game: game,
@@ -73,6 +74,7 @@ export async function createRound(billId: string, { game, kind, pct, amount = nu
     p_castigo_pct: pct,
     p_castigo_amount: kind === "monto" ? amount : null,
     p_target_user_id: game === "moneda" ? target : null,
+    p_difficulty: difficulty,
   });
   return { round: data, error };
 }
