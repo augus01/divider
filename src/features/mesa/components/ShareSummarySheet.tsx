@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ModalSheet } from "@/components/ModalSheet";
 import { SheetClose } from "@/components/SheetClose";
 import { describePayout, type PagosModel } from "@/features/pagos";
@@ -25,7 +25,9 @@ export function ShareSummarySheet({ trigger, mesa, pagos, onDismiss }: Props) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [includeBank, setIncludeBank] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const [copyState, setCopyState] = useState<"copied" | "error" | null>(null);
+  const copyTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => clearTimeout(copyTimer.current), []);
 
   const load = useCallback(async (signal?: AbortSignal) => {
     setLoading(true);
@@ -66,13 +68,14 @@ export function ShareSummarySheet({ trigger, mesa, pagos, onDismiss }: Props) {
 
   async function copyText() {
     if (!finalText) return;
+    clearTimeout(copyTimer.current);
     try {
       await navigator.clipboard.writeText(finalText);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
+      setCopyState("copied");
     } catch {
-      setCopied(false);
+      setCopyState("error");
     }
+    copyTimer.current = window.setTimeout(() => setCopyState(null), 2500);
   }
 
   return (
@@ -126,8 +129,11 @@ export function ShareSummarySheet({ trigger, mesa, pagos, onDismiss }: Props) {
                 {t.openWhatsApp}
               </a>
               <button type="button" className="btn btn-ghost btn-md btn-block" onClick={() => void copyText()}>
-                {copied ? t.summaryCopied : t.copyTextBtn}
+                {copyState === "copied" ? t.summaryCopied : t.copyTextBtn}
               </button>
+              {copyState === "error" && (
+                <p role="status" className="muted" style={{ fontSize: 13, textAlign: "center" }}>{t.summaryCopyError}</p>
+              )}
             </div>
           </div>
         )}

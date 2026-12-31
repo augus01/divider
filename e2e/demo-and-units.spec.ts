@@ -131,10 +131,12 @@ test("juegos en la demo: Cata, Benja y Sofi dan Listo solos y juegan Reflejos, R
   await page.getByRole("button", { name: /^Partes iguales/ }).click();
   await page.getByRole("button", { name: "Ir a la salida" }).click();
 
-  // Entrar a Juegos: Cata, Benja y Sofi entran al lobby y quedan «Listo» solos.
+  // Entrar a Juegos: Cata, Benja y Sofi entran al lobby y quedan «Listo» de inmediato (< 2.5 s).
+  const lobbyOpenedAt = performance.now();
   await openTab(page, "Juegos");
   await expect(page.getByRole("heading", { name: "Lobby de la salida" })).toBeVisible();
-  await expect(page.getByText("Todos listos")).toBeVisible({ timeout: 12000 });
+  await expect(page.getByText("Todos listos")).toBeVisible({ timeout: 2500 });
+  expect(performance.now() - lobbyOpenedAt).toBeLessThan(2500);
   await expect(page.getByText("4 de 4 listos")).toHaveCount(0);
   for (const friend of ["Cata", "Benja", "Sofi"]) {
     await expect(page.getByText(friend, { exact: true })).toBeVisible();
@@ -163,7 +165,7 @@ test("juegos en la demo: Cata, Benja y Sofi dan Listo solos y juegan Reflejos, R
 
   // Jugar Ruleta con los 4 integrantes.
   await page.getByRole("button", { name: "Otra ronda" }).click();
-  await expect(page.getByText("Todos listos")).toBeVisible({ timeout: 12000 });
+  await expect(page.getByText("Todos listos")).toBeVisible({ timeout: 2500 });
   await page.getByRole("button", { name: "Cambiar", exact: true }).click();
   const sheet = page.getByRole("dialog", { name: "Elige el juego" });
   await sheet.getByRole("tab", { name: "Para los más valientes" }).click();
@@ -176,7 +178,7 @@ test("juegos en la demo: Cata, Benja y Sofi dan Listo solos y juegan Reflejos, R
 
   // Jugar Cara o sello eligiendo a Cata (simulada) como retadora: lanza sola en vivo.
   await page.getByRole("button", { name: "Otra ronda" }).click();
-  await expect(page.getByText("Todos listos")).toBeVisible({ timeout: 12000 });
+  await expect(page.getByText("Todos listos")).toBeVisible({ timeout: 2500 });
   await page.getByRole("button", { name: "Cambiar", exact: true }).click();
   const sheet2 = page.getByRole("dialog", { name: "Elige el juego" });
   await sheet2.getByRole("tab", { name: "Para los más valientes" }).click();

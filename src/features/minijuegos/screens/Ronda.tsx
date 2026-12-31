@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { LoadError } from "@/components/LoadError";
-import { LogoLoader } from "@/components/LogoLoader";
 import { ModalSheet } from "@/components/ModalSheet";
+import { ScreenSkeleton } from "@/components/ScreenSkeleton";
 import { SheetClose } from "@/components/SheetClose";
 import { TableShell, useTable, type Member } from "@/features/cuenta";
 import { prefetchPagos } from "@/features/pagos";
@@ -33,7 +33,7 @@ export function Ronda({ billId, uid }: { billId: string; uid: string }) {
   useEffect(() => { void prefetchPagos(billId); }, [billId]);
   const me = data?.members.find((m) => m.user_id === uid);
   if (!data && error) return <LoadError what={SHARED_COPY[locale].billWhat} onRetry={() => void reload()} />;
-  if (!data || !me) return <LogoLoader label={MINIGAMES_UI[locale].loading} />;
+  if (!data || !me) return <ScreenSkeleton variant="lobby" label={MINIGAMES_UI[locale].loading} />;
   return (
     <TableShell data={data} uid={uid} tab="juegos">
       <Lobby billId={billId} uid={uid} me={me} members={data.members} hostId={data.bill.host_id}
@@ -56,6 +56,7 @@ function Lobby({ billId, uid, me, members, hostId, currency, isDemo, reloadTable
     reloadTable, reloadRounds: r.reload, refreshLobby: r.refreshLobby,
   });
   const [starting, setStarting] = useState(false);
+  const startingRef = useRef(false);
   const [startError, setStartError] = useState<string | null>(null);
   const [configSheet, setConfigSheet] = useState<ConfigSheet | null>(null);
   const [sheetStep, setSheetStep] = useState<ConfigStep>("game");
@@ -81,7 +82,8 @@ function Lobby({ billId, uid, me, members, hostId, currency, isDemo, reloadTable
     }
   }, [r.loading, latest, uid, me.joined_at]);
 
-  if (r.loading) return <LogoLoader label={t.loadingRoom} />;
+  if (r.loading) return <ScreenSkeleton variant="lobby" label={t.loadingRoom} />;
+  if (r.error && !r.rounds.length) return <LoadError what={t.gamesWhat} onRetry={() => void r.reload()} />;
 
   const game = GAMES[r.game];
   const currentTitle = gameTitle(r.game, locale);
@@ -138,12 +140,17 @@ function Lobby({ billId, uid, me, members, hostId, currency, isDemo, reloadTable
   }
 
   async function handleStart() {
-    if (starting || !lobby.allReady || needsTwo || invalidFixed) return;
+    if (startingRef.current || !lobby.allReady || needsTwo || invalidFixed) return;
+    startingRef.current = true;
     setStarting(true);
     setStartError(null);
-    const { round, error } = await r.start(r.game === "moneda" ? { target: monedaTarget } : {});
-    setStarting(false);
-    if (error || !round) setStartError(error ?? t.startError);
+    try {
+      const { round, error } = await r.start(r.game === "moneda" ? { target: monedaTarget } : {});
+      if (error || !round) setStartError(error ?? t.startError);
+    } finally {
+      startingRef.current = false;
+      setStarting(false);
+    }
   }
 
   return (

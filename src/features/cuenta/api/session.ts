@@ -1,12 +1,16 @@
+import { api } from "@/infrastructure/http";
 import { failureMessage } from "@/shared/errors";
 import { SHARED_COPY } from "@/shared/i18n";
 import { getLocale } from "@/shared/locale";
-import { api } from "@/infrastructure/http";
 
-export async function checkSession(): Promise<string | null> {
-  const { data, error } = await api<{ uid: string | null }>("session");
-  if (error) throw new Error(failureMessage(error, SHARED_COPY[getLocale()].sessionCheckError));
-  return data.uid;
+let checking: Promise<string | null> | undefined;
+
+export function checkSession(): Promise<string | null> {
+  checking ??= api<{ uid: string | null }>("session").then(({ data, error }) => {
+    if (error) throw new Error(failureMessage(error, SHARED_COPY[getLocale()].sessionCheckError));
+    return data.uid;
+  }).finally(() => { checking = undefined; });
+  return checking;
 }
 
 let starting: Promise<string> | undefined;

@@ -6,6 +6,7 @@ import {
   generateDemoScore,
   needsDemoCoinFlip,
   nextDemoLobbyMember,
+  pendingDemoLobbyMembers,
   pendingDemoScorers,
   pickDemoCoinChoice,
   type TimedGame,
@@ -34,6 +35,8 @@ describe("demoGames", () => {
   });
 
   it("ordena la entrada al lobby hasta que Cata, Benja y Sofi estén listos", () => {
+    expect(pendingDemoLobbyMembers([], "r1")).toEqual(["cata", "benja", "sofi"]);
+    expect(pendingDemoLobbyMembers([{ uid: "demo:cata", readyFor: "r1" }], "r1")).toEqual(["benja", "sofi"]);
     expect(nextDemoLobbyMember([], "r1")).toBe("cata");
     expect(nextDemoLobbyMember([{ uid: "demo:cata", readyFor: "r1" }], "r1")).toBe("benja");
     expect(
@@ -46,6 +49,16 @@ describe("demoGames", () => {
         "r1",
       ),
     ).toBeNull();
+    expect(
+      pendingDemoLobbyMembers(
+        [
+          { uid: "demo:cata", readyFor: "r1" },
+          { uid: "demo:benja", readyFor: "r1" },
+          { uid: "demo:sofi", readyFor: "r1" },
+        ],
+        "r1",
+      ),
+    ).toEqual([]);
   });
 
   it("detecta puntajes pendientes y lanzamientos de moneda para simulados", () => {

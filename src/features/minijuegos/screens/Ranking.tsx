@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { LoadError } from "@/components/LoadError";
-import { LogoLoader } from "@/components/LogoLoader";
+import { ScreenSkeleton } from "@/components/ScreenSkeleton";
 import { closingAmounts, computeSplit, TableShell, useTable, type Member } from "@/features/cuenta";
 import { SHARED_COPY } from "@/shared/i18n";
 import { go } from "@/shared/navigation";
@@ -21,7 +21,8 @@ export function Ranking({ billId, uid, resultsOnly = false }: { billId: string; 
   const { data, error, reload } = useTable(billId);
   const me = data?.members.find((m) => m.user_id === uid);
   if (!data && error) return <LoadError what={SHARED_COPY[locale].billWhat} onRetry={() => void reload()} />;
-  if (!data || (!me && data.bill.status !== "closed")) return <LogoLoader label={MINIGAMES_UI[locale].loading} />;
+  // Quien solo mira una salida cerrada no es integrante y ve los resultados igual.
+  if (!data || (!me && data.bill.status !== "closed")) return <ScreenSkeleton variant="lobby" label={MINIGAMES_UI[locale].loading} />;
   const split = computeSplit(data.items, data.claims, data.members, data.receipts);
   const totals = closingAmounts(split, data.members);
   return (
@@ -69,7 +70,8 @@ function View({ billId, uid, resultsOnly, name, isMember, joinedAt, members, par
 
   const label = (u: string, n: string) => (u === uid ? t.you : n);
 
-  if (r.loading) return <LogoLoader label={t.loadingRanking} />;
+  if (r.loading) return <ScreenSkeleton variant="lobby" label={t.loadingRanking} />;
+  if (r.error && !r.rounds.length) return <LoadError what={t.gamesWhat} onRetry={() => void r.reload()} />;
 
   if (!r.rounds.length) {
     return (

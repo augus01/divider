@@ -32,27 +32,6 @@ function TableTotal({ mesa }: { mesa: MesaModel }) {
   );
 }
 
-/** Quiénes están en la salida, con la persona que mira primero. */
-function Participants({ mesa, people }: { mesa: MesaModel; people: MesaModel["members"] }) {
-  const t = MESA_DETAIL_COPY[useLocale()];
-  return (
-    <section aria-labelledby="participants-title">
-      <h2 id="participants-title" className="eyebrow">{t.inThisOuting(people.length)}</h2>
-      <ul className="members-strip">
-        {people.map((m) => {
-          const me = m.user_id === mesa.uid;
-          return (
-            <li key={m.user_id} className={`member-chip${me ? " me" : ""}`}>
-              <span className="mini-avatar" aria-hidden="true">{m.name.charAt(0).toUpperCase()}</span>
-              {m.name}{me && t.youParen}
-            </li>
-          );
-        })}
-      </ul>
-    </section>
-  );
-}
-
 function Members({ mesa, people }: { mesa: MesaModel; people: MesaModel["members"] }) {
   const locale = useLocale();
   const tc = MESA_COPY[locale];
@@ -121,7 +100,6 @@ export function Resumen({ mesa, pagos }: { mesa: MesaModel; pagos: PagosModel })
         )}
       </div>
       <TableTotal mesa={mesa} />
-      <Participants mesa={mesa} people={people} />
       <Members mesa={mesa} people={people} />
       {members.length > 1 && payers.size > 0 && (
         <section className="resumen-card"><Settlement mesa={mesa} pagos={pagos} actions /></section>

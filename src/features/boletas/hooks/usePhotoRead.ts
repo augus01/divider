@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { cachedTable, prefetchTable } from "@/features/cuenta";
 import { errorMessage } from "@/shared/errors";
 import { getLocale } from "@/shared/locale";
@@ -18,13 +18,15 @@ export function usePhotoRead(billId: string, receiptId: string | undefined, done
   const [preview, setPreview] = useState<string | null>(null);
   const [phase, setPhase] = useState<Phase>("pick");
   const [error, setError] = useState<string | null>(null);
+  const busyRef = useRef(false);
 
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
 
   async function read(file: Blob | undefined) {
-    if (!file) return;
+    if (!file || busyRef.current) return;
     const t = BOLETAS_COPY[getLocale()];
     if (file.type && !file.type.startsWith("image/")) { setError(t.notAnImageError); return; }
+    busyRef.current = true;
     setError(null);
     setPreview(URL.createObjectURL(file));
     try {
@@ -51,6 +53,8 @@ export function usePhotoRead(billId: string, receiptId: string | undefined, done
       setPreview(null);
       console.error(e);
       setError(errorMessage(e));
+    } finally {
+      busyRef.current = false;
     }
   }
 

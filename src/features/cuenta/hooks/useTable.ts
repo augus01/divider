@@ -3,6 +3,7 @@ import type { SetStateAction } from "react";
 import { fetchTablePart, TABLE_PARTS, type TablePart } from "../api/bills";
 import type { TableData } from "../domain/types";
 import { failureMessage } from "@/shared/errors";
+import { getLocale } from "@/shared/locale";
 import { poll } from "@/shared/poll";
 
 const TABLE_POLL_MS = 5000;
@@ -20,16 +21,31 @@ function complete(data: Partial<TableData>): TableData | null {
 
 /** Última versión conocida de cada mesa: al cambiar de pantalla se muestra de inmediato y se actualiza por detrás. */
 const cache = new Map<string, TableData>();
+const inFlight = new Map<string, Promise<string | null>>();
 export const cachedTable = (billId: string) => cache.get(billId) ?? null;
-export const clearTableCache = () => cache.clear();
+export const clearTableCache = () => { cache.clear(); inFlight.clear(); };
 
-/** Trae la mesa antes de abrir una pantalla que la usa. Devuelve el mensaje de error, si lo hubo. */
-export async function prefetchTable(billId: string): Promise<string | null> {
-  const results = await Promise.all(TABLE_PARTS.map(async (part) => [part, await fetchTablePart(part, billId)] as const));
-  const failed = results.map(([, { error }]) => error).find((error) => error !== null && error !== undefined);
-  if (failed) return failureMessage(failed, "No pudimos cargar la salida. Intenta de nuevo.");
-  cache.set(billId, Object.fromEntries(results.map(([part, { data }]) => [part, data])) as TableData);
-  return null;
+/** Trae la mesa antes de abrir una pantalla que la usa. Deduplica llamadas simultáneas y devuelve el error, si lo hubo. */
+export function prefetchTable(billId: string): Promise<string | null> {
+  const active = inFlight.get(billId);
+  if (active) return active;
+  const run = Promise.all(TABLE_PARTS.map(async (part) => [part, await fetchTablePart(part, billId)] as const))
+    .then((results) => {
+      const failed = results.map(([, { error }]) => error).find((error) => error !== null && error !== undefined);
+      if (failed) {
+        return failureMessage(
+          failed,
+          getLocale() === "en"
+            ? "We could not load the outing. Please try again."
+            : "No pudimos cargar la salida. Intenta de nuevo.",
+        );
+      }
+      cache.set(billId, Object.fromEntries(results.map(([part, { data }]) => [part, data])) as TableData);
+      return null;
+    })
+    .finally(() => { if (inFlight.get(billId) === run) inFlight.delete(billId); });
+  inFlight.set(billId, run);
+  return run;
 }
 
 /** Carga la mesa y la mantiene al día con consultas periódicas. */
@@ -81,7 +97,14 @@ export function useTable(billId: string) {
         const errors = { ...current.errors };
         const patch: Partial<TableData> = {};
         for (const { part, data, error } of latest) {
-          if (error) errors[part] = failureMessage(error, "No pudimos actualizar la salida. Intenta de nuevo.");
+          if (error) {
+            errors[part] = failureMessage(
+              error,
+              getLocale() === "en"
+                ? "We could not refresh the outing. Please try again."
+                : "No pudimos actualizar la salida. Intenta de nuevo.",
+            );
+          }
           else {
             delete errors[part];
             if (changed.has(part) && JSON.stringify(current.data[part]) !== JSON.stringify(data)) Object.assign(patch, { [part]: data });
@@ -96,7 +119,20 @@ export function useTable(billId: string) {
 
     setSnapshot({ scope, data: cache.get(billId) ?? {}, errors: {} });
     activeReload.current = { scope, load: async () => { await refresh(controller.signal, true); } };
-    const polling = poll(refresh, TABLE_POLL_MS);
+    const pendingPrefetch = !cache.has(billId) ? inFlight.get(billId) : undefined;
+    const polling = poll(refresh, TABLE_POLL_MS, !pendingPrefetch);
+    if (pendingPrefetch) {
+      void pendingPrefetch.then((err) => {
+        if (controller.signal.aborted) return;
+        const loaded = cache.get(billId);
+        if (loaded && !err) {
+          for (const part of TABLE_PARTS) seen[part] = JSON.stringify(loaded[part]);
+          setSnapshot({ scope, data: loaded, errors: {} });
+        } else if (err) {
+          setSnapshot((current) => (current?.scope === scope ? { ...current, errors: { ...current.errors, bill: err } } : current));
+        }
+      });
+    }
 
     return () => {
       controller.abort();

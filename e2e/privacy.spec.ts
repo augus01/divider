@@ -81,7 +81,9 @@ test("un invitado anonimiza sus datos y vuelve a ver los mismos montos", async (
   await dialog.getByRole("button", { name: "Borrar mis datos" }).click();
   await expect(dialog.getByRole("alert")).toContainText("No pudimos borrar tus datos");
   await dialog.getByRole("button", { name: "Borrar mis datos" }).click();
-  await expect(page.getByText("Invitado 2 (Tú)", { exact: false })).toBeVisible();
+  const tuParte = page.getByRole("group", { name: "Tu parte" });
+  await expect(tuParte).toContainText("Invitado 2");
+  await expect(tuParte).toContainText("Tú");
   await expect(total).toContainText("10.000");
   expect(deletes).toEqual([]);
 });

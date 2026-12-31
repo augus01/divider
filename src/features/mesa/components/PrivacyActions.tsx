@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { ModalSheet } from "@/components/ModalSheet";
 import { failureMessage } from "@/shared/errors";
 import { useLocale } from "@/shared/useLocale";
@@ -12,21 +12,27 @@ export function PrivacyActions({ billId, canAnonymize, reload }: Props) {
   const id = useId();
   const [trigger, setTrigger] = useState<HTMLButtonElement | null>(null);
   const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
   const [error, setError] = useState<string | null>(null);
   if (!canAnonymize) return null;
 
   async function confirm() {
-    if (busy) return;
+    if (busyRef.current) return;
+    busyRef.current = true;
     setBusy(true);
     setError(null);
-    const { error } = await anonymizeMyData(billId);
-    if (error) {
-      setError(failureMessage(error, t.deleteMyDataError));
-    } else {
-      await reload();
-      setTrigger(null);
+    try {
+      const { error } = await anonymizeMyData(billId);
+      if (error) {
+        setError(failureMessage(error, t.deleteMyDataError));
+      } else {
+        await reload();
+        setTrigger(null);
+      }
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
     }
-    setBusy(false);
   }
 
   return (

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { type Claim, type Receipt, type TableData, type useTable } from "@/features/cuenta";
 import { loadRoundResults, type useRound } from "@/features/minijuegos";
 import { failureMessage } from "@/shared/errors";
@@ -20,6 +20,7 @@ export function useMesa({ data, setData, reload, uid, receiptId, round }: MesaIn
   const [actionError, setActionError] = useState<string | null>(null);
   const [closing, setClosing] = useState(false);
   const [claimPending, setClaimPending] = useState(false);
+  const busyRef = useRef(false);
   const [confirming, setConfirming] = useState<{ trigger: HTMLButtonElement; receipt?: Receipt } | null>(null);
   const [draft, setDraft] = useState<{ itemId: string; users: string[] } | null>(null);
   const [splitError, setSplitError] = useState<string | null>(null);
@@ -36,65 +37,73 @@ export function useMesa({ data, setData, reload, uid, receiptId, round }: MesaIn
   }
 
   async function close() {
-    if (closed || busy) return;
+    if (closed || busyRef.current) return;
     const t = MESA_COPY[getLocale()];
+    busyRef.current = true;
     setClosing(true); setActionError(null);
-    const claimSnapshot: Record<string, Record<string, number>> = {};
-    for (const { item_id, user_id, shares } of claims) {
-      if (split.byItem[item_id]?.some((part) => part.userId === user_id)) {
-        (claimSnapshot[item_id] ??= {})[user_id] = shares;
+    try {
+      const claimSnapshot: Record<string, Record<string, number>> = {};
+      for (const { item_id, user_id, shares } of claims) {
+        if (split.byItem[item_id]?.some((part) => part.userId === user_id)) {
+          (claimSnapshot[item_id] ??= {})[user_id] = shares;
+        }
       }
-    }
-    const results = await loadRoundResults(billId);
-    if (results.error) {
+      const results = await loadRoundResults(billId);
+      if (results.error) {
+        setActionError(failureMessage(results.error, t.roundsLoadError));
+        return;
+      }
+      const amounts = amountsToPay(split, members, results);
+      if (members.some(({ user_id }) => amounts[user_id] !== view.amounts[user_id])) {
+        await round.reload();
+        setActionError(t.amountsChangedByGame);
+        return;
+      }
+      const { error } = await closeBill(billId, amounts, claimSnapshot);
+      if (error) setActionError(closeErrorMessage(error));
+      else setConfirming(null);
+      void reload();
+    } finally {
+      busyRef.current = false;
       setClosing(false);
-      setActionError(failureMessage(results.error, t.roundsLoadError));
-      return;
     }
-    const amounts = amountsToPay(split, members, results);
-    if (members.some(({ user_id }) => amounts[user_id] !== view.amounts[user_id])) {
-      await round.reload();
-      setClosing(false);
-      setActionError(t.amountsChangedByGame);
-      return;
-    }
-    const { error } = await closeBill(billId, amounts, claimSnapshot);
-    setClosing(false);
-    if (error) setActionError(closeErrorMessage(error));
-    else setConfirming(null);
-    void reload();
   }
 
   async function setUnits(itemId: string, nextShares: number) {
-    if (closed || busy) return;
+    if (closed || busyRef.current) return;
     const item = data.items.find((i) => i.id === itemId);
     if (!item) return;
     const shares = Math.max(0, Math.min(Math.max(1, item.qty), Math.trunc(nextShares)));
     const previous = claims.find((c) => c.item_id === itemId && c.user_id === uid);
     if ((previous?.shares ?? 0) === shares) return;
+    busyRef.current = true;
     setActionError(null);
     setClaimPending(true);
-    const otherClaims = (list: Claim[]) => list.filter((c) => !(c.item_id === itemId && c.user_id === uid));
-    setData((d) => d && {
-      ...d,
-      claims: shares === 0
-        ? otherClaims(d.claims)
-        : [...otherClaims(d.claims), { item_id: itemId, user_id: uid, bill_id: billId, shares }],
-    });
-    const res = shares === 0
-      ? await releaseItem(itemId, uid)
-      : !previous && shares === 1
-        ? await claimItem(billId, itemId)
-        : await setItemClaim(itemId, shares);
-    if (res.error) {
+    try {
+      const otherClaims = (list: Claim[]) => list.filter((c) => !(c.item_id === itemId && c.user_id === uid));
       setData((d) => d && {
         ...d,
-        claims: previous ? [...otherClaims(d.claims), previous] : otherClaims(d.claims),
+        claims: shares === 0
+          ? otherClaims(d.claims)
+          : [...otherClaims(d.claims), { item_id: itemId, user_id: uid, bill_id: billId, shares }],
       });
-      setActionError(claimErrorMessage(res.error));
+      const res = shares === 0
+        ? await releaseItem(itemId, uid)
+        : !previous && shares === 1
+          ? await claimItem(billId, itemId)
+          : await setItemClaim(itemId, shares);
+      if (res.error) {
+        setData((d) => d && {
+          ...d,
+          claims: previous ? [...otherClaims(d.claims), previous] : otherClaims(d.claims),
+        });
+        setActionError(claimErrorMessage(res.error));
+      }
+      await reload();
+    } finally {
+      busyRef.current = false;
+      setClaimPending(false);
     }
-    await reload();
-    setClaimPending(false);
   }
 
   async function toggle(itemId: string) {
@@ -103,49 +112,69 @@ export function useMesa({ data, setData, reload, uid, receiptId, round }: MesaIn
   }
 
   async function saveSplit() {
-    if (!canEditSplit || busy || !draft?.users.length) return;
+    if (!canEditSplit || busyRef.current || !draft?.users.length) return;
+    busyRef.current = true;
     setClaimPending(true);
     setActionError(null);
     setSplitError(null);
-    const { error } = await splitItem(draft.itemId, draft.users);
-    if (error) {
-      setSplitError(failureMessage(error, MESA_COPY[getLocale()].saveSplitError));
-    } else {
-      await reload();
-      setDraft(null);
+    try {
+      const { error } = await splitItem(draft.itemId, draft.users);
+      if (error) {
+        setSplitError(failureMessage(error, MESA_COPY[getLocale()].saveSplitError));
+      } else {
+        await reload();
+        setDraft(null);
+      }
+    } finally {
+      busyRef.current = false;
+      setClaimPending(false);
     }
-    setClaimPending(false);
   }
 
   async function removeReceipt(receipt: Receipt) {
-    if (closed || busy) return;
+    if (closed || busyRef.current) return;
+    busyRef.current = true;
     setClaimPending(true); setActionError(null);
-    const { error } = await deleteReceipt(receipt.id);
-    if (error) setActionError(failureMessage(error, MESA_COPY[getLocale()].removeReceiptError));
-    else {
-      setConfirming(null);
-      if (detail) go(`/b/${billId}`);
+    try {
+      const { error } = await deleteReceipt(receipt.id);
+      if (error) setActionError(failureMessage(error, MESA_COPY[getLocale()].removeReceiptError));
+      else {
+        setConfirming(null);
+        if (detail) go(`/b/${billId}`);
+      }
+      await reload();
+    } finally {
+      busyRef.current = false;
+      setClaimPending(false);
     }
-    await reload();
-    setClaimPending(false);
   }
 
   async function setPayer(receipt: Receipt, userId: string) {
-    if (closed || busy) return;
+    if (closed || busyRef.current) return;
+    busyRef.current = true;
     setClaimPending(true); setActionError(null);
-    const { error } = await setReceiptPayer(receipt.id, userId);
-    if (error) setActionError(failureMessage(error, MESA_COPY[getLocale()].savePayerError));
-    await reload();
-    setClaimPending(false);
+    try {
+      const { error } = await setReceiptPayer(receipt.id, userId);
+      if (error) setActionError(failureMessage(error, MESA_COPY[getLocale()].savePayerError));
+      await reload();
+    } finally {
+      busyRef.current = false;
+      setClaimPending(false);
+    }
   }
 
   async function setTip(receipt: Receipt, next: { tip_pct: number; tip_amount: number | null }) {
-    if (closed || busy) return;
+    if (closed || busyRef.current) return;
+    busyRef.current = true;
     setClaimPending(true); setActionError(null);
-    const { error } = await setReceiptTip(receipt.id, next.tip_pct, next.tip_amount);
-    if (error) setActionError(failureMessage(error, MESA_COPY[getLocale()].saveTipError));
-    await reload();
-    setClaimPending(false);
+    try {
+      const { error } = await setReceiptTip(receipt.id, next.tip_pct, next.tip_amount);
+      if (error) setActionError(failureMessage(error, MESA_COPY[getLocale()].saveTipError));
+      await reload();
+    } finally {
+      busyRef.current = false;
+      setClaimPending(false);
+    }
   }
 
   function editSplit(next: typeof draft) {

@@ -12,7 +12,12 @@ export function maxAmountMessage(locale: Locale = getLocale()) {
     : MAX_AMOUNT_MESSAGE;
 }
 
-type Failure = { message: string; code?: string };
+type Failure = { message: string; code?: string; status?: number };
+
+const SESSION_EXPIRED: Record<Locale, string> = {
+  es: "Tu sesión venció. Recarga la página e intenta de nuevo.",
+  en: "Your session expired. Reload the page and try again.",
+};
 
 const KNOWN: Record<Locale, [RegExp, string][]> = {
   es: [
@@ -23,7 +28,7 @@ const KNOWN: Record<Locale, [RegExp, string][]> = {
     [/payout details expired/, "Venció el plazo para guardar los datos de transferencia."],
     [/no pending transfers/, "Ya no quedan transferencias pendientes para ti."],
     [/not host/, "Solo el anfitrión puede hacer este cambio."],
-    [/not authenticated|JWT/, "Tu sesión venció. Recarga la página e intenta de nuevo."],
+    [/not authenticated|JWT|sesión venció/i, SESSION_EXPIRED.es],
     [/failed to fetch|networkerror|load failed/i, "No hay conexión. Revisa tu internet e intenta de nuevo."],
   ],
   en: [
@@ -34,7 +39,7 @@ const KNOWN: Record<Locale, [RegExp, string][]> = {
     [/payout details expired/, "The window to save bank transfer details has expired."],
     [/no pending transfers/, "You have no pending transfers left."],
     [/not host/, "Only the host can make this change."],
-    [/not authenticated|JWT/, "Your session expired. Reload the page and try again."],
+    [/not authenticated|JWT|sesión venció/i, SESSION_EXPIRED.en],
     [/failed to fetch|networkerror|load failed/i, "No internet connection. Check your network and try again."],
   ],
 };
@@ -42,5 +47,6 @@ const KNOWN: Record<Locale, [RegExp, string][]> = {
 /** Lo que responden la base o la red nunca se muestra tal cual: se traduce a un texto conocido o al de `fallback`. */
 export function failureMessage(error: Failure, fallback: string, locale: Locale = getLocale()) {
   if (error.code === "22003") return maxAmountMessage(locale);
+  if (error.status === 401) return SESSION_EXPIRED[locale];
   return KNOWN[locale].find(([pattern]) => pattern.test(error.message))?.[1] ?? fallback;
 }

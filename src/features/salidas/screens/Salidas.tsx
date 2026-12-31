@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { LanguageToggle } from "@/components/LanguageToggle";
 import { Brand } from "@/components/Logo";
-import { LogoLoader } from "@/components/LogoLoader";
+import { ScreenSkeleton } from "@/components/ScreenSkeleton";
 import { GroupsSection } from "@/features/grupos";
 import { money } from "@/shared/format";
 import { setLocale } from "@/shared/locale";
@@ -39,12 +39,10 @@ export function Salidas({ uid, onSession }: { uid: string | null; onSession: (ui
     else setAsk({ trigger, demo });
   }
 
-  const loader = <LogoLoader key="loader" label={t.loadingOutings} ready={!loading} />;
-  if (loading) return <>{loader}</>;
+  if (loading) return <ScreenSkeleton variant="salidas" label={t.loadingOutings} />;
 
   return (
     <>
-    {loader}
     <div className="salidas">
       <div className="wide">
         <header className="topbar salidas-top">
@@ -69,7 +67,7 @@ export function Salidas({ uid, onSession }: { uid: string | null; onSession: (ui
         {!loadError && <GroupsSection uid={uid} onSession={onSession} />}
         {loadError ? (
           <div className="stack">
-            <div className="error" role="alert">{t.loadError}</div>
+            <div className="error" role="alert">{loadError}</div>
             <button type="button" className="btn btn-ghost btn-md" style={{ alignSelf: "flex-start" }} onClick={retry}>
               {t.retry}
             </button>

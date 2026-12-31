@@ -44,11 +44,11 @@ export function Home({ onSession }: { onSession: (uid: string) => void }) {
             <div className="hero-ctas" style={{ marginTop: 28, display: "flex", flexDirection: "column", gap: 12 }}>
               <button className="btn btn-primary" aria-haspopup="dialog" onClick={(e) => start(e.currentTarget)}>{t.newOuting}</button>
               <button className="btn btn-brasa" aria-haspopup="dialog" onClick={(e) => start(e.currentTarget, true)}>{t.tryDemo}</button>
-              <a href="#/unirse" className="btn btn-ghost">{t.haveCode}</a>
-              <p className="eyebrow show-m" style={{ textAlign: "center", marginTop: 4 }}>{t.noInstallMobile}</p>
-              <p className="eyebrow show-d" style={{ fontSize: 13 }}>{t.noSignupDesktop}</p>
+              <a href="#/unirse" className="btn btn-ghost hero-code-mobile">{t.haveCode}</a>
+              <a href="#/salidas" className="btn btn-ghost">{t.seeMyOutings}</a>
             </div>
-            <a href="#/salidas" className="btn btn-ghost" style={{ marginTop: 12 }}>{t.seeMyOutings}</a>
+            <p className="eyebrow show-m" style={{ textAlign: "center", marginTop: 12 }}>{t.noInstallMobile}</p>
+            <p className="eyebrow show-d hero-hint">{t.noSignupDesktop}</p>
           </div>
 
           <div className="panel live" aria-label={t.exampleAria}>

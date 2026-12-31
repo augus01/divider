@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { LoadError } from "@/components/LoadError";
-import { LogoLoader } from "@/components/LogoLoader";
+import { ScreenSkeleton } from "@/components/ScreenSkeleton";
 import { useTable, type Member } from "@/features/cuenta";
 import { money } from "@/shared/format";
 import { SHARED_COPY } from "@/shared/i18n";
@@ -20,7 +20,7 @@ export function Reflejos({ billId, uid }: { billId: string; uid: string }) {
   const { data, error, reload } = useTable(billId);
   const me = data?.members.find((m) => m.user_id === uid);
   if (!data && error) return <LoadError what={SHARED_COPY[locale].billWhat} onRetry={() => void reload()} />;
-  if (!data || !me) return <LogoLoader label={MINIGAMES_UI[locale].loading} />;
+  if (!data || !me) return <ScreenSkeleton variant="lobby" label={MINIGAMES_UI[locale].loading} />;
   return (
     <Game
       billId={billId}
@@ -62,7 +62,8 @@ function Game({ billId, uid, name, joinedAt, members, isHost, isDemo, currency }
     setSaveError(null);
   }, [billId, currentRoundId]);
 
-  if (r.loading) return <LogoLoader label={t.loadingGame} />;
+  if (r.loading) return <ScreenSkeleton variant="lobby" label={t.loadingGame} />;
+  if (r.error && !round) return <LoadError what={t.gamesWhat} onRetry={() => void r.reload()} />;
 
   if (!round) {
     return (

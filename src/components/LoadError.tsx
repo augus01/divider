@@ -16,7 +16,7 @@ export function LoadError({ what, onRetry }: { what: string; onRetry: () => void
       </header>
       <div className="error" role="alert">{t.loadErrorText(what)}</div>
       <button type="button" className="btn btn-primary btn-block" onClick={onRetry}>{t.retry}</button>
-      <a href="#/" className="btn btn-ghost btn-block">{t.loadErrorFallbackLink}</a>
+      <a href="#/salidas" className="btn btn-ghost btn-block">{t.loadErrorFallbackLink}</a>
     </main>
   );
 }

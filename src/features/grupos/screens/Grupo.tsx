@@ -2,8 +2,8 @@ import { useMemo } from "react";
 import { LanguageToggle } from "@/components/LanguageToggle";
 import { LoadError } from "@/components/LoadError";
 import { Brand } from "@/components/Logo";
-import { LogoLoader } from "@/components/LogoLoader";
 import { Qr, ShareLink } from "@/components/Qr";
+import { ScreenSkeleton } from "@/components/ScreenSkeleton";
 import { money } from "@/shared/format";
 import { SHARED_COPY } from "@/shared/i18n";
 import { setLocale } from "@/shared/locale";
@@ -56,10 +56,8 @@ export function Grupo({ groupId, uid }: { groupId: string; uid: string }) {
     return t.statusOpen;
   };
 
-  if (loading) return <LogoLoader label={t.loadingGroup} />;
-  if (error || !ledger) {
-    return <LoadError what={SHARED_COPY[locale].groupWhat} onRetry={retry} />;
-  }
+  if (loading) return <ScreenSkeleton variant="group" label={t.loadingGroup} />;
+  if (error || !ledger) return <LoadError what={SHARED_COPY[locale].groupWhat} onRetry={retry} />;
 
   const { group, members, bills } = ledger;
   const inviteUrl = groupJoinUrl(group.code);

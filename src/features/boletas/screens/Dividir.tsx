@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { LanguageToggle } from "@/components/LanguageToggle";
 import { LoadError } from "@/components/LoadError";
-import { LogoLoader } from "@/components/LogoLoader";
+import { ScreenSkeleton } from "@/components/ScreenSkeleton";
 import { prefetchTable, receiptTip, useTable } from "@/features/cuenta";
 import { prefetchRounds } from "@/features/minijuegos";
 import { prefetchPagos } from "@/features/pagos";
@@ -23,6 +23,7 @@ export function Dividir({ billId, receiptId }: { billId: string; receiptId?: str
   const t = BOLETAS_COPY[locale];
   const { data, error: loadError, reload } = useTable(billId);
   const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const suffix = receiptId ? `/${receiptId}` : "";
   const photoPath = `/b/${billId}/boleta${suffix}`;
@@ -33,8 +34,8 @@ export function Dividir({ billId, receiptId }: { billId: string; receiptId?: str
   useEffect(() => { void prefetchRounds(billId); void prefetchPagos(billId); }, [billId]);
   useEffect(() => { if (missing) location.replace(`#${photoPath}`); }, [missing, photoPath]);
 
-  if (loadError) return <LoadError what={SHARED_COPY[locale].receiptWhat} onRetry={() => void reload()} />;
-  if (!data || !receipt) return <LogoLoader label={t.loadingReceipt} />;
+  if (!data && loadError) return <LoadError what={SHARED_COPY[locale].receiptWhat} onRetry={() => void reload()} />;
+  if (!data || !receipt) return <ScreenSkeleton variant="review" label={t.loadingReceipt} />;
 
   const { bill, receipts } = data;
   const { total } = receipt;
@@ -46,21 +47,27 @@ export function Dividir({ billId, receiptId }: { billId: string; receiptId?: str
   const hasTip = tipValue > 0;
 
   async function splitEqually() {
-    if (!receipt || saving) return;
+    if (!receipt || savingRef.current) return;
     if (!hasTotal) return go(totalPath);
+    savingRef.current = true;
     setSaving(true); setError(null);
-    // Los ítems leídos se conservan por si después prefieren dividir por ítem.
-    const { error, claimedItemIds } = await saveReceipt({
-      billId,
-      receiptId: receipt.id,
-      items: items.map(({ id, kind, position, name, qty, unit_price, line_total }) => ({ id, kind, position, name, qty, unit_price, line_total })),
-      receipt: { status: "open", split_mode: "equal", merchant: merchant || null, total, subtotal: total, discount_total: 0 },
-    });
-    // La boleta cambió en otro dispositivo: se vuelve a cargar para que el próximo intento parta de lo que hay.
-    if (claimedItemIds) void reload();
-    const failed = error ?? await prefetchTable(billId);
-    if (failed) { setError(failed); setSaving(false); return; }
-    go(receiptId ? `/b/${billId}` : `/b/${billId}/qr`);
+    try {
+      // Los ítems leídos se conservan por si después prefieren dividir por ítem.
+      const { error, claimedItemIds } = await saveReceipt({
+        billId,
+        receiptId: receipt.id,
+        items: items.map(({ id, kind, position, name, qty, unit_price, line_total }) => ({ id, kind, position, name, qty, unit_price, line_total })),
+        receipt: { status: "open", split_mode: "equal", merchant: merchant || null, total, subtotal: total, discount_total: 0 },
+      });
+      // La boleta cambió en otro dispositivo: se vuelve a cargar para que el próximo intento parta de lo que hay.
+      if (claimedItemIds) void reload();
+      const failed = error ?? await prefetchTable(billId);
+      if (failed) { setError(failed); return; }
+      go(receiptId ? `/b/${billId}` : `/b/${billId}/qr`);
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
+    }
   }
 
   const isFirst = receipt === receipts[0];

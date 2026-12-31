@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { LanguageToggle } from "@/components/LanguageToggle";
 import { Brand } from "@/components/Logo";
 import { ensureSession } from "@/features/cuenta";
@@ -16,13 +16,15 @@ export function JoinGroup({ code: initialCode = "", onSession }: { code?: string
   const [code, setCode] = useState(initialCode.toUpperCase());
   const [name, setName] = useState(() => storedName.get());
   const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
   const [error, setError] = useState<string | null>(null);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     const cleanCode = code.trim().toUpperCase();
     const cleanName = name.trim();
-    if (!cleanCode || !cleanName || busy) return;
+    if (!cleanCode || !cleanName || busyRef.current) return;
+    busyRef.current = true;
     setBusy(true);
     setError(null);
     try {
@@ -36,12 +38,13 @@ export function JoinGroup({ code: initialCode = "", onSession }: { code?: string
             ? t.groupNotFound
             : failureMessage(reqError ?? { message: "" }, t.joinError),
         );
-        setBusy(false);
         return;
       }
       go(`/grupos/${data.id}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : t.joinError);
+    } finally {
+      busyRef.current = false;
       setBusy(false);
     }
   }
@@ -62,9 +65,10 @@ export function JoinGroup({ code: initialCode = "", onSession }: { code?: string
       </div>
       <form className="stack" style={{ gap: 14, marginTop: 8 }} onSubmit={(e) => { void submit(e); }}>
         {!initialCode && (
-          <label className="field">
-            <span>{t.groupCodeLabel}</span>
+          <label className="field-label">
+            <span className="eyebrow">{t.groupCodeLabel}</span>
             <input
+              className="field mono"
               type="text"
               maxLength={8}
               value={code}
@@ -74,9 +78,10 @@ export function JoinGroup({ code: initialCode = "", onSession }: { code?: string
             />
           </label>
         )}
-        <label className="field">
-          <span>{t.yourNameLabel}</span>
+        <label className="field-label">
+          <span className="eyebrow">{t.yourNameLabel}</span>
           <input
+            className="field"
             type="text"
             maxLength={40}
             value={name}

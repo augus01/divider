@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { LanguageToggle } from "@/components/LanguageToggle";
 import { LoadError } from "@/components/LoadError";
-import { LogoLoader } from "@/components/LogoLoader";
 import { Qr, joinUrl } from "@/components/Qr";
+import { ScreenSkeleton } from "@/components/ScreenSkeleton";
 import { TableShell, useTable } from "@/features/cuenta";
 import { prefetchRounds } from "@/features/minijuegos";
 import { prefetchPagos } from "@/features/pagos";
@@ -28,8 +28,8 @@ export function Invitar({ billId, uid, fromMesa }: { billId: string; uid: string
   useEffect(() => { void prefetchRounds(billId); void prefetchPagos(billId); }, [billId]);
   useDemoPlay({ data, uid, allowClaims: false, reloadTable: reload });
 
-  if (error) return <LoadError what={SHARED_COPY[locale].billWhat} onRetry={() => void reload()} />;
-  if (!data) return <LogoLoader label={t.loading} />;
+  if (!data && error) return <LoadError what={SHARED_COPY[locale].billWhat} onRetry={() => void reload()} />;
+  if (!data) return <ScreenSkeleton variant={fromMesa ? "table" : "generic"} label={t.loading} />;
 
   const { bill, members } = data;
   const url = joinUrl(bill.code);

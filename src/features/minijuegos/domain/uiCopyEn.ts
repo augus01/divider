@@ -5,6 +5,7 @@ export const MINIGAMES_UI_EN: MinigamesUiCopy = {
   loadingRoom: "Loading lobby…",
   loadingGame: "Loading game…",
   loadingRanking: "Loading ranking…",
+  gamesWhat: "the outing games",
   backToOuting: "Back to outing",
   you: "You",
   playerFallback: "Player",

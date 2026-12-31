@@ -6,6 +6,7 @@ export const MINIGAMES_UI_ES = {
   loadingRoom: "Cargando sala…",
   loadingGame: "Cargando juego…",
   loadingRanking: "Cargando ranking…",
+  gamesWhat: "los juegos de la salida",
   backToOuting: "Volver a la salida",
   you: "Tú",
   playerFallback: "Jugador",

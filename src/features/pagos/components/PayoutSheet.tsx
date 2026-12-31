@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { ModalSheet } from "@/components/ModalSheet";
 import { SheetClose } from "@/components/SheetClose";
 import type { Locale } from "@/shared/locale";
@@ -46,18 +46,24 @@ export function PayoutSheet({ trigger, initial, onSave, onDismiss }: Props) {
   const [text, setText] = useState(() => (initial ? payoutText(initial, locale) : ""));
   const [failure, setFailure] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
   const details = parsePayout(text);
   const written = text.trim() !== "";
   const canSave = written && missingFields(details, locale).length === 0;
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (saving || !canSave) return;
+    if (savingRef.current || !canSave) return;
+    savingRef.current = true;
     setSaving(true); setFailure(null);
-    const error = await onSave(details);
-    setSaving(false);
-    if (error) setFailure(error);
-    else onDismiss();
+    try {
+      const error = await onSave(details);
+      if (error) setFailure(error);
+      else onDismiss();
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
+    }
   }
 
   return (

@@ -85,6 +85,7 @@ export type MesaDetailCopy = {
   noBankDetailsNote: string;
   openWhatsApp: string;
   summaryCopied: string;
+  summaryCopyError: string;
   copyTextBtn: string;
 };
 
@@ -175,6 +176,7 @@ export const MESA_DETAIL_COPY: Record<Locale, MesaDetailCopy> = {
     noBankDetailsNote: "No se incluyen datos bancarios porque no hay datos guardados vigentes.",
     openWhatsApp: "Abrir en WhatsApp",
     summaryCopied: "Resumen copiado",
+    summaryCopyError: "No pudimos copiar el resumen. Selecciónalo y cópialo a mano.",
     copyTextBtn: "Copiar texto",
   },
   en: {
@@ -263,6 +265,7 @@ export const MESA_DETAIL_COPY: Record<Locale, MesaDetailCopy> = {
     noBankDetailsNote: "Bank details are not included because no active transfer details are saved.",
     openWhatsApp: "Open in WhatsApp",
     summaryCopied: "Summary copied",
+    summaryCopyError: "We could not copy the summary. Select it and copy it manually.",
     copyTextBtn: "Copy text",
   },
 };
