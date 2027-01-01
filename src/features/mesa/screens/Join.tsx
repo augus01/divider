@@ -1,16 +1,11 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { LanguageToggle } from "@/components/LanguageToggle";
 import { Brand } from "@/components/Logo";
-import { ensureSession, prefetchTable } from "@/features/cuenta";
-import { prefetchRounds } from "@/features/minijuegos";
-import { errorMessage } from "@/shared/errors";
 import { setLocale } from "@/shared/locale";
-import { go } from "@/shared/navigation";
 import { storedName } from "@/shared/storedName";
 import { useLocale } from "@/shared/useLocale";
-import { joinBill, viewClosedBill } from "../api/mesa";
 import { MESA_COPY } from "../domain/copy";
-import { joinErrorMessage } from "../domain/errors";
+import { useJoinBill } from "../hooks/useJoinBill";
 
 /** Entrar a una mesa con el código (o desde el QR, que trae el código en el link). */
 export function Join({ code: inviteCode, onSession }: { code?: string; onSession: (uid: string) => void }) {
@@ -18,36 +13,14 @@ export function Join({ code: inviteCode, onSession }: { code?: string; onSession
   const t = MESA_COPY[locale];
   const [manualCode, setManualCode] = useState("");
   const [name, setName] = useState(storedName.get());
-  const [busy, setBusy] = useState(false);
-  const busyRef = useRef(false);
-  const [error, setError] = useState<string | null>(null);
+  const { busy, error, setError, join: joinWithCode } = useJoinBill(onSession);
 
-  async function join() {
-    if (busyRef.current) return;
+  function join() {
     const c = (inviteCode ?? manualCode).trim().toUpperCase();
     const n = name.trim();
     if (!c) return setError(t.enterCodeRequired);
     if (!n) return setError(t.enterNameRequired);
-    busyRef.current = true;
-    setBusy(true); setError(null);
-    storedName.set(n);
-    try {
-      onSession(await ensureSession());
-      const { billId, error } = await joinBill(c, n);
-      if (error) {
-        const closedId = error.message.includes("not found") ? await viewClosedBill(c) : null;
-        if (!closedId) return setError(joinErrorMessage(error));
-        await prefetchTable(closedId);
-        return go(`/b/${closedId}/resumen`);
-      }
-      await Promise.all([prefetchTable(billId), prefetchRounds(billId)]);
-      go(`/b/${billId}`);
-    } catch (error) {
-      setError(errorMessage(error));
-    } finally {
-      busyRef.current = false;
-      setBusy(false);
-    }
+    void joinWithCode(c, n);
   }
 
   return (
@@ -56,7 +29,7 @@ export function Join({ code: inviteCode, onSession }: { code?: string; onSession
         <Brand />
         <LanguageToggle locale={locale} onChange={setLocale} />
       </header>
-      <form className="stack" style={{ gap: 20, marginTop: 24 }} onSubmit={(e) => { e.preventDefault(); void join(); }}>
+      <form className="stack" style={{ gap: 20, marginTop: 24 }} onSubmit={(e) => { e.preventDefault(); join(); }}>
         <div>
           <p className="eyebrow" style={{ marginBottom: 8 }}>{inviteCode ? t.codeEyebrow(inviteCode.toUpperCase()) : t.haveCode}</p>
           <h1 className="h-screen">{t.joinTitle}</h1>

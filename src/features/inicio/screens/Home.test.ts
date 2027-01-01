@@ -36,3 +36,28 @@ it("mantiene la landing al día con los 10 juegos, niveles y recargo en monto fi
   expect(html).toContain("Porcentaje (5 a 20%)");
   expect(html).toContain("Monto fijo");
 });
+
+it("muestra las secciones gráficas de ocasiones, problema y pasos", () => {
+  const html = renderToStaticMarkup(createElement(Home, { onSession: vi.fn() }));
+  expect(html).toContain("Toca una ocasión para ver un ejemplo");
+  expect(html).toContain("Asado en casa");
+  expect(html).toContain("Forma tu grupo.");
+  expect(html).toContain("Salidas en un toque");
+  expect(html).not.toContain("Explora las funciones");
+  expect(html).toContain('href="#juegos"');
+  expect(html).toContain("Sin Divider");
+  expect(html).toContain("Con Divider");
+  expect(html).not.toContain("Toca un paso para ver cómo funciona");
+  expect(html).toContain("Suben los gastos");
+});
+
+it("muestra el carrusel, sus secciones y el ejemplo del recargo", () => {
+  const html = renderToStaticMarkup(createElement(Home, { onSession: vi.fn() }));
+  expect(html.match(/name="juego-landing"/g)).toHaveLength(8);
+  expect(html).toContain("Clásicos");
+  expect(html).toContain("Para los más valientes");
+  expect(html).toContain('<p class="t">Reflejos</p>');
+  expect(html).toContain("$11.000");
+  expect(html).toContain("$9.500");
+  expect(html).toContain("$30.000");
+});

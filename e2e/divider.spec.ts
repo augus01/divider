@@ -452,7 +452,7 @@ test("the app opens on the landing without a spinner, and outings are one tap aw
   await page.getByRole("link", { name: "Cómo funciona" }).click();
   await expect(page).toHaveURL(/#\/como-funciona$/);
   await expect(page.getByRole("heading", { name: /La boleta es de todos/ })).toBeVisible();
-  await page.getByRole("link", { name: "Ver mis salidas" }).click();
+  await page.getByRole("link", { name: "Mis salidas", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Mis salidas" })).toBeVisible();
 
   // Los links guardados a la dirección anterior siguen funcionando.

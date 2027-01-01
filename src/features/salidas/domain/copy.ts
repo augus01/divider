@@ -31,6 +31,13 @@ export type SalidasCopy = {
   howItWorks: string;
   askTitle: string;
   askSubtitle: string;
+  sheetModeAria: string;
+  joinMode: string;
+  joinTitle: string;
+  joinSubtitle: string;
+  codeLabel: string;
+  codeRequired: string;
+  joinBtn: string;
   yourName: string;
   namePlaceholder: string;
   nameRequired: string;
@@ -75,6 +82,13 @@ export const SALIDAS_COPY: Record<Locale, SalidasCopy> = {
     howItWorks: "Cómo funciona",
     askTitle: "¿Cómo te llamas?",
     askSubtitle: "Tu grupo verá este nombre.",
+    sheetModeAria: "¿Qué quieres hacer?",
+    joinMode: "Unirme con código",
+    joinTitle: "Súmate a la salida",
+    joinSubtitle: "Escribe el código que te compartieron y tu nombre.",
+    codeLabel: "Código de la salida",
+    codeRequired: "Escribe el código de la salida.",
+    joinBtn: "Unirme",
     yourName: "Tu nombre",
     namePlaceholder: "Ej: Cata",
     nameRequired: "Escribe tu nombre.",
@@ -117,6 +131,13 @@ export const SALIDAS_COPY: Record<Locale, SalidasCopy> = {
     howItWorks: "How it works",
     askTitle: "What is your name?",
     askSubtitle: "Your group will see this name.",
+    sheetModeAria: "What do you want to do?",
+    joinMode: "Join with a code",
+    joinTitle: "Join the outing",
+    joinSubtitle: "Enter the code you were given and your name.",
+    codeLabel: "Outing code",
+    codeRequired: "Enter the outing code.",
+    joinBtn: "Join",
     yourName: "Your name",
     namePlaceholder: "e.g. Alex",
     nameRequired: "Enter your name.",

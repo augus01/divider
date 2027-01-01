@@ -496,9 +496,82 @@ test("plays Cara o sello with lobby consent, live observer view and double-or-no
   }
 });
 
-test("landing lists all 10 minigames and fixed-amount surcharge", async ({ page }) => {
+test("landing switches occasions, problem comparison and steps", async ({ page }) => {
   await page.goto("/#/como-funciona");
-  for (const text of ["Reflejos", "Ruleta", "Cara o sello", "Monto fijo", "Normal o Difícil"]) {
-    await expect(page.locator(".games")).toContainText(text);
+  const asadoTab = page.getByRole("tab", { name: "Asado en casa" });
+  await asadoTab.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".occ-copy h3")).toHaveText("Asado en casa");
+  await expect(page.locator(".occ-tags")).toContainText("Carbón");
+  const group = page.locator(".group-mock");
+  await expect(group).toContainText("Los del lab");
+  await expect(group).toContainText("Benja le debe $12.400 a Cata en total");
+  await expect(group.locator(".group-outing")).toHaveCount(1);
+  await expect(group.getByRole("button")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Forma tu grupo" })).toHaveAttribute("href", "#/salidas");
+  await expect(page.locator(".problem-side.messy")).toContainText("Sin Divider");
+  await expect(page.locator(".problem-side.messy")).toContainText("Yo pagué la boleta");
+  await expect(page.locator(".problem-side.clean")).toContainText("Con Divider");
+  await expect(page.locator(".problem-rows li")).toHaveCount(4);
+  await expect(page.locator(".problem-side.clean")).toContainText("$184.000");
+  await expect(page.locator(".problem-side.clean")).not.toContainText("le transfiere");
+  await expect(page.locator(".problem-side.messy")).toContainText("¿Y la propina quién la pone?");
+  await expect(page.locator(".problem-side.clean")).toContainText("Cada uno ve su total");
+  await expect(page.locator(".step-item")).toHaveCount(3);
+  const claimStep = page.locator(".step-item", { hasText: "Cada uno elige sus gastos" });
+  await expect(claimStep).toContainText("Entran con un QR o un link");
+  await expect(claimStep.locator(".sv-qr")).toBeVisible();
+  const screens = page.locator(".screens-grid");
+  const beforeScreen = await screens.evaluate((el) => el.scrollLeft);
+  await page.getByRole("button", { name: "Captura siguiente" }).click();
+  await expect.poll(() => screens.evaluate((el) => el.scrollLeft)).toBeGreaterThan(beforeScreen);
+});
+
+test("landing shows the game carousel and the interactive surcharge", async ({ page }) => {
+  await page.goto("/#/como-funciona");
+  const games = page.locator(".games");
+  for (const text of ["Monto fijo", "Normal o Difícil"]) {
+    await expect(games).toContainText(text);
   }
+  // El carrusel se divide igual que en el lobby: clásicos y para los más valientes.
+  await expect(games.getByRole("tab", { name: "Clásicos" })).toHaveAttribute("aria-selected", "true");
+  await expect(games.locator(".coverflow input[type=radio]")).toHaveCount(8);
+  await expect(games.locator(".coverflow-caption .t")).toHaveText("Reflejos");
+  await games.getByRole("button", { name: "Juego siguiente" }).click();
+  await expect(games.locator(".coverflow-caption .t")).toHaveText("Pulso");
+  await games.getByRole("button", { name: "Juego anterior" }).click();
+  await expect(games.locator(".coverflow-caption .t")).toHaveText("Reflejos");
+
+  const gameTabs = games.locator(".games-tabs");
+  await gameTabs.getByRole("tab", { name: "Para los más valientes" }).click();
+  await expect(games.locator(".coverflow input[type=radio]")).toHaveCount(2);
+  await expect(games.getByRole("radio", { name: /^Ruleta\./ })).toHaveCount(1);
+  await expect(games.getByRole("radio", { name: /^Cara o sello\./ })).toHaveCount(1);
+  await expect(games.locator(".coverflow-caption .t")).toHaveText("Ruleta");
+  await games.getByRole("button", { name: "Juego siguiente" }).click();
+  await expect(games.locator(".coverflow-caption .t")).toHaveText("Cara o sello");
+  await games.getByRole("button", { name: "Juego anterior" }).click();
+  await expect(games.locator(".coverflow-caption .t")).toHaveText("Ruleta");
+  await expect(games.locator(".coverflow-caption .d")).toContainText("no paga su parte");
+  await gameTabs.getByRole("tab", { name: "Clásicos" }).click();
+  await expect(games.locator(".coverflow-caption .t")).toHaveText("Reflejos");
+  await expect(games.locator(".coverflow input[type=radio]")).toHaveCount(8);
+
+  // Los castigos se eligen con toggles y muestran solo la opción activa.
+  const stakeTabs = games.locator(".stake-toggles");
+  const panel = games.locator(".stake-panel");
+  await expect(stakeTabs.getByRole("tab", { name: "Porcentaje (5 a 20%)" })).toHaveAttribute("aria-selected", "true");
+  await expect(panel.locator(".stake-example")).toContainText("$11.000");
+  await expect(panel.locator(".stake-example")).toContainText("$9.500");
+  await panel.getByRole("button", { name: "20%", exact: true }).click();
+  await expect(panel.locator(".stake-example")).toContainText("$12.000");
+  await expect(panel.locator(".stake-example")).toContainText("$9.000");
+  await stakeTabs.getByRole("tab", { name: "Monto fijo" }).click();
+  await expect(panel.locator(".stake-example")).toContainText("$12.000");
+  await panel.getByRole("button", { name: "$5.000", exact: true }).click();
+  await expect(panel.locator(".stake-example")).toContainText("$15.000");
+  await expect(panel.locator(".stake-example")).toContainText("$7.500");
+  await expect(panel.locator(".stake-example")).toContainText("$30.000");
+  await stakeTabs.getByRole("tab", { name: "Para los más valientes" }).click();
+  await expect(panel.locator(".stake-brave")).toContainText("Cara o sello");
 });

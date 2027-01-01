@@ -19,6 +19,7 @@ main.privacy-page { max-width: 660px; }
 #root > :not(.privacy-footer) { flex: 1 0 auto; min-width: 0; }
 #root > .app, #root > .salidas, #root > .cam, #root > .table-shell { min-height: 0; }
 .privacy-footer { flex: none; padding: 14px var(--gutter) calc(14px + env(safe-area-inset-bottom)); text-align: center; font-size: 13px; color: var(--ink-2); }
+#root:has(.home) > .privacy-footer { display: none; }
 .table-shell:has(+ .privacy-footer) > .app { padding-bottom: 8px; }
 .table-shell + .privacy-footer { padding-bottom: calc(108px + env(safe-area-inset-bottom)); }
 
