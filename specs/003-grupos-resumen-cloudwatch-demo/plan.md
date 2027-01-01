@@ -98,7 +98,7 @@ src/
     │   ├── api/salidas.ts       # incluir salidas creadas desde grupo
     │   ├── hooks/useSalidas.ts
     │   └── screens/Salidas.tsx  # sección Grupos en Mis salidas
-    ├── mesa/
+    ├── salida/
     │   ├── api/summary.ts
     │   ├── components/ItemList.tsx        # UX limpia para soltar unidades
     │   ├── components/Resumen.tsx         # botón «Compartir resumen» en cerradas

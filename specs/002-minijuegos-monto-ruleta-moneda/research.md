@@ -16,7 +16,7 @@
 - **Decision**: Agregar columnas opcionales (`castigo_amount`, `target_user_id`, `coin_choice`, `coin_result`) a `public.game_rounds`, ampliar los constraints `game` y `castigo_kind`, y reemplazar `create_game_round` con parámetros nuevos al final con `default null` (`p_castigo_amount integer default null`, `p_target_user_id text default null`).
 - **Rationale**: Las rondas históricas de la base de datos no requieren migración de datos ni pierden validez. Además, las llamadas existentes (incluyendo pruebas E2E existentes que invocan `create_game_round` con 4 parámetros) siguen funcionando sin romperse.
 - **Alternatives considered**:
-  - Crear tablas separadas (`roulette_rounds`, `coin_rounds`): duplicaría lógica de `latestCompletedRound`, RLS, polling en `loadRoundResults`, historial en `Standings` y protección de cierre en `useMesa`.
+  - Crear tablas separadas (`roulette_rounds`, `coin_rounds`): duplicaría lógica de `latestCompletedRound`, RLS, polling en `loadRoundResults`, historial en `Standings` y protección de cierre en `useSalida`.
 
 ## Decision 3: Base de cálculo (`owed` vs `totals` con propina) e invariante de suma cero
 

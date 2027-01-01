@@ -85,7 +85,7 @@ Todos los flujos existentes de Divider funcionan sin fallas visuales ni de compo
 
 **Acceptance Scenarios**:
 
-1. **Given** un usuario sin conexión o con caída temporal de red en cualquier pantalla que carga datos (salidas, mesa, revisión de boleta, juegos, ranking, grupo, resumen para WhatsApp), **When** falla la carga o una acción, **Then** ve un mensaje claro en español de Chile (sin texto técnico) y un botón «Reintentar» operativo.
+1. **Given** un usuario sin conexión o con caída temporal de red en cualquier pantalla que carga datos (salidas, salida, revisión de boleta, juegos, ranking, grupo, resumen para WhatsApp), **When** falla la carga o una acción, **Then** ve un mensaje claro en español de Chile (sin texto técnico) y un botón «Reintentar» operativo.
 2. **Given** el servicio de lectura automática de boletas falla al subir una foto, **When** el anfitrión recibe el aviso, **Then** ve el error con rol accesible de alerta, puede reintentar eligiendo incluso la misma imagen de nuevo o pasar a anotar a mano sin quedar bloqueado.
 3. **Given** un usuario hace doble toque rápido en botones de creación o acción crítica (crear salida, entrar con código, crear grupo, entrar al grupo, crear salida del grupo, guardar boleta, iniciar juego, lanzar moneda, cerrar salida, guardar datos de transferencia, marcar «Ya pagué», borrar salida), **When** ambos toques ocurren casi simultáneamente, **Then** la acción se ejecuta una sola vez sin duplicar registros ni errores espurios.
 4. **Given** la sesión del usuario venció mientras usa la app, **When** realiza una consulta o acción que responde sesión vencida, **Then** ve el mensaje claro «Tu sesión venció. Recarga la página e intenta de nuevo.» en vez de un error genérico.

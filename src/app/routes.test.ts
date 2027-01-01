@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { isTableRoute, parseHash, requiresSessionToRender, skeletonForRoute } from "./routes";
 
 describe("routes", () => {
-  it("parsea rutas de invitación, salidas, grupos y vistas de mesa", () => {
+  it("parsea rutas de invitación, salidas, grupos y vistas de salida", () => {
     expect(parseHash("#/m/AB12CD", "/")).toEqual({ name: "join", code: "AB12CD" });
     expect(parseHash("#/unirse", "/")).toEqual({ name: "join" });
     expect(parseHash("#/g/XY98ZT", "/")).toEqual({ name: "joinGroup", code: "XY98ZT" });

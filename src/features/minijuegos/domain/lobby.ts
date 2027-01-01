@@ -5,7 +5,7 @@ export type LobbyRow = { uid: string; name: string; isHost: boolean; state: Lobb
 /** Para qué partida vale un «listo»: la que sigue a la última ronda jugada. Al partir una ronda, los listos anteriores caducan. */
 export const lobbyKey = (latestRoundId: string | null | undefined) => latestRoundId ?? "primera";
 
-/** Quién está listo, quién está conectado sin confirmar y quién falta, sobre todos los integrantes de la mesa. */
+/** Quién está listo, quién está conectado sin confirmar y quién falta, sobre todos los integrantes de la salida. */
 export function lobbyStatus(
   members: { user_id: string; name: string }[],
   presences: LobbyPresence[],

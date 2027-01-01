@@ -18,9 +18,9 @@ export type Salida = {
   people: number;
   isHost: boolean;
   isDemo: boolean;
-  /** Lo que pagó (mesa cerrada). */
+  /** Lo que pagó (salida cerrada). */
   amountDue: number | null;
-  /** Solo mesas abiertas: avance en vivo. */
+  /** Solo salidas abiertas: avance en vivo. */
   live?: { myPart: number; owned: number; items: number; pct: number };
 };
 
@@ -53,7 +53,7 @@ export function useSalidas(uid: string | null) {
         isHost: is_host, isDemo: Boolean(bill.is_demo), amountDue: amount_due,
       }));
 
-      // Mesas abiertas: calcular "Tu parte" y el avance con la misma lógica de la mesa.
+      // Salidas abiertas: calcular "Tu parte" y el avance con la misma lógica de la salida.
       const open = list.filter((s) => s.status !== "closed");
       const tables = open.length ? await fetchOpenTables(open.map((s) => s.billId)) : null;
       if (tables) {
@@ -75,7 +75,7 @@ export function useSalidas(uid: string | null) {
       if (!alive) return;
       setSalidas(list);
       setStatus("loaded");
-      // Las mesas en curso se abren sin espera.
+      // Las salidas en curso se abren sin espera.
       for (const s of open.slice(0, 3)) { void prefetchTable(s.billId); void prefetchRounds(s.billId); void prefetchPagos(s.billId); }
     })();
     return () => { alive = false; };

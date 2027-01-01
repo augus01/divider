@@ -40,7 +40,7 @@ export function amountsToPay(split: Split, members: Member[], { rounds, scores }
   return applyRoundSurcharge(base, payout);
 }
 
-/** Todo lo que la pantalla de la mesa muestra, calculado para `uid`. */
+/** Todo lo que la pantalla de la salida muestra, calculado para `uid`. */
 export function tableView(data: TableData, uid: string, results: RoundResults, receiptId?: string, locale: Locale = "es") {
   const split = computeSplit(data.items, data.claims, data.members, data.receipts);
   const { bill, members, receipts, items, claims } = data;
@@ -104,7 +104,7 @@ export function tableView(data: TableData, uid: string, results: RoundResults, r
   };
 }
 
-/** Si la mesa se puede cerrar y, si no, qué falta. */
+/** Si la salida se puede cerrar y, si no, qué falta. */
 export function closingStatus(
   { done, missingItems, unfinished }: { done: boolean; missingItems: number; unfinished: readonly unknown[] },
   locale: Locale = "es",

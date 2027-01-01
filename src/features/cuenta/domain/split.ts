@@ -40,7 +40,7 @@ export type Split = {
   done: boolean;
 };
 
-/** Boletas que cuentan para la mesa: las listas o, si ninguna lo está, las que se están revisando. */
+/** Boletas que cuentan para la salida: las listas o, si ninguna lo está, las que se están revisando. */
 export function activeReceipts(receipts: Receipt[]) {
   const open = receipts.filter((r) => r.status === "open");
   return open.length ? open : receipts;
@@ -169,7 +169,7 @@ export function surcharge(loserTotal: number, pct: number, others: number) {
   return { extra, each: Math.floor(extra / Math.max(1, others)) };
 }
 
-/** Monto final que paga cada miembro al cerrar la mesa: lo que debe + su propina. */
+/** Monto final que paga cada miembro al cerrar la salida: lo que debe + su propina. */
 export function closingAmounts(split: Split, members: Member[]): Record<string, number> {
   return Object.fromEntries(members.map(({ user_id }) => [user_id, (split.owed[user_id] ?? 0) + (split.tips[user_id] ?? 0)]));
 }

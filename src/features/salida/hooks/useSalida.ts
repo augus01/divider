@@ -5,17 +5,17 @@ import { failureMessage } from "@/shared/errors";
 import { getLocale } from "@/shared/locale";
 import { go } from "@/shared/navigation";
 import { useLocale } from "@/shared/useLocale";
-import { claimItem, closeBill, deleteReceipt, releaseItem, setItemClaim, setReceiptPayer, setReceiptTip, splitItem } from "../api/mesa";
-import { MESA_COPY } from "../domain/copy";
+import { claimItem, closeBill, deleteReceipt, releaseItem, setItemClaim, setReceiptPayer, setReceiptTip, splitItem } from "../api/salida";
+import { SALIDA_COPY } from "../domain/copy";
 import { claimErrorMessage, closeErrorMessage } from "../domain/errors";
 import { amountsToPay, tableView } from "../domain/tableView";
 
-type MesaInput = Pick<ReturnType<typeof useTable>, "setData" | "reload"> & {
+type SalidaInput = Pick<ReturnType<typeof useTable>, "setData" | "reload"> & {
   data: TableData; uid: string; receiptId?: string; round: ReturnType<typeof useRound>;
 };
 
-/** Lo que muestra la mesa y lo que se puede hacer en ella. */
-export function useMesa({ data, setData, reload, uid, receiptId, round }: MesaInput) {
+/** Lo que muestra la salida y lo que se puede hacer en ella. */
+export function useSalida({ data, setData, reload, uid, receiptId, round }: SalidaInput) {
   const locale = useLocale();
   const [actionError, setActionError] = useState<string | null>(null);
   const [closing, setClosing] = useState(false);
@@ -38,7 +38,7 @@ export function useMesa({ data, setData, reload, uid, receiptId, round }: MesaIn
 
   async function close() {
     if (closed || busyRef.current) return;
-    const t = MESA_COPY[getLocale()];
+    const t = SALIDA_COPY[getLocale()];
     busyRef.current = true;
     setClosing(true); setActionError(null);
     try {
@@ -120,7 +120,7 @@ export function useMesa({ data, setData, reload, uid, receiptId, round }: MesaIn
     try {
       const { error } = await splitItem(draft.itemId, draft.users);
       if (error) {
-        setSplitError(failureMessage(error, MESA_COPY[getLocale()].saveSplitError));
+        setSplitError(failureMessage(error, SALIDA_COPY[getLocale()].saveSplitError));
       } else {
         await reload();
         setDraft(null);
@@ -137,7 +137,7 @@ export function useMesa({ data, setData, reload, uid, receiptId, round }: MesaIn
     setClaimPending(true); setActionError(null);
     try {
       const { error } = await deleteReceipt(receipt.id);
-      if (error) setActionError(failureMessage(error, MESA_COPY[getLocale()].removeReceiptError));
+      if (error) setActionError(failureMessage(error, SALIDA_COPY[getLocale()].removeReceiptError));
       else {
         setConfirming(null);
         if (detail) go(`/b/${billId}`);
@@ -155,7 +155,7 @@ export function useMesa({ data, setData, reload, uid, receiptId, round }: MesaIn
     setClaimPending(true); setActionError(null);
     try {
       const { error } = await setReceiptPayer(receipt.id, userId);
-      if (error) setActionError(failureMessage(error, MESA_COPY[getLocale()].savePayerError));
+      if (error) setActionError(failureMessage(error, SALIDA_COPY[getLocale()].savePayerError));
       await reload();
     } finally {
       busyRef.current = false;
@@ -169,7 +169,7 @@ export function useMesa({ data, setData, reload, uid, receiptId, round }: MesaIn
     setClaimPending(true); setActionError(null);
     try {
       const { error } = await setReceiptTip(receipt.id, next.tip_pct, next.tip_amount);
-      if (error) setActionError(failureMessage(error, MESA_COPY[getLocale()].saveTipError));
+      if (error) setActionError(failureMessage(error, SALIDA_COPY[getLocale()].saveTipError));
       await reload();
     } finally {
       busyRef.current = false;
@@ -198,4 +198,4 @@ export function useMesa({ data, setData, reload, uid, receiptId, round }: MesaIn
   };
 }
 
-export type MesaModel = ReturnType<typeof useMesa>;
+export type SalidaModel = ReturnType<typeof useSalida>;

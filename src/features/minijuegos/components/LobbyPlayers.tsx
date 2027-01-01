@@ -2,7 +2,7 @@ import { useLocale } from "@/shared/useLocale";
 import type { LobbyRow } from "../domain/lobby";
 import { MINIGAMES_UI } from "../domain/uiCopy";
 
-/** Integrantes de la mesa con su estado en la sala, en vivo. */
+/** Integrantes de la salida con su estado en la sala, en vivo. */
 export function LobbyPlayers({ rows, readyCount, total, uid }: { rows: LobbyRow[]; readyCount: number; total: number; uid: string }) {
   const t = MINIGAMES_UI[useLocale()];
   return (

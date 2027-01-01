@@ -8,7 +8,7 @@ export function joinUrl(code: string) {
   return `${location.origin}${location.pathname}#/m/${code}`;
 }
 
-/** QR real del link para unirse a la mesa. */
+/** QR real del link para unirse a la salida. */
 export function Qr({ value, label }: { value: string; label: string }) {
   const { path, size } = useMemo(() => {
     const qr = qrcode(0, "M");
@@ -31,7 +31,7 @@ export function Qr({ value, label }: { value: string; label: string }) {
 
 const SHARE_ICON = <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" /></svg>;
 
-/** Comparte el link de la mesa con el menú nativo; si no existe, lo copia. */
+/** Comparte el link de la salida con el menú nativo; si no existe, lo copia. */
 export function ShareLink({ url, text }: { url: string; text: string }) {
   const locale = useLocale();
   const [note, setNote] = useState<string | null>(null);

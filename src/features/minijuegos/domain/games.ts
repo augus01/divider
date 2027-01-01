@@ -171,7 +171,7 @@ function computeChanceLeaderboard(round: GameRound, members: Member[]): RoundLea
   return { done, pending: [], allDone: true, winners: done.filter((d) => d.rank === 1), tiedLast: [], avgMs: 0, syncPct: 0 };
 }
 
-/** Calcula el ranking de una ronda a partir de los puntajes guardados y los miembros de la mesa. */
+/** Calcula el ranking de una ronda a partir de los puntajes guardados y los miembros de la salida. */
 export function computeLeaderboard(
   round: GameRound,
   scores: GameScore[],
@@ -230,7 +230,7 @@ export type TableStanding = {
   avgScoreMs: number | null;
 };
 
-/** Tabla general acumulada de todas las rondas jugadas en una mesa. */
+/** Tabla general acumulada de todas las rondas jugadas en una salida. */
 export function computeTableLeaderboard(
   rounds: GameRound[],
   scores: GameScore[],

@@ -11,17 +11,17 @@ import { setLocale } from "@/shared/locale";
 import { go } from "@/shared/navigation";
 import { shareLink } from "@/shared/shareLink";
 import { useLocale } from "@/shared/useLocale";
-import { MESA_COPY } from "../domain/copy";
+import { SALIDA_COPY } from "../domain/copy";
 import { useDemoPlay } from "../hooks/useDemoPlay";
 
 const BACK = <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 5l-7 7 7 7" /></svg>;
 const SHARE = <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" /></svg>;
 const COPY = <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V5a1 1 0 0 1 1-1h10" /></svg>;
 
-/** QR y código para que el resto entre: paso 3 de 3 al crear la salida y burbuja QR en la mesa. Muestra en vivo quién ya entró. */
-export function Invitar({ billId, uid, fromMesa }: { billId: string; uid: string; fromMesa: boolean }) {
+/** QR y código para que el resto entre: paso 3 de 3 al crear la salida y burbuja QR en la salida. Muestra en vivo quién ya entró. */
+export function Invitar({ billId, uid, fromSalida }: { billId: string; uid: string; fromSalida: boolean }) {
   const locale = useLocale();
-  const t = MESA_COPY[locale];
+  const t = SALIDA_COPY[locale];
   const { data, error, reload } = useTable(billId);
   const [note, setNote] = useState<string | null>(null);
 
@@ -29,7 +29,7 @@ export function Invitar({ billId, uid, fromMesa }: { billId: string; uid: string
   useDemoPlay({ data, uid, allowClaims: false, reloadTable: reload });
 
   if (!data && error) return <LoadError what={SHARED_COPY[locale].billWhat} onRetry={() => void reload()} />;
-  if (!data) return <ScreenSkeleton variant={fromMesa ? "table" : "generic"} label={t.loading} />;
+  if (!data) return <ScreenSkeleton variant={fromSalida ? "table" : "generic"} label={t.loading} />;
 
   const { bill, members } = data;
   const url = joinUrl(bill.code);
@@ -48,7 +48,7 @@ export function Invitar({ billId, uid, fromMesa }: { billId: string; uid: string
 
   const screen = (
     <main className="app invite" style={{ paddingTop: 16 }}>
-      {!fromMesa && (
+      {!fromSalida && (
         <header className="step-top">
           <a href={`#/b/${billId}/revision`} className="icon-44" aria-label={t.backToReviewAria}>{BACK}</a>
           <div className="topbar-right">
@@ -92,12 +92,12 @@ export function Invitar({ billId, uid, fromMesa }: { billId: string; uid: string
         </div>
       </div>
 
-      {!fromMesa && (
+      {!fromSalida && (
         <div className="end-cta">
           <button className="btn btn-primary btn-block" onClick={() => go(`/b/${billId}`)}>{t.goToOutingBtn}</button>
         </div>
       )}
     </main>
   );
-  return fromMesa ? <TableShell data={data} uid={uid} tab="qr">{screen}</TableShell> : screen;
+  return fromSalida ? <TableShell data={data} uid={uid} tab="qr">{screen}</TableShell> : screen;
 }

@@ -14,30 +14,30 @@ import { EveryoneOwes } from "../components/EveryoneOwes";
 import { PendingAmount } from "../components/PendingAmount";
 import { PrivacyActions } from "../components/PrivacyActions";
 import { Resumen } from "../components/Resumen";
-import { MESA_COPY } from "../domain/copy";
+import { SALIDA_COPY } from "../domain/copy";
 import { useDemoPlay } from "../hooks/useDemoPlay";
-import { useMesa, type MesaModel } from "../hooks/useMesa";
+import { useSalida, type SalidaModel } from "../hooks/useSalida";
 
-export function Mesa({ billId, uid, receiptId, summary = false }: { billId: string; uid: string; receiptId?: string; summary?: boolean }) {
+export function Salida({ billId, uid, receiptId, summary = false }: { billId: string; uid: string; receiptId?: string; summary?: boolean }) {
   const locale = useLocale();
   const { data, error, setData, reload } = useTable(billId);
 
   useEffect(() => { void prefetchRounds(billId); void prefetchPagos(billId); }, [billId]);
 
   if (!data && error) return <LoadError what={SHARED_COPY[locale].billWhat} onRetry={() => void reload()} />;
-  if (!data) return <ScreenSkeleton variant={summary ? "summary" : "table"} label={MESA_COPY[locale].openingOuting} />;
-  return <MesaView key={billId} {...{ data, setData, reload, uid, receiptId, summary, syncError: error }} />;
+  if (!data) return <ScreenSkeleton variant={summary ? "summary" : "table"} label={SALIDA_COPY[locale].openingOuting} />;
+  return <SalidaView key={billId} {...{ data, setData, reload, uid, receiptId, summary, syncError: error }} />;
 }
 
-function MesaView({ summary, syncError, ...input }: Omit<Parameters<typeof useMesa>[0], "round"> & { summary: boolean; syncError: string | null }) {
+function SalidaView({ summary, syncError, ...input }: Omit<Parameters<typeof useSalida>[0], "round"> & { summary: boolean; syncError: string | null }) {
   const locale = useLocale();
-  const t = MESA_COPY[locale];
+  const t = SALIDA_COPY[locale];
   const { data, uid } = input;
   const billId = data.bill.id;
   const me = data.members.find((m) => m.user_id === uid);
   const round = useRound(billId, uid, me?.name ?? "", Boolean(me));
   const pagos = usePagos(billId, uid);
-  const model = useMesa({ ...input, round });
+  const model = useSalida({ ...input, round });
   useDemoPlay({
     data,
     uid,
@@ -47,7 +47,7 @@ function MesaView({ summary, syncError, ...input }: Omit<Parameters<typeof useMe
     reloadPagos: pagos.reload,
   });
   const { closed, isHost, actionError, confirming } = model;
-  const mesa = {
+  const salida = {
     ...model,
     receivesMoney: model.receivesMoney && (!closed || incoming(model.transfers, pagos.payments, uid).pending.length > 0),
   };
@@ -65,35 +65,35 @@ function MesaView({ summary, syncError, ...input }: Omit<Parameters<typeof useMe
   );
   return (
     <TableShell data={data} uid={uid} tab={summary ? "resumen" : "boletas"}>
-      <main className={summary ? "app" : "app mesa-page"}>
+      <main className={summary ? "app" : "app salida-page"}>
         {syncAlert}
-        {summary ? <><Resumen mesa={mesa} pagos={pagos} />{alert}</> : (
+        {summary ? <><Resumen salida={salida} pagos={pagos} />{alert}</> : (
           <>
-            <MesaTitle mesa={mesa} />
-            <div className="mesa-grid">
-              {!mesa.closed && <InviteCard mesa={mesa} />}
-              <div className="mesa-main stack" style={{ gap: 16 }}>
-                <Boletas mesa={mesa} />
+            <SalidaTitle salida={salida} />
+            <div className="salida-grid">
+              {!salida.closed && <InviteCard salida={salida} />}
+              <div className="salida-main stack" style={{ gap: 16 }}>
+                <Boletas salida={salida} />
                 {alert}
               </div>
-              <aside className="mesa-side">
-                <PendingAmount mesa={mesa} />
-                <EveryoneOwes mesa={mesa} />
+              <aside className="salida-side">
+                <PendingAmount salida={salida} />
+                <EveryoneOwes salida={salida} />
               </aside>
             </div>
           </>
         )}
         <PrivacyActions billId={billId} canAnonymize={closed && !!me} reload={input.reload} />
-        <ConfirmSheet mesa={mesa} />
+        <ConfirmSheet salida={salida} />
       </main>
     </TableShell>
   );
 }
 
-function MesaTitle({ mesa: { closed, done, hasItems } }: { mesa: MesaModel }) {
-  const t = MESA_COPY[useLocale()];
+function SalidaTitle({ salida: { closed, done, hasItems } }: { salida: SalidaModel }) {
+  const t = SALIDA_COPY[useLocale()];
   return (
-    <div className="mesa-title">
+    <div className="salida-title">
       <h1>{closed ? t.closedHeading : done && !hasItems ? t.equalHeading : t.chooseHeading}</h1>
       <p className="lede" style={{ marginTop: 12 }}>
         {closed ? t.closedLede : t.liveLede}
@@ -102,11 +102,11 @@ function MesaTitle({ mesa: { closed, done, hasItems } }: { mesa: MesaModel }) {
   );
 }
 
-function InviteCard({ mesa: { bill } }: { mesa: MesaModel }) {
-  const t = MESA_COPY[useLocale()];
+function InviteCard({ salida: { bill } }: { salida: SalidaModel }) {
+  const t = SALIDA_COPY[useLocale()];
   const url = joinUrl(bill.code);
   return (
-    <aside className="mesa-qr-card">
+    <aside className="salida-qr-card">
       <p className="eyebrow" style={{ marginBottom: 16 }}>{t.inviteEyebrow}</p>
       <Qr value={url} label={t.inviteQrAria(bill.code)} />
       <p className="code" style={{ marginTop: 16 }}>{bill.code}</p>

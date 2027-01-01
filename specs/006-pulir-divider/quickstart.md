@@ -36,5 +36,5 @@
   - Landing en computador (900 px, 1024 px, 1280 px): «Nueva salida», «Probar sin boleta», «Ver mis salidas» y «Mis salidas» en una sola línea sin desborde.
   - Resumen con 3+ personas: una sola lista de integrantes (sin fichas duplicadas) y explicación de saldo propio mostrada exactamente 1 vez.
   - Formularios de grupos sin doble borde y tamaño de fuente `>= 16 px` en inputs; casilla y copia de resumen para WhatsApp.
-  - Estados de error: sin conexión con «Reintentar» (incluyendo Revisión, Ranking, Reflejos, Grupo, Mesa y enlace «Ir a mis salidas» → `#/salidas`), Bedrock que falla con reintento de la misma foto, sesión vencida (401) con aviso claro, y doble toque sin duplicar envíos.
+  - Estados de error: sin conexión con «Reintentar» (incluyendo Revisión, Ranking, Reflejos, Grupo, Salida y enlace «Ir a mis salidas» → `#/salidas`), Bedrock que falla con reintento de la misma foto, sesión vencida (401) con aviso claro, y doble toque sin duplicar envíos.
   - Recorrido completo anfitrión + invitado en teléfono y computador (foto, manual, demo, QR y código, ítems y unidades, propina y descuento, juegos Normal y Difícil con práctica, recargo % y monto fijo, Ruleta, Cara o sello, grupos, cierre, resumen WhatsApp, datos de transferencia y «Ya pagué»).

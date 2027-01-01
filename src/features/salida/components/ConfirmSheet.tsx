@@ -3,13 +3,13 @@ import { ModalSheet } from "@/components/ModalSheet";
 import { receiptTip } from "@/features/cuenta";
 import { money } from "@/shared/format";
 import { useLocale } from "@/shared/useLocale";
-import { MESA_COPY } from "../domain/copy";
-import type { MesaModel } from "../hooks/useMesa";
+import { SALIDA_COPY } from "../domain/copy";
+import type { SalidaModel } from "../hooks/useSalida";
 
-/** Confirma cerrar la mesa o quitar una boleta. */
-export function ConfirmSheet({ mesa }: { mesa: MesaModel }) {
-  const t = MESA_COPY[useLocale()];
-  const { confirming, closed, busy, ready, split, tipTotal, cur, actionError, members, nameOf, finalOf, gameLabel, receiptName, dismissConfirmation, removeReceipt, close } = mesa;
+/** Confirma cerrar la salida o quitar una boleta. */
+export function ConfirmSheet({ salida }: { salida: SalidaModel }) {
+  const t = SALIDA_COPY[useLocale()];
+  const { confirming, closed, busy, ready, split, tipTotal, cur, actionError, members, nameOf, finalOf, gameLabel, receiptName, dismissConfirmation, removeReceipt, close } = salida;
   if (!confirming || closed) return null;
   const played = members.some((m) => gameLabel(m.user_id));
   return (

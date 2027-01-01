@@ -2,19 +2,19 @@ import { useEffect, useRef, useState } from "react";
 import { PayoutCard, type PagosModel } from "@/features/pagos";
 import { money } from "@/shared/format";
 import { useLocale } from "@/shared/useLocale";
-import { MESA_COPY } from "../domain/copy";
-import { MESA_DETAIL_COPY } from "../domain/copyDetail";
+import { SALIDA_COPY } from "../domain/copy";
+import { SALIDA_DETAIL_COPY } from "../domain/copyDetail";
 import { closingStatus } from "../domain/tableView";
-import type { MesaModel } from "../hooks/useMesa";
+import type { SalidaModel } from "../hooks/useSalida";
 import { PersonRow } from "./EveryoneOwes";
 import { Settlement } from "./Settlement";
 import { ShareSummarySheet } from "./ShareSummarySheet";
 
-function TableTotal({ mesa }: { mesa: MesaModel }) {
+function TableTotal({ salida }: { salida: SalidaModel }) {
   const locale = useLocale();
-  const tc = MESA_COPY[locale];
-  const t = MESA_DETAIL_COPY[locale];
-  const { split, cur, pct, done, hasItems, closed, members, ready, tipTotal, finalOf } = mesa;
+  const tc = SALIDA_COPY[locale];
+  const t = SALIDA_DETAIL_COPY[locale];
+  const { split, cur, pct, done, hasItems, closed, members, ready, tipTotal, finalOf } = salida;
   const total = closed ? members.reduce((sum, m) => sum + finalOf(m.user_id), 0) : split.tableTotal + tipTotal;
   return (
     <section className="panel" aria-label={t.outingTotalTitle}>
@@ -32,25 +32,25 @@ function TableTotal({ mesa }: { mesa: MesaModel }) {
   );
 }
 
-function Members({ mesa, people }: { mesa: MesaModel; people: MesaModel["members"] }) {
+function Members({ salida, people }: { salida: SalidaModel; people: SalidaModel["members"] }) {
   const locale = useLocale();
-  const tc = MESA_COPY[locale];
-  const t = MESA_DETAIL_COPY[locale];
+  const tc = SALIDA_COPY[locale];
+  const t = SALIDA_DETAIL_COPY[locale];
   return (
-    <section className="resumen-card" aria-label={mesa.closed ? tc.everyonePays : tc.everyoneOwes}>
-      <h2 className="eyebrow">{t.membersHeading(people.length, mesa.closed)}</h2>
+    <section className="resumen-card" aria-label={salida.closed ? tc.everyonePays : tc.everyoneOwes}>
+      <h2 className="eyebrow">{t.membersHeading(people.length, salida.closed)}</h2>
       <div style={{ marginTop: 8 }}>
-        {people.map((m) => <PersonRow key={m.user_id} mesa={mesa} member={m} featured />)}
+        {people.map((m) => <PersonRow key={m.user_id} salida={salida} member={m} featured />)}
       </div>
     </section>
   );
 }
 
-function CloseCard({ mesa }: { mesa: MesaModel }) {
+function CloseCard({ salida }: { salida: SalidaModel }) {
   const locale = useLocale();
-  const t = MESA_DETAIL_COPY[locale];
-  const { billId, split, tipTotal, cur, isHost, busy, closing, askConfirmation } = mesa;
-  const { ready, label } = closingStatus(mesa, locale);
+  const t = SALIDA_DETAIL_COPY[locale];
+  const { billId, split, tipTotal, cur, isHost, busy, closing, askConfirmation } = salida;
+  const { ready, label } = closingStatus(salida, locale);
   return (
     <section className="close-card" aria-labelledby="close-title">
       <div className="topbar">
@@ -73,11 +73,11 @@ function CloseCard({ mesa }: { mesa: MesaModel }) {
 }
 
 /** El total de la salida, quiénes participan, lo que paga cada uno y, al final, el cierre de la cuenta. */
-export function Resumen({ mesa, pagos }: { mesa: MesaModel; pagos: PagosModel }) {
+export function Resumen({ salida, pagos }: { salida: SalidaModel; pagos: PagosModel }) {
   const locale = useLocale();
-  const tc = MESA_COPY[locale];
-  const t = MESA_DETAIL_COPY[locale];
-  const { closed, members, uid, payers, receivesMoney } = mesa;
+  const tc = SALIDA_COPY[locale];
+  const t = SALIDA_DETAIL_COPY[locale];
+  const { closed, members, uid, payers, receivesMoney } = salida;
   const [shareTrigger, setShareTrigger] = useState<HTMLButtonElement | null>(null);
   const isMember = members.some((m) => m.user_id === uid);
   const people = [...members].sort((a, b) => Number(b.user_id === uid) - Number(a.user_id === uid));
@@ -88,7 +88,7 @@ export function Resumen({ mesa, pagos }: { mesa: MesaModel; pagos: PagosModel })
   }, [closed]);
   return (
     <>
-      <div className="mesa-head">
+      <div className="salida-head">
         <div>
           <h1>{closed ? tc.closedHeading : t.summaryHeading}</h1>
           {closed && <p className="ink-2">{tc.closedLede}</p>}
@@ -99,15 +99,15 @@ export function Resumen({ mesa, pagos }: { mesa: MesaModel; pagos: PagosModel })
           </button>
         )}
       </div>
-      <TableTotal mesa={mesa} />
-      <Members mesa={mesa} people={people} />
+      <TableTotal salida={salida} />
+      <Members salida={salida} people={people} />
       {members.length > 1 && payers.size > 0 && (
-        <section className="resumen-card"><Settlement mesa={mesa} pagos={pagos} actions /></section>
+        <section className="resumen-card"><Settlement salida={salida} pagos={pagos} actions /></section>
       )}
       {receivesMoney && <PayoutCard pagos={pagos} uid={uid} closed={closed} />}
-      {!closed && <CloseCard mesa={mesa} />}
+      {!closed && <CloseCard salida={salida} />}
       {shareTrigger && (
-        <ShareSummarySheet trigger={shareTrigger} mesa={mesa} pagos={pagos} onDismiss={() => setShareTrigger(null)} />
+        <ShareSummarySheet trigger={shareTrigger} salida={salida} pagos={pagos} onDismiss={() => setShareTrigger(null)} />
       )}
     </>
   );

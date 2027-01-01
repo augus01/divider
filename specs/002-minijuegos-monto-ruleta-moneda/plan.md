@@ -5,7 +5,7 @@
 
 ## Summary
 
-Extender el dominio `minijuegos` y su integración con `mesa` en tres frentes cohesivos sin romper rondas históricas ni los invariantes de cierre:
+Extender el dominio `minijuegos` y su integración con `salida` en tres frentes cohesivos sin romper rondas históricas ni los invariantes de cierre:
 
 1. **Recargo por monto fijo (`castigo_kind = 'monto'`)**: agregar `castigo_amount` a `public.game_rounds`, ampliar `create_game_round` y `RecargoPicker` para elegir entre sin recargo, porcentaje o monto fijo (con sugerencias y campo libre), y calcular el reparto en `domain/payout.ts` dividiendo el monto fijo en partes iguales entre los empatados en último lugar y descontándolo parejo entre los demás con tope a sus montos totales.
 2. **Minijuego «Ruleta» (`ruleta`)**: agregar `ruleta` al catálogo (con portada y colores propios), exigir al menos 2 jugadores presentes en sala al iniciar, sortear de forma uniforme e inmutable al ganador (`target_user_id`) en Postgres dentro de `create_game_round`, animar una ruleta SVG sincronizada en `RuletaGame.tsx`, y dejar al ganador en `$0` (consumo + propina) repartiendo su parte en partes iguales entre los demás participantes.
@@ -21,7 +21,7 @@ Extender el dominio `minijuegos` y su integración con `mesa` en tres frentes co
 **Project Type**: Aplicación web full-stack (SPA + migraciones SQL con RLS/RPC)  
 **Performance Goals**: Cálculos de reparto `< 1 ms`, polling rápido de observación (`1,5 s`) solo mientras se espera el lanzamiento de moneda, animaciones CSS/SVG a 60 fps con soporte `prefers-reduced-motion`  
 **Constraints**: Máximo 300 líneas efectivas por archivo (`oxlint`), sin `export default`, `type` en vez de `interface`, sin `any` ni `!`, ADR 01–04 verificados por `depcruise` y `test/`, textos en español de Chile con tuteo y mayúscula solo inicial sin emojis ni exclamaciones, sin nuevas dependencias npm  
-**Scale/Scope**: 1 migración SQL, módulo `src/features/minijuegos/` (domain, api, hooks, components, screens), ajuste acotado en `src/features/mesa/` (`tableView.ts`, `EveryoneOwes.tsx`, `useMesa.ts`), estilos en `src/app/index.css` y pruebas unitarias + E2E
+**Scale/Scope**: 1 migración SQL, módulo `src/features/minijuegos/` (domain, api, hooks, components, screens), ajuste acotado en `src/features/salida/` (`tableView.ts`, `EveryoneOwes.tsx`, `useSalida.ts`), estilos en `src/app/index.css` y pruebas unitarias + E2E
 
 ## Constitution Check
 
@@ -29,7 +29,7 @@ Extender el dominio `minijuegos` y su integración con `mesa` en tres frentes co
 
 Las reglas vigentes del proyecto están en `AGENTS.md` y `docs/architecture/decisions/` (ADR 01–04):
 
-- [x] **ADR 01 — Estructura por dominio**: Todo lo nuevo de minijuegos vive en `src/features/minijuegos/`. `mesa` sigue importando exclusivamente desde `@/features/minijuegos`.
+- [x] **ADR 01 — Estructura por dominio**: Todo lo nuevo de minijuegos vive en `src/features/minijuegos/`. `salida` sigue importando exclusivamente desde `@/features/minijuegos`.
 - [x] **ADR 02 — Solo `api/` habla con el servidor**: Las llamadas RPC (`create_game_round`, `flip_round_coin`, `submit_game_score`, `heartbeat_lobby`) permanecen exclusivamente en `src/features/minijuegos/api/rounds.ts`.
 - [x] **ADR 03 — Cálculos puros en `domain/` con pruebas**: `games.ts` y `payout.ts` son funciones puras sin React ni red, con pruebas unitarias exhaustivas (`games.test.ts` y `payout.test.ts`).
 - [x] **ADR 04 — Reglas automáticas y sin atajos**: Sin comentarios `TODO`/`FIXME`/atajos (`test/comentarios.test.ts`). Todo verificado por `npm run check` y `npm run test:e2e`.
@@ -90,7 +90,7 @@ src/
     │       ├── Ronda.tsx                             # Lobby con monto fijo, selector de retador, mínimo 2 jugadores y badges en vivo
     │       ├── Reflejos.tsx                          # Despacha a RuletaGame / MonedaGame además de juegos de habilidad/ritmo
     │       └── Ranking.tsx                           # Integra RoundOutcome y totals (consumo + propina)
-    └── mesa/
+    └── salida/
         ├── domain/
         │   ├── tableView.ts                          # Pasa closingAmounts como totals a computeRoundSurcharge; soporta breakdown con $0
         │   └── tableView.test.ts                     # Pruebas de Resumen/cierre con monto fijo, ruleta y moneda

@@ -4,7 +4,7 @@ import { errorMessage } from "@/shared/errors";
 import { go } from "@/shared/navigation";
 import { createDemoProfile } from "../api/demoProfile";
 
-/** Crea una mesa y abre su primera boleta; con `demo`, prepara el perfil de prueba y abre Mis salidas. */
+/** Crea una salida y abre su primera boleta; con `demo`, prepara el perfil de prueba y abre Mis salidas. */
 export function useNewBill(onSession: (uid: string) => void) {
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);

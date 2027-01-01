@@ -2,20 +2,20 @@ import { useEffect, useRef } from "react";
 import { itemShares } from "@/features/cuenta";
 import { money } from "@/shared/format";
 import { useLocale } from "@/shared/useLocale";
-import { MESA_COPY } from "../domain/copy";
-import { MESA_DETAIL_COPY } from "../domain/copyDetail";
+import { SALIDA_COPY } from "../domain/copy";
+import { SALIDA_DETAIL_COPY } from "../domain/copyDetail";
 import { joinNames } from "../domain/tableView";
-import type { MesaModel } from "../hooks/useMesa";
+import type { SalidaModel } from "../hooks/useSalida";
 
 /** Ítems de una boleta: elegir por ítem o por unidad, soltar y dividir. */
-export function ItemList({ mesa, receiptId }: { mesa: MesaModel; receiptId: string }) {
+export function ItemList({ salida, receiptId }: { salida: SalidaModel; receiptId: string }) {
   const locale = useLocale();
-  const tc = MESA_COPY[locale];
-  const t = MESA_DETAIL_COPY[locale];
+  const tc = SALIDA_COPY[locale];
+  const t = SALIDA_DETAIL_COPY[locale];
   const {
     items, members, claims, split, uid, cur, nameOf, closed, busy, canEditSplit, draft, splitError, expandedShares,
     toggle, setUnits, editSplit, toggleShares, saveSplit,
-  } = mesa;
+  } = salida;
   const editor = useRef<HTMLDivElement>(null);
   const editingId = canEditSplit ? draft?.itemId : undefined;
   useEffect(() => { editor.current?.scrollIntoView({ block: "nearest" }); }, [editingId]);

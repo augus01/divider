@@ -15,7 +15,7 @@ const BUBBLES: { tab: TableTab; icon: ReactNode }[] = [
   { tab: "qr", icon: <><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><path d="M14 14h3v3h-3zM21 14v3M21 21h-3M14 21h.01" /></> },
 ];
 
-/** Marco de la mesa: barra para volver a Mis salidas con el código, y burbujas para moverse dentro de ella. */
+/** Marco de la salida: barra para volver a Mis salidas con el código, y burbujas para moverse dentro de ella. */
 export function TableShell({ data, uid, tab: current, children }: { data: TableData; uid: string; tab: TableTab; children: ReactNode }) {
   const locale = useLocale();
   const t = SHARED_COPY[locale];
@@ -25,7 +25,7 @@ export function TableShell({ data, uid, tab: current, children }: { data: TableD
   const unowned = closed ? 0 : itemCount - ownedCount;
   const table = `#/b/${bill.id}`;
   const hrefs: Record<TableTab, string> = {
-    boletas: table, resumen: `${table}/resumen`, juegos: `${table}/${bill.host_id === uid || bill.status !== "closed" ? "ronda" : "minijuegos"}`, qr: `${table}/qr/mesa`,
+    boletas: table, resumen: `${table}/resumen`, juegos: `${table}/${bill.host_id === uid || bill.status !== "closed" ? "ronda" : "minijuegos"}`, qr: `${table}/qr/salida`,
   };
   return (
     <div className="table-shell">
@@ -44,7 +44,7 @@ export function TableShell({ data, uid, tab: current, children }: { data: TableD
       </header>
       {children}
       <nav className="bubbles" aria-label={t.tableNavAria}>
-        {/* A una mesa cerrada ya no entra nadie. */}
+        {/* A una salida cerrada ya no entra nadie. */}
         {BUBBLES.filter(({ tab }) => !closed || tab !== "qr").map(({ tab, icon }) => (
           <a key={tab} href={hrefs[tab]} className={`bubble bubble-${tab}`} aria-current={tab === current ? "page" : undefined}
             aria-label={tab === "boletas" && unowned > 0 ? t.receiptsUnassignedAria(unowned) : undefined}>

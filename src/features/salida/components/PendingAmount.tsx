@@ -1,11 +1,11 @@
 import { money } from "@/shared/format";
 import { useLocale } from "@/shared/useLocale";
-import { MESA_COPY } from "../domain/copy";
-import type { MesaModel } from "../hooks/useMesa";
+import { SALIDA_COPY } from "../domain/copy";
+import type { SalidaModel } from "../hooks/useSalida";
 
 /** Cuánto falta asignar, o el total cuando todo está asignado. */
-export function PendingAmount({ mesa: { split, done, closed, missingItems, tipTotal, cur } }: { mesa: MesaModel }) {
-  const t = MESA_COPY[useLocale()];
+export function PendingAmount({ salida: { split, done, closed, missingItems, tipTotal, cur } }: { salida: SalidaModel }) {
+  const t = SALIDA_COPY[useLocale()];
   return (
     <div className={`falta${done ? " ok" : ""}`}>
       <div className="row">

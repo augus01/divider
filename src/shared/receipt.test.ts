@@ -243,7 +243,7 @@ describe("conjunto de referencia: 15 boletas chilenas reales", () => {
     expect(n.items[0]).toMatchObject({ qty: 2, unit_price: 5490, line_total: 10980 });
   });
 
-  it("3 y 4. Consumo Mesa 29 (IMG_0645 / IMG_0646): líneas $0, ítems repetidos y TOTAL tapado", () => {
+  it("3 y 4. Consumo Salida 29 (IMG_0645 / IMG_0646): líneas $0, ítems repetidos y TOTAL tapado", () => {
     const n = normalize({
       items: [
         { name: "CLASSIC LABEL", line_total: "12.900" },
@@ -269,7 +269,7 @@ describe("conjunto de referencia: 15 boletas chilenas reales", () => {
     expect(n.items).toHaveLength(13);
   });
 
-  it("5. Consumo Mesa 17 (IMG_0783): descuento 40% y propina exacta sobre subtotal bruto sin aproximación porcentual", () => {
+  it("5. Consumo Salida 17 (IMG_0783): descuento 40% y propina exacta sobre subtotal bruto sin aproximación porcentual", () => {
     const n = normalize({
       items: [
         { name: "ANNAPURNA", line_total: "9.900" },

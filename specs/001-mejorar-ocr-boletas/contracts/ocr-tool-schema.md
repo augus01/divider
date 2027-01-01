@@ -94,7 +94,7 @@ Archivo: `migrations/20261230120300_receipt_tip_amount.sql` (timestamp posterior
    - Retrocompatible con llamadas de 2 parámetros (cuando no se pasa `p_tip_amount`, queda `null` y rige `p_tip_pct`).
    - Cuando `p_tip_amount is not null`: guarda `tip_amount = p_tip_amount` y `tip_pct = 0`.
    - Cuando `p_tip_amount is null`: guarda `tip_amount = null` y `tip_pct = p_tip_pct`.
-   - Mantiene `revoke ... from public, anon` y `grant execute ... to authenticated` y la verificación de anfitrión + mesa abierta.
+   - Mantiene `revoke ... from public, anon` y `grant execute ... to authenticated` y la verificación de anfitrión + salida abierta.
 4. **`private.expected_transfers(b uuid)`**:
    - Actualiza el cálculo de `weight` de cada boleta a:
      `coalesce(r.total, 0) + coalesce(r.tip_amount, floor(coalesce(r.total, 0)::numeric * r.tip_pct / 100 + 0.5))`

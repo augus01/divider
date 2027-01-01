@@ -8,8 +8,8 @@
 Pulir Divider de punta a punta antes del 5 de enero sin agregar funcionalidades nuevas, manteniendo intactos los cálculos de montos, los plazos de retención y las reglas de RLS, y respetando estrictamente `AGENTS.md` y ADR 01–04:
 
 1. **Primera carga en paralelo y esqueleto por ruta (`src/app/routes.ts`, `src/app/App.tsx`, `src/components/ScreenSkeleton.tsx`, deduplicación en `useTable.ts` / `useRound.ts` / `usePagos.ts` / `useGrupo.ts`)**: Al arrancar la app, se interpreta la ruta del hash y se lanzan en paralelo la verificación de sesión (`checkSession`), la precarga del chunk exacto de la pantalla destino y la precarga de datos iniciales (con deduplicación de promesas en curso para no duplicar peticiones). Las pantallas de ingreso por QR/código (`Join`, `JoinGroup`) no bloquean su render en la verificación de sesión. Todas las pantallas de carga muestran un esqueleto fiel a la vista destino (`ScreenSkeleton`) con `role="status"` en vez del logo girando, y una prueba E2E dedicada valida el paralelismo, la ausencia de `.logo-loader` y el presupuesto de tiempo en carga en frío.
-2. **Lobby de Juegos en demo inmediato (`src/features/minijuegos/domain/demoGames.ts`, `src/features/minijuegos/hooks/useDemoGames.ts`)**: Reemplazar la incorporación secuencial con demoras de 450 ms y múltiples ciclos de polling por un registro paralelo inmediato (`Promise.all`) de Cata, Benja y Sofi en cuanto abre el lobby (0 ms de demora inicial), refrescando mesa y presencia en paralelo y sin perder cambios de `readyKey` mientras hay una llamada en curso.
-3. **Resumen sin duplicaciones (`src/features/mesa/components/Resumen.tsx`, `src/features/mesa/components/Settlement.tsx`, `src/features/mesa/domain/transferDetail.ts`, `src/features/mesa/domain/tableView.ts`)**: Eliminar la tira duplicada de fichas de participantes en `Resumen.tsx` dejando una única lista de integrantes (`Integrantes (N)`), y separar la explicación de balance propio (mostrada una sola vez en el encabezado de Transferencias) de la explicación por contraparte en cada tarjeta de transferencia para no repetir «Pagaste… − tu parte… = te deben…».
+2. **Lobby de Juegos en demo inmediato (`src/features/minijuegos/domain/demoGames.ts`, `src/features/minijuegos/hooks/useDemoGames.ts`)**: Reemplazar la incorporación secuencial con demoras de 450 ms y múltiples ciclos de polling por un registro paralelo inmediato (`Promise.all`) de Cata, Benja y Sofi en cuanto abre el lobby (0 ms de demora inicial), refrescando salida y presencia en paralelo y sin perder cambios de `readyKey` mientras hay una llamada en curso.
+3. **Resumen sin duplicaciones (`src/features/salida/components/Resumen.tsx`, `src/features/salida/components/Settlement.tsx`, `src/features/salida/domain/transferDetail.ts`, `src/features/salida/domain/tableView.ts`)**: Eliminar la tira duplicada de fichas de participantes en `Resumen.tsx` dejando una única lista de integrantes (`Integrantes (N)`), y separar la explicación de balance propio (mostrada una sola vez en el encabezado de Transferencias) de la explicación por contraparte en cada tarjeta de transferencia para no repetir «Pagaste… − tu parte… = te deben…».
 4. **Landing en computador en una sola línea (`src/features/inicio/screens/Home.tsx`, `src/app/index.css`)**: Sacar el subtítulo `.eyebrow.show-d` fuera de `.hero-ctas`, alinear «Nueva salida», «Probar sin boleta» y «Ver mis salidas» en una sola fila en escritorio (`>= 900 px`) con `white-space: nowrap` y espaciado calibrado, y asegurar `white-space: nowrap` en «Mis salidas» y «Tengo un código» de `.nav-desktop`.
 5. **Revisión de punta a punta y estados de error**: Corregir todas las fallas encontradas en formularios, errores sin reintento, sesión vencida (401), reintento tras fallo de lectura automática de boleta, colisión de estilos `.field`, estilos faltantes de `.summary-toggle`, enlace roto en `LoadError`, doble `<main>` en `Grupo`, fallo silencioso al copiar resumen y protecciones sincrónicas contra doble toque en todos los flujos críticos, cubriendo cada falla corregida con pruebas unitarias y E2E en móvil y escritorio.
 
@@ -23,7 +23,7 @@ Pulir Divider de punta a punta antes del 5 de enero sin agregar funcionalidades 
 **Project Type**: Aplicación web full-stack (SPA Vite + API Node sobre Amplify Gen 3)  
 **Performance Goals**: Carga en frío de una salida `< 1.500 ms` en local con sesión, chunk y datos en paralelo; lobby de demo con Cata, Benja y Sofi «Todos listos» en `< 2.500 ms`  
 **Constraints**: Máximo 300 líneas efectivas por archivo (`oxlint`), sin `export default`, `type` (no `interface`), sin `any` ni `!`, ADR 01–04 verificados por `depcruise`, español de Chile con tuteo y mayúscula solo inicial sin emojis ni exclamaciones, sin cambios en montos/retención/RLS, sin tocar `.agents/skills/aws-amplify/` ni la cuenta AWS  
-**Scale/Scope**: Mejoras focalizadas en `src/app/`, `src/components/`, `src/shared/`, `src/features/` (`inicio`, `cuenta`, `boletas`, `mesa`, `minijuegos`, `grupos`, `pagos`, `salidas`) y suite `e2e/`
+**Scale/Scope**: Mejoras focalizadas en `src/app/`, `src/components/`, `src/shared/`, `src/features/` (`inicio`, `cuenta`, `boletas`, `salida`, `minijuegos`, `grupos`, `pagos`, `salidas`) y suite `e2e/`
 
 ## Constitution Check
 
@@ -85,7 +85,7 @@ src/
     │       └── Upload.tsx                      # Limpia input file tras lectura para reintentar misma foto + role="alert" en cámara + bloqueo sincrónico
     ├── inicio/
     │   └── screens/Home.tsx                    # Botones Nueva salida, Probar sin boleta y Ver mis salidas en una línea en desktop
-    ├── mesa/
+    ├── salida/
     │   ├── components/
     │   │   ├── PrivacyActions.tsx              # Bloqueo sincrónico contra doble toque
     │   │   ├── Resumen.tsx                     # Una sola lista de integrantes (sin tira duplicada de fichas)
@@ -95,11 +95,11 @@ src/
     │   │   ├── tableView.ts                    # Expone transferBreakdown usando explainTransfers
     │   │   ├── transferDetail.ts               # explainTransfers: ownLine única + líneas por contraparte
     │   │   └── transferDetail.test.ts          # Pruebas unitarias de explicación única por persona
-    │   ├── hooks/useMesa.ts                    # Bloqueo sincrónico por ref contra doble toque en acciones
+    │   ├── hooks/useSalida.ts                    # Bloqueo sincrónico por ref contra doble toque en acciones
     │   └── screens/
     │       ├── Invitar.tsx                     # ScreenSkeleton
     │       ├── Join.tsx                        # Bloqueo sincrónico por ref contra doble toque
-    │       └── Mesa.tsx                        # ScreenSkeleton + manejo limpio de error en polling sin borrar mesa cargada
+    │       └── Salida.tsx                        # ScreenSkeleton + manejo limpio de error en polling sin borrar salida cargada
     ├── minijuegos/
     │   ├── components/MonedaGame.tsx           # Bloqueo sincrónico contra doble toque al elegir Cara/Sello
     │   ├── domain/

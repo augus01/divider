@@ -4,13 +4,13 @@ import { Brand } from "@/components/Logo";
 import { setLocale } from "@/shared/locale";
 import { storedName } from "@/shared/storedName";
 import { useLocale } from "@/shared/useLocale";
-import { MESA_COPY } from "../domain/copy";
+import { SALIDA_COPY } from "../domain/copy";
 import { useJoinBill } from "../hooks/useJoinBill";
 
-/** Entrar a una mesa con el código (o desde el QR, que trae el código en el link). */
+/** Entrar a una salida con el código (o desde el QR, que trae el código en el link). */
 export function Join({ code: inviteCode, onSession }: { code?: string; onSession: (uid: string) => void }) {
   const locale = useLocale();
-  const t = MESA_COPY[locale];
+  const t = SALIDA_COPY[locale];
   const [manualCode, setManualCode] = useState("");
   const [name, setName] = useState(storedName.get());
   const { busy, error, setError, join: joinWithCode } = useJoinBill(onSession);

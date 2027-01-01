@@ -20,7 +20,7 @@ async function fillItem(page: Page, name: string, amount: string) {
   await page.getByRole("button", { name: "Listo", exact: true }).click();
 }
 
-/** Cambia de sección con las burbujas de la mesa. */
+/** Cambia de sección con las burbujas de la salida. */
 async function openTab(page: Page, name: "Boletas" | "Resumen" | "Juegos" | "QR") {
   const bubble = tableNav(page).getByRole("link", { name });
   await bubble.click();
@@ -544,9 +544,9 @@ test("closes with the latest completed surcharge and ignores scores submitted af
   const code = await page.locator(".qr-code").textContent();
   await page.getByRole("button", { name: "Ir a la salida" }).click();
   await expect(page.getByRole("heading", { name: "Elige tus gastos" })).toBeVisible();
-  const mesa = page.url();
-  const ranking = `${mesa}/minijuegos`;
-  const billId = mesa.split("/").at(-1);
+  const salida = page.url();
+  const ranking = `${salida}/minijuegos`;
+  const billId = salida.split("/").at(-1);
 
   async function rpcAs(p: Page) {
     const [req] = await Promise.all([
@@ -589,9 +589,9 @@ test("closes with the latest completed surcharge and ignores scores submitted af
     await guest.goto(ranking);
     await expect(payout).toContainText("+$200");
     const before = await payout.innerText();
-    await page.goto(mesa);
+    await page.goto(salida);
     await openTab(page, "Resumen");
-    await guest.goto(`${mesa}/resumen`);
+    await guest.goto(`${salida}/resumen`);
 
     // Antes de cerrar, los dos ven lo mismo que se va a guardar.
     await expect(yourPart(page)).toContainText("$7.800");
@@ -1189,13 +1189,13 @@ test("a round only takes scores from who was at the table when it started, and i
   const code = await page.locator(".qr-code").textContent();
   await page.getByRole("button", { name: "Ir a la salida" }).click();
   await expect(page.getByRole("heading", { name: "Elige tus gastos" })).toBeVisible();
-  const mesa = page.url();
-  const billId = mesa.split("/").at(-1);
+  const salida = page.url();
+  const billId = salida.split("/").at(-1);
 
   async function apiAs(p: Page) {
     const [req] = await Promise.all([
       p.waitForRequest((r) => r.url().includes("/api/data/game_scores")),
-      p.goto(`${mesa}/minijuegos`),
+      p.goto(`${salida}/minijuegos`),
     ]);
     const { cookie } = await req.allHeaders();
     const origin = new URL(req.url()).origin;
@@ -1236,7 +1236,7 @@ test("a round only takes scores from who was at the table when it started, and i
     await expect(iris.locator(".game")).toBeVisible({ timeout: 10_000 });
 
     // Quien vuelve a Juegos sin haber jugado sigue teniendo cómo entrar.
-    await pablo.goto(`${mesa}/minijuegos`);
+    await pablo.goto(`${salida}/minijuegos`);
     await pablo.getByRole("button", { name: "Jugar Reflejos" }).click();
     await expect(pablo.locator(".game")).toBeVisible();
 
@@ -1254,7 +1254,7 @@ test("a round only takes scores from who was at the table when it started, and i
     // Vale llega con la ronda terminada: no la puede jugar ni por la pantalla ni pidiéndoselo al servidor.
     await joinAs(vale, baseURL, code, "Vale");
     await expect(vale.getByRole("heading", { name: "Elige tus gastos" })).toBeVisible();
-    await vale.goto(`${mesa}/reflejos`);
+    await vale.goto(`${salida}/reflejos`);
     await expect(vale.getByRole("heading", { name: "Esta ronda ya partió" })).toBeVisible();
     await expect(vale.locator(".game")).toHaveCount(0);
     const valeApi = await apiAs(vale);
@@ -1399,7 +1399,7 @@ test("each receipt shows who paid it and the table settles between several payer
     await page.getByLabel("Total de la boleta").fill("6000");
     await page.getByRole("button", { name: "Agregar a la salida" }).click();
 
-    // La mesa lista las boletas; los ítems están dentro de cada una.
+    // La salida lista las boletas; los ítems están dentro de cada una.
     await expect(page.getByRole("region", { name: "Pizzería" })).toContainText("1 sin asignar");
     await expect(item(page, "Pizza")).toHaveCount(0);
     const payer = page.getByRole("combobox", { name: "Quién pagó Bebidas" });
@@ -1490,7 +1490,7 @@ test("each receipt keeps its own tip, inferred or edited, and closing shows the 
     await expect(yourPart(guest)).toContainText("$8.950");
     await expect(guest.getByRole("group", { name: /^Propina de/ })).toHaveCount(0);
 
-    // Se corrige desde la mesa y los demás lo ven al instante. Solo el anfitrión puede.
+    // Se corrige desde la salida y los demás lo ven al instante. Solo el anfitrión puede.
     const tip = page.getByRole("group", { name: "Propina de Súper" });
     const saved = page.waitForRequest("**/api/data/rpc/set_receipt_tip");
     await tip.getByRole("button", { name: "0%", exact: true }).click();

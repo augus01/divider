@@ -18,7 +18,7 @@ Resultados esperados:
 - `oxlint`, `tsc -b`, `depcruise` y `vitest run src server test` pasan con 0 errores y 0 advertencias.
 - `src/shared/retention.test.ts` verifica que `DEMO_BILL_HOURS = 24` coincide con `private.retention('demo_bill')`.
 - `src/features/cuenta/domain/split.test.ts` verifica el reparto por unidad en ítems con `qty > 1` (p. ej. 1 de 2 unidades de «Cappuccino ×2») y la cuadratura exacta al peso.
-- `src/features/mesa/domain/demoPlan.test.ts` verifica la secuencia determinista de Cata, Benja y Sofi sin quitarle el último ítem al usuario y sin actuar en salidas reales.
+- `src/features/salida/domain/demoPlan.test.ts` verifica la secuencia determinista de Cata, Benja y Sofi sin quitarle el último ítem al usuario y sin actuar en salidas reales.
 - `server/handler.test.ts` verifica la lista blanca y el rate limit (`demo` y `claim`) en los nuevos RPCs.
 
 ## 2. Validación de base de datos y pruebas E2E locales

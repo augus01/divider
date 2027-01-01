@@ -48,7 +48,7 @@
 
 **Reglas de reparto y cierre**:
 - Para cada ítem `kind = 'item'` de una boleta `split_mode = 'items'`:
-  - `totalShares = sum(c.shares)` sobre integrantes válidos de la mesa.
+  - `totalShares = sum(c.shares)` sobre integrantes válidos de la salida.
   - `remainingUnits = max(0, item.qty - totalShares)`.
   - Denominador de prorrateo: `denom = max(item.qty, totalShares)`.
   - El ítem está completamente asignado si y solo si `totalShares >= item.qty` (`remainingUnits = 0`).
@@ -87,9 +87,9 @@
    └─ Navega a #/b/{id}/division               -> "Demo · Paso 1 de 2"
        ├─ "Partes iguales" -> saveReceipt(open, equal) -> #/b/{id}/qr ("Demo · Paso 2 de 2")
        └─ "Por ítem" -> Review ("Demo · Paso 1 de 2") -> saveReceipt(open, items) -> #/b/{id}/qr ("Demo · Paso 2 de 2")
-           └─ Invitar / Mesa: demo_join_member('cata' -> 'benja' -> 'sofi') en vivo
-           └─ Mesa (si items): demo_claim_item en vivo (dejando unidades/ítems libres para el usuario)
+           └─ Invitar / Salida: demo_join_member('cata' -> 'benja' -> 'sofi') en vivo
+           └─ Salida (si items): demo_claim_item en vivo (dejando unidades/ítems libres para el usuario)
            └─ Usuario completa unidades/ítems restantes y cierra (close_bill) -> Bill(status='closed')
-           └─ Resumen / Mesa cerrada: demo_mark_paid(billId) marca 1 simulado como "Pagado" en vivo (idempotente)
+           └─ Resumen / Salida cerrada: demo_mark_paid(billId) marca 1 simulado como "Pagado" en vivo (idempotente)
            └─ Purga automática a las 24 horas desde created_at
 ```

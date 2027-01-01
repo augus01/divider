@@ -82,8 +82,8 @@
 
 - [X] T019 [P] [US2] Implement pure summary types, fixed template, strict numeric verifier and deterministic bank-details formatter in `src/shared/summary.ts`
 - [X] T020 [US2] Implement `POST /api/bills/:billId/summary` with RLS-backed closed-bill read, `summary` rate limit, Nova Pro Bedrock Converse call, strict numeric verification + fallback, and EMF token metrics in `server/summary.ts`, and wire route in `server/handler.ts`
-- [X] T021 [P] [US2] Implement `requestBillSummary` API client in `src/features/mesa/api/summary.ts`
-- [X] T022 [US2] Create `ShareSummarySheet.tsx` modal (preview text, unchecked-by-default «Incluir datos para transferir», copy and WhatsApp link, error with «Reintentar») in `src/features/mesa/components/ShareSummarySheet.tsx` and wire «Compartir resumen» button on closed bills in `src/features/mesa/components/Resumen.tsx`
+- [X] T021 [P] [US2] Implement `requestBillSummary` API client in `src/features/salida/api/summary.ts`
+- [X] T022 [US2] Create `ShareSummarySheet.tsx` modal (preview text, unchecked-by-default «Incluir datos para transferir», copy and WhatsApp link, error with «Reintentar») in `src/features/salida/components/ShareSummarySheet.tsx` and wire «Compartir resumen» button on closed bills in `src/features/salida/components/Resumen.tsx`
 
 **Checkpoint**: User Story 2 funcional y verificable de forma independiente.
 
@@ -97,7 +97,7 @@
 
 ### Implementation for User Story 3
 
-- [X] T023 [US3] Refactor multi-unit item controls in `src/features/mesa/components/ItemList.tsx` so full items (`remaining === 0`) show «Soltar» (`myShares === 1`) or «Soltar 1» (`myShares > 1`) without a disabled `+`, and move host «Editar división» for multi-unit shared items into the expanded `Entre N personas` section
+- [X] T023 [US3] Refactor multi-unit item controls in `src/features/salida/components/ItemList.tsx` so full items (`remaining === 0`) show «Soltar» (`myShares === 1`) or «Soltar 1» (`myShares > 1`) without a disabled `+`, and move host «Editar división» for multi-unit shared items into the expanded `Entre N personas` section
 - [X] T024 [US3] Adjust styles for the expanded host edit action and unit release button in `src/app/index.css` if needed
 
 **Checkpoint**: User Story 3 funcional y verificable de forma independiente.

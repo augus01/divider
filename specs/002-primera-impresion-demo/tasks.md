@@ -59,13 +59,13 @@ description: "Lista de tareas para Mejoras de primera impresión y demo de Divid
 
 **Goal**: «Probar sin boleta» marca la salida como «Demo», suma a Cata, Benja y Sofi en vivo, toman ítems en vivo dejando margen al usuario, uno marca «Ya pagué» al cerrar, y los simulados nunca aparecen en salidas reales.
 
-**Independent Test**: Iniciar «Probar sin boleta», ver entrar y reclamar a Cata, Benja y Sofi en vivo, completar los ítems restantes, cerrar y ver a un simulado pasar a «Pagado», comprobar el badge «Demo» en «Mis salidas» y la mesa, y comprobar rechazo `not demo bill` en una salida real.
+**Independent Test**: Iniciar «Probar sin boleta», ver entrar y reclamar a Cata, Benja y Sofi en vivo, completar los ítems restantes, cerrar y ver a un simulado pasar a «Pagado», comprobar el badge «Demo» en «Mis salidas» y la salida, y comprobar rechazo `not demo bill` en una salida real.
 
-- [X] T011 [P] [US2] Crear la planificación determinista y pura de acciones demo (`DEMO_FRIENDS`, `nextDemoAction`) en `src/features/mesa/domain/demoPlan.ts` respetando `Bill.is_demo` y `Member.is_simulated` de `data-model.md`
-- [X] T012 [P] [US2] Escribir pruebas unitarias de `nextDemoAction` (join -> claim respetando unidades libres -> pay idempotente, y no actuar cuando `is_demo` es falso) en `src/features/mesa/domain/demoPlan.test.ts`
-- [X] T013 [P] [US2] Agregar funciones `demoJoinMember`, `demoClaimItem` y `demoMarkPaid` en `src/features/mesa/api/mesa.ts` y traducir errores demo en `src/features/mesa/domain/errors.ts`
-- [X] T014 [US2] Implementar el hook `useDemoPlay` en `src/features/mesa/hooks/useDemoPlay.ts` (depende de T011, T013) para ejecutar en vivo la entrada de Cata, Benja y Sofi, sus reclamos y el marcado de «Ya pagué» tras el cierre
-- [X] T015 [US2] Integrar `useDemoPlay` en `src/features/mesa/screens/Invitar.tsx` y `src/features/mesa/screens/Mesa.tsx` (recargando tabla y pagos al avanzar cada paso)
+- [X] T011 [P] [US2] Crear la planificación determinista y pura de acciones demo (`DEMO_FRIENDS`, `nextDemoAction`) en `src/features/salida/domain/demoPlan.ts` respetando `Bill.is_demo` y `Member.is_simulated` de `data-model.md`
+- [X] T012 [P] [US2] Escribir pruebas unitarias de `nextDemoAction` (join -> claim respetando unidades libres -> pay idempotente, y no actuar cuando `is_demo` es falso) en `src/features/salida/domain/demoPlan.test.ts`
+- [X] T013 [P] [US2] Agregar funciones `demoJoinMember`, `demoClaimItem` y `demoMarkPaid` en `src/features/salida/api/salida.ts` y traducir errores demo en `src/features/salida/domain/errors.ts`
+- [X] T014 [US2] Implementar el hook `useDemoPlay` en `src/features/salida/hooks/useDemoPlay.ts` (depende de T011, T013) para ejecutar en vivo la entrada de Cata, Benja y Sofi, sus reclamos y el marcado de «Ya pagué» tras el cierre
+- [X] T015 [US2] Integrar `useDemoPlay` en `src/features/salida/screens/Invitar.tsx` y `src/features/salida/screens/Salida.tsx` (recargando tabla y pagos al avanzar cada paso)
 - [X] T016 [P] [US2] Pasar `isDemo = demo` al crear la salida desde «Probar sin boleta» en `src/features/salidas/hooks/useNewBill.ts`, leer `is_demo` en `src/features/salidas/api/salidas.ts` y `src/features/salidas/hooks/useSalidas.ts`
 - [X] T017 [P] [US2] Mostrar la etiqueta «Demo» en las tarjetas abiertas y filas anteriores de `src/features/salidas/screens/Salidas.tsx` y en la barra superior de `src/features/cuenta/components/TableShell.tsx` (con estilos en `src/app/index.css`)
 
@@ -81,7 +81,7 @@ description: "Lista de tareas para Mejoras de primera impresión y demo de Divid
 
 - [X] T018 [P] [US3] Actualizar el encabezado de paso y enlace de retroceso cuando `bill.is_demo` es verdadero en `src/features/boletas/screens/Dividir.tsx`
 - [X] T019 [P] [US3] Actualizar el encabezado de paso cuando `bill?.is_demo` es verdadero (manteniendo ≤ 300 líneas efectivas) en `src/features/boletas/screens/Review.tsx`
-- [X] T020 [P] [US3] Actualizar el encabezado de paso cuando `bill.is_demo` es verdadero en `src/features/mesa/screens/Invitar.tsx`
+- [X] T020 [P] [US3] Actualizar el encabezado de paso cuando `bill.is_demo` es verdadero en `src/features/salida/screens/Invitar.tsx`
 
 **Checkpoint**: US3 entrega pasos claros en demo sin alterar el flujo de salidas reales.
 
@@ -94,10 +94,10 @@ description: "Lista de tareas para Mejoras de primera impresión y demo de Divid
 **Independent Test**: En «Cappuccino ×2» ($5.000), tomar 1 unidad muestra $2.500 y 1 unidad faltante (bloqueando cierre); otra persona toma la 2.ª unidad ($2.500 cada una, 0 faltantes, cierre habilitado); dividir por el anfitrión cubre todas las unidades.
 
 - [X] T021 [US4] Actualizar `itemShares` y `computeSplit` para prorratear sobre `Math.max(item.qty, totalShares)`, exponer `remainingByItem` y `units` por `Item.qty` y `Claim.shares` en `data-model.md` dentro de `src/features/cuenta/domain/split.ts`
-- [X] T022 [P] [US4] Agregar pruebas unitarias de reclamos parciales por unidad, completos, compartidos por encima de `qty`, redondeo justo y `remainingByItem` en `src/features/cuenta/domain/split.test.ts` y pruebas de `describeLines` con unidades en `src/features/mesa/domain/tableView.ts` y `src/features/mesa/domain/tableView.test.ts`
-- [X] T023 [P] [US4] Agregar `setItemClaim(itemId, shares)` en `src/features/mesa/api/mesa.ts` y traducir errores de unidades en `src/features/mesa/domain/errors.ts`
-- [X] T024 [US4] Agregar acción optimista `setUnits(itemId, shares)` respetando `Claim.shares` de `data-model.md` en `src/features/mesa/hooks/useMesa.ts` (usando `POST/DELETE claims` para 0↔1 y `setItemClaim` para cambios de unidades)
-- [X] T025 [US4] Renderizar controles por unidad («Tomar 1» y selector `− N +`, estado de unidades faltantes y chips `×N`) en `src/features/mesa/components/ItemList.tsx`, contar ítems incompletos con `split.remainingByItem` en `src/features/mesa/components/ReceiptCards.tsx` y agregar estilos del selector en `src/app/index.css`
+- [X] T022 [P] [US4] Agregar pruebas unitarias de reclamos parciales por unidad, completos, compartidos por encima de `qty`, redondeo justo y `remainingByItem` en `src/features/cuenta/domain/split.test.ts` y pruebas de `describeLines` con unidades en `src/features/salida/domain/tableView.ts` y `src/features/salida/domain/tableView.test.ts`
+- [X] T023 [P] [US4] Agregar `setItemClaim(itemId, shares)` en `src/features/salida/api/salida.ts` y traducir errores de unidades en `src/features/salida/domain/errors.ts`
+- [X] T024 [US4] Agregar acción optimista `setUnits(itemId, shares)` respetando `Claim.shares` de `data-model.md` en `src/features/salida/hooks/useSalida.ts` (usando `POST/DELETE claims` para 0↔1 y `setItemClaim` para cambios de unidades)
+- [X] T025 [US4] Renderizar controles por unidad («Tomar 1» y selector `− N +`, estado de unidades faltantes y chips `×N`) en `src/features/salida/components/ItemList.tsx`, contar ítems incompletos con `split.remainingByItem` en `src/features/salida/components/ReceiptCards.tsx` y agregar estilos del selector en `src/app/index.css`
 
 **Checkpoint**: US4 permite elegir unidades individuales con cuadratura exacta al peso en cliente y servidor.
 
@@ -110,8 +110,8 @@ description: "Lista de tareas para Mejoras de primera impresión y demo de Divid
 **Independent Test**: Abrir una salida y recorrer Boletas -> Resumen -> Juegos -> Boletas -> Resumen con red simulada lenta verificando 0 apariciones de «Cargando pantalla…» ni `.logo-loader`, manteniendo `Ranking` en carga diferida desde `#/como-funciona`.
 
 - [X] T026 [P] [US5] Agregar caché de módulo por `billId` y `prefetchPagos(billId)` en `src/features/pagos/hooks/usePagos.ts` y exportarlo desde `src/features/pagos/index.ts`
-- [X] T027 [US5] Precargar prioritariamente `Mesa`, `Ronda` e `Invitar` en `src/app/App.tsx` sin esperar `checkSession()` (manteniendo `Ranking` diferido en landing para `e2e/lazy-screens.spec.ts`)
-- [X] T028 [P] [US5] Invocar `prefetchPagos(billId)` junto a `prefetchTable` y `prefetchRounds` en `src/features/salidas/hooks/useSalidas.ts`, `src/features/boletas/screens/Upload.tsx`, `src/features/boletas/screens/Dividir.tsx`, `src/features/boletas/screens/Review.tsx`, `src/features/mesa/screens/Invitar.tsx`, `src/features/mesa/screens/Mesa.tsx` y `src/features/minijuegos/screens/Ronda.tsx`
+- [X] T027 [US5] Precargar prioritariamente `Salida`, `Ronda` e `Invitar` en `src/app/App.tsx` sin esperar `checkSession()` (manteniendo `Ranking` diferido en landing para `e2e/lazy-screens.spec.ts`)
+- [X] T028 [P] [US5] Invocar `prefetchPagos(billId)` junto a `prefetchTable` y `prefetchRounds` en `src/features/salidas/hooks/useSalidas.ts`, `src/features/boletas/screens/Upload.tsx`, `src/features/boletas/screens/Dividir.tsx`, `src/features/boletas/screens/Review.tsx`, `src/features/salida/screens/Invitar.tsx`, `src/features/salida/screens/Salida.tsx` y `src/features/minijuegos/screens/Ronda.tsx`
 
 **Checkpoint**: US5 elimina «Cargando pantalla…» al navegar entre pestañas de una salida.
 
@@ -163,7 +163,7 @@ description: "Lista de tareas para Mejoras de primera impresión y demo de Divid
 ```text
 T011 [P] [US2] Crear planificación pura demoPlan.ts
 T012 [P] [US2] Pruebas unitarias demoPlan.test.ts
-T013 [P] [US2] RPCs demo en mesa/api/mesa.ts y errores
+T013 [P] [US2] RPCs demo en salida/api/salida.ts y errores
 T016 [P] [US2] Propagar isDemo en salidas/
 T017 [P] [US2] Etiqueta «Demo» en Salidas.tsx y TableShell.tsx
 ```

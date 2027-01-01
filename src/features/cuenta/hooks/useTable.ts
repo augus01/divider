@@ -19,13 +19,13 @@ function complete(data: Partial<TableData>): TableData | null {
   return data.bill && data.members && data.receipts && data.items && data.claims ? data as TableData : null;
 }
 
-/** Última versión conocida de cada mesa: al cambiar de pantalla se muestra de inmediato y se actualiza por detrás. */
+/** Última versión conocida de cada salida: al cambiar de pantalla se muestra de inmediato y se actualiza por detrás. */
 const cache = new Map<string, TableData>();
 const inFlight = new Map<string, Promise<string | null>>();
 export const cachedTable = (billId: string) => cache.get(billId) ?? null;
 export const clearTableCache = () => { cache.clear(); inFlight.clear(); };
 
-/** Trae la mesa antes de abrir una pantalla que la usa. Deduplica llamadas simultáneas y devuelve el error, si lo hubo. */
+/** Trae la salida antes de abrir una pantalla que la usa. Deduplica llamadas simultáneas y devuelve el error, si lo hubo. */
 export function prefetchTable(billId: string): Promise<string | null> {
   const active = inFlight.get(billId);
   if (active) return active;
@@ -48,7 +48,7 @@ export function prefetchTable(billId: string): Promise<string | null> {
   return run;
 }
 
-/** Carga la mesa y la mantiene al día con consultas periódicas. */
+/** Carga la salida y la mantiene al día con consultas periódicas. */
 export function useTable(billId: string) {
   const scope = useMemo(() => ({ billId }), [billId]);
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);

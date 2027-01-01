@@ -22,7 +22,7 @@ describe("lobbyStatus", () => {
     expect(s).toMatchObject({ readyCount: 3, allReady: true, waiting: [] });
   });
 
-  it("ignora a quien está conectado sin ser integrante y no deja partir una mesa vacía", () => {
+  it("ignora a quien está conectado sin ser integrante y no deja partir una salida vacía", () => {
     const key = lobbyKey(null);
     expect(lobbyStatus([members[0]], [{ uid: "a", readyFor: key }, { uid: "x", readyFor: key }], "a", key))
       .toMatchObject({ readyCount: 1, total: 1, allReady: true });

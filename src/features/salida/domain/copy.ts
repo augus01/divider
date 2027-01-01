@@ -1,6 +1,6 @@
 import type { Locale } from "@/shared/locale";
 
-export type MesaCopy = {
+export type SalidaCopy = {
   openingOuting: string;
   gamesWhat: string;
   closedHeading: string;
@@ -85,7 +85,7 @@ export type MesaCopy = {
   saveTipError: string;
 };
 
-export const MESA_COPY: Record<Locale, MesaCopy> = {
+export const SALIDA_COPY: Record<Locale, SalidaCopy> = {
   es: {
     openingOuting: "Abriendo la salida…",
     gamesWhat: "los juegos de la salida",

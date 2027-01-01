@@ -19,9 +19,9 @@
 
 Cuando el anfitrión configura una ronda de un minijuego con ranking (Reflejos, Pulso, Puntería, Orden, Colores, Memoria o El distinto), puede elegir que el castigo al último lugar sea un **porcentaje** de su consumo (5%, 10%, 15% o 20%) o bien un **monto fijo** en la moneda de la salida (con atajos rápidos y opción de monto libre, por ejemplo `$2.000` o `$5.000`), y los demás jugadores se reparten ese recargo como descuento sin alterar nunca el total de la salida.
 
-**Why this priority**: Amplía directamente la mecánica existente de todos los minijuegos competitivos con el menor riesgo y permite acuerdos rápidos en mesa («el último pone $5.000») sin tener que calcular porcentajes.
+**Why this priority**: Amplía directamente la mecánica existente de todos los minijuegos competitivos con el menor riesgo y permite acuerdos rápidos en salida («el último pone $5.000») sin tener que calcular porcentajes.
 
-**Independent Test**: Se puede verificar creando una salida con al menos dos integrantes, eligiendo un juego con ranking y configurando un recargo en monto fijo en el lobby; al completarse la ronda, el último lugar recibe exactamente ese recargo (o dividido si empatan varios en el último lugar, y topado a lo absorbible por los demás) y el resumen previo y posterior al cierre muestra el ajuste exacto conservando el total de la mesa.
+**Independent Test**: Se puede verificar creando una salida con al menos dos integrantes, eligiendo un juego con ranking y configurando un recargo en monto fijo en el lobby; al completarse la ronda, el último lugar recibe exactamente ese recargo (o dividido si empatan varios en el último lugar, y topado a lo absorbible por los demás) y el resumen previo y posterior al cierre muestra el ajuste exacto conservando el total de la salida.
 
 **Acceptance Scenarios**:
 

@@ -55,7 +55,7 @@ description: "Lista de tareas ordenada por historia de usuario para Pulir Divide
 - [X] T012 [P] [US1] Deduplicar `prefetchPagos(billId)` en vuelo y reutilizarlo al montar `usePagos` en `src/features/pagos/hooks/usePagos.ts`
 - [X] T013 [P] [US1] Agregar caché y `prefetchGroup(groupId)` deduplicado en `src/features/grupos/hooks/useGrupo.ts` y exportarlo en `src/features/grupos/index.ts`
 - [X] T014 [US1] Refactorizar `src/app/App.tsx` para iniciar al arranque en paralelo `checkSession`, precarga del chunk exacto según `parseHash()` y precarga de datos de la ruta, no bloquear `Join`/`JoinGroup` por `uid === undefined`, y usar `ScreenSkeleton` en vez de `LogoLoader`
-- [X] T015 [P] [US1] Reemplazar `LogoLoader` por `ScreenSkeleton` en pantallas de carga de `src/features/mesa/screens/Mesa.tsx`, `src/features/mesa/screens/Invitar.tsx`, `src/features/boletas/screens/Dividir.tsx` y `src/features/boletas/screens/Review.tsx`
+- [X] T015 [P] [US1] Reemplazar `LogoLoader` por `ScreenSkeleton` en pantallas de carga de `src/features/salida/screens/Salida.tsx`, `src/features/salida/screens/Invitar.tsx`, `src/features/boletas/screens/Dividir.tsx` y `src/features/boletas/screens/Review.tsx`
 - [X] T016 [P] [US1] Reemplazar `LogoLoader` por `ScreenSkeleton` en pantallas de carga de `src/features/minijuegos/screens/Ronda.tsx`, `src/features/minijuegos/screens/Reflejos.tsx`, `src/features/minijuegos/screens/Ranking.tsx`, `src/features/salidas/screens/Salidas.tsx` y `src/features/grupos/screens/Grupo.tsx`
 - [X] T017 [US1] Crear prueba E2E de carga en frío con medición de tiempo (`< 1500 ms`), verificación de paralelismo sesión + chunk + datos, apertura directa de QR sin bloqueo por sesión y cero `.logo-loader` en `e2e/cold-load.spec.ts`
 
@@ -70,7 +70,7 @@ description: "Lista de tareas ordenada por historia de usuario para Pulir Divide
 **Independent Test**: Abrir Juegos en una salida demo y comprobar «Todos listos» en `< 2500 ms` sin quedar en «Fuera».
 
 - [X] T018 [P] [US2] Agregar función pura `pendingDemoLobbyMembers(players, readyKey)` en `src/features/minijuegos/domain/demoGames.ts` per `data-model.md` (Demo Lobby Synchronization) y cubrirla en `src/features/minijuegos/domain/demoGames.test.ts`
-- [X] T019 [US2] Actualizar `src/features/minijuegos/hooks/useDemoGames.ts` para registrar a los amigos simulados pendientes en paralelo con 0 ms de demora inicial, recargar mesa y lobby en paralelo y re-ejecutar sin carreras cuando cambia `readyKey`
+- [X] T019 [US2] Actualizar `src/features/minijuegos/hooks/useDemoGames.ts` para registrar a los amigos simulados pendientes en paralelo con 0 ms de demora inicial, recargar salida y lobby en paralelo y re-ejecutar sin carreras cuando cambia `readyKey`
 - [X] T020 [US2] Ajustar el presupuesto de espera del lobby demo en `e2e/demo-and-units.spec.ts` para exigir «Todos listos» en `< 2500 ms` al abrir Juegos y al volver tras «Otra ronda»
 
 **Checkpoint**: Lobby demo muestra «Todos listos» apenas se abre.
@@ -83,10 +83,10 @@ description: "Lista de tareas ordenada por historia de usuario para Pulir Divide
 
 **Independent Test**: Abrir Resumen con 3+ personas y verificar 1 sola lista de integrantes y que la explicación propia aparezca 1 sola vez.
 
-- [X] T021 [P] [US3] Implementar `explainTransfers(transfers, ctx)` retornando `TransferBreakdown` (`ownLine` única y `byTransfer` solo con la contraparte y cobertura parcial) en `src/features/mesa/domain/transferDetail.ts` per `data-model.md` (`TransferBreakdown.ownLine`, `TransferBreakdown.byTransfer`)
-- [X] T022 [P] [US3] Ampliar pruebas unitarias de `explainTransfers` y `explainTransfer` verificando no repetición y privacidad frente a terceros en `src/features/mesa/domain/transferDetail.test.ts`
-- [X] T023 [US3] Exponer `transferBreakdown` desde `src/features/mesa/domain/tableView.ts` y renderizar `ownLine` una sola vez encima de las transferencias en `src/features/mesa/components/Settlement.tsx` (con estilo `.transfer-own-summary` en `src/app/index.css`)
-- [X] T024 [US3] Eliminar `<Participants />` (tira duplicada de fichas) de `src/features/mesa/components/Resumen.tsx` dejando únicamente la lista de integrantes (`Integrantes (N)`)
+- [X] T021 [P] [US3] Implementar `explainTransfers(transfers, ctx)` retornando `TransferBreakdown` (`ownLine` única y `byTransfer` solo con la contraparte y cobertura parcial) en `src/features/salida/domain/transferDetail.ts` per `data-model.md` (`TransferBreakdown.ownLine`, `TransferBreakdown.byTransfer`)
+- [X] T022 [P] [US3] Ampliar pruebas unitarias de `explainTransfers` y `explainTransfer` verificando no repetición y privacidad frente a terceros en `src/features/salida/domain/transferDetail.test.ts`
+- [X] T023 [US3] Exponer `transferBreakdown` desde `src/features/salida/domain/tableView.ts` y renderizar `ownLine` una sola vez encima de las transferencias en `src/features/salida/components/Settlement.tsx` (con estilo `.transfer-own-summary` en `src/app/index.css`)
+- [X] T024 [US3] Eliminar `<Participants />` (tira duplicada de fichas) de `src/features/salida/components/Resumen.tsx` dejando únicamente la lista de integrantes (`Integrantes (N)`)
 
 **Checkpoint**: Resumen sin duplicación de integrantes ni de explicación de saldo.
 
@@ -113,10 +113,10 @@ description: "Lista de tareas ordenada por historia de usuario para Pulir Divide
 
 - [X] T027 [P] [US5] Migrar campos de `src/features/grupos/components/NewGroupSheet.tsx` y `src/features/grupos/screens/JoinGroup.tsx` a `.field-label` + `input.field` con bloqueo sincrónico por ref contra doble toque
 - [X] T028 [P] [US5] Eliminar `<main>` anidado en `src/features/grupos/screens/Grupo.tsx`, conservar mensajes de error traducidos en `src/features/grupos/api/grupos.ts` / `src/features/grupos/hooks/useGrupos.ts` y `src/features/salidas/api/salidas.ts` / `src/features/salidas/hooks/useSalidas.ts` / `src/features/salidas/screens/Salidas.tsx` / `src/features/grupos/components/GroupsSection.tsx`, y añadir `role="alert"` en `src/features/salidas/components/NewBillSheet.tsx`
-- [X] T029 [P] [US5] Corregir errores con «Reintentar» en `src/features/boletas/screens/Review.tsx` (carga inicial fallida + `role="alert"`), `src/features/minijuegos/screens/Ranking.tsx`, `src/features/minijuegos/screens/Reflejos.tsx`, `src/features/minijuegos/screens/Ronda.tsx` y refresco offline no destructivo en `src/features/mesa/screens/Mesa.tsx`
+- [X] T029 [P] [US5] Corregir errores con «Reintentar» en `src/features/boletas/screens/Review.tsx` (carga inicial fallida + `role="alert"`), `src/features/minijuegos/screens/Ranking.tsx`, `src/features/minijuegos/screens/Reflejos.tsx`, `src/features/minijuegos/screens/Ronda.tsx` y refresco offline no destructivo en `src/features/salida/screens/Salida.tsx`
 - [X] T030 [P] [US5] Corregir fallo de Bedrock y reintento con el mismo archivo en `src/features/boletas/screens/Upload.tsx` (limpiar `input.value`, `role="alert"` en cámara, bloqueo sincrónico en `demo`) y `src/features/boletas/hooks/usePhotoRead.ts` (bloqueo sincrónico en `read`)
-- [X] T031 [P] [US5] Mejorar `src/features/mesa/components/ShareSummarySheet.tsx` para informar el resultado al copiar (incluyendo error de portapapeles) y limpiar el temporizador al desmontar
-- [X] T032 [P] [US5] Agregar bloqueos sincrónicos por `useRef` contra doble toque en `src/features/salidas/hooks/useNewBill.ts`, `src/features/mesa/screens/Join.tsx`, `src/features/mesa/hooks/useMesa.ts`, `src/features/mesa/components/PrivacyActions.tsx`, `src/features/salidas/components/DeleteSalida.tsx`, `src/features/boletas/screens/Dividir.tsx`, `src/features/pagos/components/PayoutSheet.tsx`, `src/features/pagos/hooks/usePagos.ts`, `src/features/minijuegos/components/MonedaGame.tsx` y `src/features/minijuegos/screens/Ronda.tsx`
+- [X] T031 [P] [US5] Mejorar `src/features/salida/components/ShareSummarySheet.tsx` para informar el resultado al copiar (incluyendo error de portapapeles) y limpiar el temporizador al desmontar
+- [X] T032 [P] [US5] Agregar bloqueos sincrónicos por `useRef` contra doble toque en `src/features/salidas/hooks/useNewBill.ts`, `src/features/salida/screens/Join.tsx`, `src/features/salida/hooks/useSalida.ts`, `src/features/salida/components/PrivacyActions.tsx`, `src/features/salidas/components/DeleteSalida.tsx`, `src/features/boletas/screens/Dividir.tsx`, `src/features/pagos/components/PayoutSheet.tsx`, `src/features/pagos/hooks/usePagos.ts`, `src/features/minijuegos/components/MonedaGame.tsx` y `src/features/minijuegos/screens/Ronda.tsx`
 - [X] T033 [US5] Crear suite E2E `e2e/polish-fixes.spec.ts` cubriendo: (a) landing desktop 1 línea en 900/1024/1280 px, (b) resumen sin duplicados ni fichas repetidas, (c) formularios de grupos sin doble borde y fuente >= 16 px + resumen WhatsApp, (d) errores sin conexión con «Reintentar» en todas las pantallas y enlace «Ir a mis salidas», (e) Bedrock que falla y reintento con la misma foto, (f) sesión vencida 401 con mensaje claro, (g) doble toque sin envíos duplicados, y (h) recorrido completo anfitrión/invitado en móvil y computador (foto, manual, demo, QR/código, ítems/unidades, propina/descuento, juegos Normal y Difícil con práctica, recargo % y monto fijo, Ruleta, Cara o sello, grupos, cierre, datos de transferencia y «Ya pagué»)
 
 **Checkpoint**: Todos los flujos y estados de error cubiertos y verificados en móvil y computador.
@@ -140,7 +140,7 @@ description: "Lista de tareas ordenada por historia de usuario para Pulir Divide
 
 - **Phase 1 (Setup)** → bloquea Phase 2 y US1/US4/US5 donde usan `ScreenSkeleton` y CSS base.
 - **Phase 2 (Foundational)** → bloquea US1 (`routes.ts`) y US5 (`errors.ts`, `LoadError.tsx`).
-- **US1 (Phase 3), US2 (Phase 4), US3 (Phase 5), US4 (Phase 6), US5 (Phase 7)** → tras Phase 2 pueden ejecutarse en paralelo por archivos independientes, respetando archivos compartidos (`src/app/index.css`, `src/features/mesa/screens/Mesa.tsx`, `src/features/minijuegos/screens/Ronda.tsx`).
+- **US1 (Phase 3), US2 (Phase 4), US3 (Phase 5), US4 (Phase 6), US5 (Phase 7)** → tras Phase 2 pueden ejecutarse en paralelo por archivos independientes, respetando archivos compartidos (`src/app/index.css`, `src/features/salida/screens/Salida.tsx`, `src/features/minijuegos/screens/Ronda.tsx`).
 - **Phase 8 (Polish)** → depende de completar US1–US5.
 
 ### Parallel Opportunities

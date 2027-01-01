@@ -3,16 +3,16 @@ import { equalShares, receiptTip, type Receipt } from "@/features/cuenta";
 import { money } from "@/shared/format";
 import type { Locale } from "@/shared/locale";
 import { useLocale } from "@/shared/useLocale";
-import { MESA_COPY } from "../domain/copy";
-import { MESA_DETAIL_COPY } from "../domain/copyDetail";
-import type { MesaModel } from "../hooks/useMesa";
+import { SALIDA_COPY } from "../domain/copy";
+import { SALIDA_DETAIL_COPY } from "../domain/copyDetail";
+import type { SalidaModel } from "../hooks/useSalida";
 import { ItemList } from "./ItemList";
 import { ReceiptPhoto } from "./ReceiptPhoto";
 
-type CardProps = { mesa: MesaModel; receipt: Receipt };
+type CardProps = { salida: SalidaModel; receipt: Receipt };
 
 const receiptSummary = (r: Receipt, cur: string, locale: Locale) => {
-  const t = MESA_DETAIL_COPY[locale];
+  const t = SALIDA_DETAIL_COPY[locale];
   const tip = receiptTip(r);
   const tipText = tip > 0
     ? r.tip_amount != null ? t.tipPlusAmount(money(tip, cur)) : t.tipPlusPct(r.tip_pct, money(tip, cur))
@@ -20,9 +20,9 @@ const receiptSummary = (r: Receipt, cur: string, locale: Locale) => {
   return `${r.split_mode === "equal" ? t.splitEqualWord : t.splitItemsWord} · ${money(r.total ?? 0, cur)}${tipText}`;
 };
 
-function PayerLine({ mesa, receipt: r }: CardProps) {
-  const t = MESA_DETAIL_COPY[useLocale()];
-  const { members, payerOf, nameOf, receiptName, isHost, closed, busy, setPayer } = mesa;
+function PayerLine({ salida, receipt: r }: CardProps) {
+  const t = SALIDA_DETAIL_COPY[useLocale()];
+  const { members, payerOf, nameOf, receiptName, isHost, closed, busy, setPayer } = salida;
   const payer = payerOf(r);
   if (!isHost || closed || members.length < 2) return <p className="receipt-payer">{t.paidByPrefix} <strong>{nameOf(payer)}</strong></p>;
   return (
@@ -34,19 +34,19 @@ function PayerLine({ mesa, receipt: r }: CardProps) {
   );
 }
 
-function TipLine({ mesa: { isHost, closed, busy, receiptName, setTip }, receipt: r }: CardProps) {
-  const t = MESA_DETAIL_COPY[useLocale()];
+function TipLine({ salida: { isHost, closed, busy, receiptName, setTip }, receipt: r }: CardProps) {
+  const t = SALIDA_DETAIL_COPY[useLocale()];
   if (!isHost || closed) return null;
   return <TipPicker confirm label={t.tipOfAria(receiptName(r))} value={r.tip_pct} amount={r.tip_amount ?? null} disabled={busy}
     onChange={(next) => void setTip(r, next)} />;
 }
 
-/** Fila de una boleta cuando la mesa tiene varias. */
-export function ReceiptRow({ mesa, receipt: r }: CardProps) {
+/** Fila de una boleta cuando la salida tiene varias. */
+export function ReceiptRow({ salida, receipt: r }: CardProps) {
   const locale = useLocale();
-  const tc = MESA_COPY[locale];
-  const t = MESA_DETAIL_COPY[locale];
-  const { billId, items, split, cur, receiptName } = mesa;
+  const tc = SALIDA_COPY[locale];
+  const t = SALIDA_DETAIL_COPY[locale];
+  const { billId, items, split, cur, receiptName } = salida;
   const unowned = r.split_mode === "equal" ? 0
     : items.filter((i) => i.kind === "item" && i.receipt_id === r.id && (split.remainingByItem[i.id] ?? i.qty) > 0).length;
   return (
@@ -61,18 +61,18 @@ export function ReceiptRow({ mesa, receipt: r }: CardProps) {
         </span>
         <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 5l7 7-7 7" /></svg>
       </a>
-      <PayerLine mesa={mesa} receipt={r} />
-      <TipLine mesa={mesa} receipt={r} />
+      <PayerLine salida={salida} receipt={r} />
+      <TipLine salida={salida} receipt={r} />
     </section>
   );
 }
 
 /** Una boleta abierta: quién pagó, propina e ítems. */
-export function ReceiptDetail({ mesa, receipt: r }: CardProps) {
+export function ReceiptDetail({ salida, receipt: r }: CardProps) {
   const locale = useLocale();
-  const tc = MESA_COPY[locale];
-  const t = MESA_DETAIL_COPY[locale];
-  const { billId, uid, members, ready, cur, receiptName, isHost, closed, busy, askConfirmation, finalOf, breakdownOf } = mesa;
+  const tc = SALIDA_COPY[locale];
+  const t = SALIDA_DETAIL_COPY[locale];
+  const { billId, uid, members, ready, cur, receiptName, isHost, closed, busy, askConfirmation, finalOf, breakdownOf } = salida;
   const mine = equalShares(r.total ?? 0, members).find((part) => part.userId === uid)?.amount ?? 0;
   const breakdown = breakdownOf(uid);
   return (
@@ -98,8 +98,8 @@ export function ReceiptDetail({ mesa, receipt: r }: CardProps) {
         {r.photo_path && members.some((m) => m.user_id === uid) && <ReceiptPhoto billId={billId} receiptId={r.id} name={receiptName(r)} />}
       </div>
       <div className="receipt-facts">
-        <PayerLine mesa={mesa} receipt={r} />
-        <TipLine mesa={mesa} receipt={r} />
+        <PayerLine salida={salida} receipt={r} />
+        <TipLine salida={salida} receipt={r} />
         <section className="num" aria-label={tc.yourPart}>
           <p><span>{t.yourShareOfOuting}</span> <strong>{money(finalOf(uid), cur)}</strong></p>
           {breakdown && <p className="muted">{breakdown}</p>}
@@ -118,7 +118,7 @@ export function ReceiptDetail({ mesa, receipt: r }: CardProps) {
       ) : (
         <>
           {!closed && <h3 className="claim-title">{tc.chooseHeading}</h3>}
-          <ItemList mesa={mesa} receiptId={r.id} />
+          <ItemList salida={salida} receiptId={r.id} />
         </>
       )}
     </section>
@@ -126,8 +126,8 @@ export function ReceiptDetail({ mesa, receipt: r }: CardProps) {
 }
 
 /** Boleta que el anfitrión dejó a medias. */
-export function UnfinishedReceipt({ mesa: { billId, receiptName, busy, askConfirmation }, receipt: r }: CardProps) {
-  const t = MESA_DETAIL_COPY[useLocale()];
+export function UnfinishedReceipt({ salida: { billId, receiptName, busy, askConfirmation }, receipt: r }: CardProps) {
+  const t = SALIDA_DETAIL_COPY[useLocale()];
   return (
     <section className="receipt" aria-label={t.unfinishedAria(receiptName(r))}>
       <div className="receipt-head" style={{ marginBottom: 0 }}>

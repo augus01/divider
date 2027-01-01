@@ -40,7 +40,7 @@ export function ScreenSkeleton({ variant = "generic", label }: {
       <div className="table-shell screen-skeleton" role="status">
         {status}
         <TableHeaderSkeleton />
-        <main className={variant === "table" ? "app mesa-page" : "app"} aria-hidden="true">
+        <main className={variant === "table" ? "app salida-page" : "app"} aria-hidden="true">
           <div className="stack" style={{ gap: 14 }}>
             <span className="skel skel-line" style={{ width: variant === "lobby" ? 180 : 140, height: 28 }} />
             <div className="skel-card skel-panel">

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ModalSheet } from "@/components/ModalSheet";
-import { useJoinBill } from "@/features/mesa";
+import { useJoinBill } from "@/features/salida";
 import { storedName } from "@/shared/storedName";
 import { useLocale } from "@/shared/useLocale";
 import { SALIDAS_COPY } from "../domain/copy";
@@ -8,7 +8,7 @@ import { useNewBill } from "../hooks/useNewBill";
 
 type Mode = "new" | "join";
 
-/** Pide el nombre antes de abrir una mesa nueva o de unirse con un código. */
+/** Pide el nombre antes de abrir una salida nueva o de unirse con un código. */
 export function NewBillSheet({ trigger, demo, onDismiss, onSession }: {
   trigger: HTMLButtonElement; demo: boolean; onDismiss: () => void; onSession: (uid: string) => void;
 }) {

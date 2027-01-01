@@ -19,12 +19,12 @@ test("carga en frío de una salida dispara sesión, pantalla y datos en paralelo
   await expect(page.getByRole("heading", { name: "Boletas (1)" })).toBeVisible();
   const billUrl = page.url();
 
-  // 1) Comprobar paralelismo real: retrasando /api/session, los datos de la mesa y el chunk Mesa ya parten antes de que termine la sesión.
+  // 1) Comprobar paralelismo real: retrasando /api/session, los datos de la salida y el chunk Salida ya parten antes de que termine la sesión.
   const parallelPage = await context.newPage();
   const releaseSession = Promise.withResolvers<void>();
   let sessionFinished = false;
   let billsRequestedBeforeSessionFinished = false;
-  let mesaChunkRequestedBeforeSessionFinished = false;
+  let salidaChunkRequestedBeforeSessionFinished = false;
   try {
     await parallelPage.addInitScript(() => {
       (window as unknown as { sawLogoLoader: boolean; sawSkeleton: boolean }).sawLogoLoader = false;
@@ -43,12 +43,12 @@ test("carga en frío de una salida dispara sesión, pantalla y datos en paralelo
     });
     parallelPage.on("request", (req) => {
       if (req.url().includes("/api/data/bills") && !sessionFinished) billsRequestedBeforeSessionFinished = true;
-      if (/\/assets\/Mesa-[^/]+\.js$/.test(req.url()) && !sessionFinished) mesaChunkRequestedBeforeSessionFinished = true;
+      if (/\/assets\/Salida-[^/]+\.js$/.test(req.url()) && !sessionFinished) salidaChunkRequestedBeforeSessionFinished = true;
     });
 
     const nav = parallelPage.goto(billUrl);
     await expect.poll(() => billsRequestedBeforeSessionFinished, { timeout: 5000 }).toBe(true);
-    await expect.poll(() => mesaChunkRequestedBeforeSessionFinished, { timeout: 5000 }).toBe(true);
+    await expect.poll(() => salidaChunkRequestedBeforeSessionFinished, { timeout: 5000 }).toBe(true);
     await expect(parallelPage.locator(".screen-skeleton")).toBeVisible();
     await expect(parallelPage.locator(".logo-loader")).toHaveCount(0);
 

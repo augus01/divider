@@ -1,15 +1,15 @@
 import type { Member } from "@/features/cuenta";
 import { money } from "@/shared/format";
 import { useLocale } from "@/shared/useLocale";
-import { MESA_COPY } from "../domain/copy";
+import { SALIDA_COPY } from "../domain/copy";
 import { describeLines } from "../domain/tableView";
-import type { MesaModel } from "../hooks/useMesa";
+import type { SalidaModel } from "../hooks/useSalida";
 
 /** Total de una persona. Al tocarla se ve qué lo compone. Con `featured`, la propia va destacada y abierta. */
-export function PersonRow({ mesa, member: m, featured = false }: { mesa: MesaModel; member: Member; featured?: boolean }) {
+export function PersonRow({ salida, member: m, featured = false }: { salida: SalidaModel; member: Member; featured?: boolean }) {
   const locale = useLocale();
-  const t = MESA_COPY[locale];
-  const { split, uid, cur, closed, finalOf, breakdownOf } = mesa;
+  const t = SALIDA_COPY[locale];
+  const { split, uid, cur, closed, finalOf, breakdownOf } = salida;
   const owed = finalOf(m.user_id);
   const tip = split.tips[m.user_id] ?? 0;
   const lines = split.lines[m.user_id] ?? [];
@@ -48,15 +48,15 @@ export function PersonRow({ mesa, member: m, featured = false }: { mesa: MesaMod
 }
 
 /** Lo que debe o paga cada persona, con su detalle. */
-export function EveryoneOwes({ mesa }: { mesa: MesaModel }) {
-  const t = MESA_COPY[useLocale()];
-  const { members, split, cur, closed, pct } = mesa;
+export function EveryoneOwes({ salida }: { salida: SalidaModel }) {
+  const t = SALIDA_COPY[useLocale()];
+  const { members, split, cur, closed, pct } = salida;
   const heading = closed ? t.everyonePays : t.everyoneOwes;
   return (
     <section className="panel" style={{ padding: 24 }} aria-label={heading}>
       <p className="eyebrow">{heading}</p>
       <div style={{ marginTop: 12 }}>
-        {members.map((m) => <PersonRow key={m.user_id} mesa={mesa} member={m} />)}
+        {members.map((m) => <PersonRow key={m.user_id} salida={salida} member={m} />)}
       </div>
       <div className="bar" style={{ marginTop: 16 }}><div style={{ width: `${pct}%` }} /></div>
       <p className="num muted" style={{ marginTop: 10, fontSize: 13 }}>{t.assignedRatio(money(split.assigned, cur), money(split.tableTotal, cur))}</p>

@@ -18,7 +18,7 @@ afterEach(() => vi.unstubAllGlobals());
 const sent = () => rpc.mock.calls.map(([, args]) => args);
 
 it("carga cada boleta en orden, cuadrada y de hasta $20.000, y vuelve a la primera", async () => {
-  for (let i = 0; i <= DEMO_RECEIPTS.length; i++) await loadDemoReceipt("mesa");
+  for (let i = 0; i <= DEMO_RECEIPTS.length; i++) await loadDemoReceipt("salida");
 
   expect(sent().map((a) => [a.p_receipt.merchant, a.p_receipt.total])).toEqual([
     ["Café La Esquina", 10_000],
@@ -35,14 +35,14 @@ it("carga cada boleta en orden, cuadrada y de hasta $20.000, y vuelve a la prime
 
 it("si falla la carga, el reintento usa la misma boleta", async () => {
   rpc.mockResolvedValueOnce({ error: { message: "sin red" } });
-  await expect(loadDemoReceipt("mesa")).rejects.toThrow("No pudimos guardar la boleta");
-  await loadDemoReceipt("mesa");
+  await expect(loadDemoReceipt("salida")).rejects.toThrow("No pudimos guardar la boleta");
+  await loadDemoReceipt("salida");
   expect(sent().map((a) => a.p_receipt.merchant)).toEqual(["Café La Esquina", "Café La Esquina"]);
 });
 
 it("si la base pide confirmar reclamos, devuelve los ítems y un texto en español", async () => {
   rpc.mockResolvedValueOnce({ error: { code: "PT409", message: "receipt claims require confirmation", details: '["a","b"]' } });
-  const result = await saveReceipt({ billId: "mesa", receiptId: "r", items: [], receipt: { subtotal: 0, discount_total: 0 } });
+  const result = await saveReceipt({ billId: "salida", receiptId: "r", items: [], receipt: { subtotal: 0, discount_total: 0 } });
   expect(result.claimedItemIds).toEqual(["a", "b"]);
   expect(result.error).toBe("Alguien ya eligió ítems de esta boleta. Revísala y vuelve a intentar.");
 });

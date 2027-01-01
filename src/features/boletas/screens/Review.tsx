@@ -188,10 +188,10 @@ export function Review({ billId, receiptId, equal: startEqual }: { billId: strin
   if (!bill && error) return <LoadError what={SHARED_COPY[locale].receiptWhat} onRetry={() => setLoadAttempt((n) => n + 1)} />;
 
   const read = receipt?.parse_ok != null;
-  const fromMesa = receiptId !== undefined && receipt?.status === "open";
-  const chosen = read && !fromMesa;
+  const fromSalida = receiptId !== undefined && receipt?.status === "open";
+  const chosen = read && !fromSalida;
   const suffix = receiptId ? `/${receiptId}` : "";
-  const [backPath, backLabel] = fromMesa ? [`/b/${billId}`, t.backToOuting]
+  const [backPath, backLabel] = fromSalida ? [`/b/${billId}`, t.backToOuting]
     : chosen ? [`/b/${billId}/division${suffix}`, t.backToSplitChoice]
     : [`/b/${billId}/boleta${suffix}`, t.backToPhoto];
   const calculatedTip = total != null && total > 0 ? receiptTip({ total, tip_pct: tipPct, tip_amount: tipAmount }) : 0;
@@ -287,7 +287,7 @@ export function Review({ billId, receiptId, equal: startEqual }: { billId: strin
 
       <div className="end-cta">
         <button className="btn btn-primary btn-block" onClick={(e) => void save(e.currentTarget)} disabled={!bill || !ok || saving}>
-          {saving && <span className="spinner" />} {fromMesa ? t.saveChangesBtn : extra ? t.addToOutingBtn : t.createOutingBtn}
+          {saving && <span className="spinner" />} {fromSalida ? t.saveChangesBtn : extra ? t.addToOutingBtn : t.createOutingBtn}
         </button>
       </div>
 

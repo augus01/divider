@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import type { TableData } from "@/features/cuenta";
 import type { Payment } from "@/features/pagos";
-import { demoClaimItem, demoJoinMember, demoMarkPaid } from "../api/mesa";
+import { demoClaimItem, demoJoinMember, demoMarkPaid } from "../api/salida";
 import { nextDemoAction, type DemoMemberKey } from "../domain/demoPlan";
 
 const JOIN_DELAY_MS = 650;

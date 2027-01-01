@@ -12,7 +12,7 @@
 
 ### User Story 1 - Mismo tablero determinista por ronda para toda la sala (Priority: P1)
 
-Cuando una mesa juega cualquiera de los 8 minijuegos clásicos, todos los teléfonos generan exactamente el mismo desafío a partir de la semilla única de la ronda (su identificador). Así nadie recibe un Memoria con pares pegados, un El distinto más evidente, una secuencia de Colores más simple ni un objetivo distinto en Pulso.
+Cuando una salida juega cualquiera de los 8 minijuegos clásicos, todos los teléfonos generan exactamente el mismo desafío a partir de la semilla única de la ronda (su identificador). Así nadie recibe un Memoria con pares pegados, un El distinto más evidente, una secuencia de Colores más simple ni un objetivo distinto en Pulso.
 
 **Why this priority**: Es la base de justicia competitiva de todos los minijuegos y el cimiento técnico compartido sobre el que operan tanto Normal como Difícil.
 

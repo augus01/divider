@@ -22,7 +22,7 @@ Mejorar la precisión de la lectura OCR de boletas chilenas (restaurantes, comid
 **Project Type**: Aplicación web full-stack (SPA + backend HTTP del mismo origen + migraciones Postgres)  
 **Performance Goals**: Compresión de imagen `< 500 ms` en móvil, foto resultante `< 3.5 MB`, lectura Bedrock dentro del timeout actual de `25 s`, normalización `< 5 ms`  
 **Constraints**: Compatibilidad estricta con esquema de herramientas de Nova Pro (`["type", "properties", "required"]`, sin `temperature`), límite de 300 líneas efectivas por archivo (`oxlint`), arquitectura de capas verificada por `dependency-cruiser`, textos en español de Chile con tuteo y mayúscula solo inicial sin emojis ni exclamaciones, sin nuevas dependencias npm  
-**Scale/Scope**: Afecta lectura OCR (`server/receipts/`), normalización compartida (`src/shared/receipt.ts`), migración SQL (`migrations/`), cálculo de propina (`src/features/cuenta/`), revisión/división (`src/features/boletas/`), mesa (`src/features/mesa/`) y selector puro (`src/components/TipPicker.tsx`)
+**Scale/Scope**: Afecta lectura OCR (`server/receipts/`), normalización compartida (`src/shared/receipt.ts`), migración SQL (`migrations/`), cálculo de propina (`src/features/cuenta/`), revisión/división (`src/features/boletas/`), salida (`src/features/salida/`) y selector puro (`src/components/TipPicker.tsx`)
 
 ## Constitution Check
 
@@ -98,16 +98,16 @@ src/
     │       ├── types.ts                    # Agregar tip_amount: number | null a Receipt
     │       ├── split.ts                    # Actualizar receiptTip() para priorizar tip_amount sobre tip_pct
     │       └── split.test.ts               # Pruebas de computeSplit y settleUp con tip_amount
-    ├── mesa/
+    ├── salida/
     │   ├── api/
-    │   │   └── mesa.ts                     # setReceiptTip soporta tip_pct y tip_amount
+    │   │   └── salida.ts                     # setReceiptTip soporta tip_pct y tip_amount
     │   ├── components/
     │   │   ├── ConfirmSheet.tsx            # Etiqueta de propina cuando es monto fijo vs porcentaje
     │   │   └── ReceiptCards.tsx            # Resumen y TipPicker con tip_amount
     │   ├── domain/
     │   │   └── tableView.test.ts           # Actualizar fixtures Receipt con tip_amount
     │   └── hooks/
-    │       └── useMesa.ts                  # Propagar { tip_pct, tip_amount } en setTip
+    │       └── useSalida.ts                  # Propagar { tip_pct, tip_amount } en setTip
     └── salidas/
         └── api/
             └── salidas.ts                  # Completar tip_amount: null en resumen de salidas

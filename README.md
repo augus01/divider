@@ -1,13 +1,13 @@
 # Divider
 
-**La boleta es de todos.** Fotografía la boleta, comparte el link y cada uno toca lo que consumió.
+**La boleta es de todos.** Divider sirve para dividir los gastos de una salida de amigos, familia o compañeros de trabajo: fotografía la boleta, comparte el link y cada uno toca lo que consumió.
 
 ## Cómo funciona
 1. El anfitrión fotografía la boleta. El navegador comprime la foto y la API la guarda en un bucket S3 privado.
 2. La API pide a Amazon Nova Pro en Bedrock que la transcriba con Converse. El modelo **solo transcribe**.
 3. El código normaliza los montos y valida que ítems − descuentos = total. Si no cuadra, se ajusta a mano.
 4. Los datos viven en Postgres con RLS: solo los miembros de la cuenta pueden leerla.
-5. Una mesa puede tener varias boletas, cada una por ítem o en partes iguales. Todas suman a un solo monto por persona. El anfitrión marca quién pagó cada una y la mesa calcula quién le transfiere a quién.
+5. Una salida puede tener varias boletas, cada una por ítem o en partes iguales. Todas suman a un solo monto por persona. El anfitrión marca quién pagó cada una y la salida calcula quién le transfiere a quién.
 6. Cada boleta tiene su propia propina: 10% si la boleta la sugiere aparte, 0% si no la menciona o ya viene en el total. El anfitrión puede cambiarla.
 7. Quien pagó pega el texto con sus datos de transferencia, como se lo da su banco, y el código lo separa. Al cerrar la cuenta, cada uno los copia o comparte desde el resumen y marca «Ya pagué»; quien recibe ve en vivo quién falta. Los datos se borran cuando todos le pagan o a los 7 días del cierre.
 
@@ -45,7 +45,11 @@ Ejecuta el lint de base y Playwright con el stack local activo. Playwright sirve
 
 ## Despliegue
 
-Usa la app de Amplify Gen 3 existente, **divider**. La [guía de consola](docs/architecture/AMPLIFY.md#configuración-en-la-cuenta-para-desplegar) explica cómo revisar el bucket privado `divider-receipts` y el acceso de Bedrock a Amazon Nova Pro. Prueba una boleta real y el flujo con dos invitados en `preview` antes de promover a producción. Las migraciones no transfieren mesas, identidades ni fotos históricas de Supabase.
+Usa la app de Amplify Gen 3 existente, **divider**. La [guía de consola](docs/architecture/AMPLIFY.md#configuración-en-la-cuenta-para-desplegar) explica cómo revisar el bucket privado `divider-receipts` y el acceso de Bedrock a Amazon Nova Pro. Prueba una boleta real y el flujo con dos invitados en `preview` antes de promover a producción. Las migraciones no transfieren salidas, identidades ni fotos históricas de Supabase.
+
+## Hackathon
+
+Divider postula en la categoría Daily life enhancement (`#daily-life-enhancement`) del hackathon [Amplify your ideas](docs/HACKATHON.md) de AWS Builder Center. Las reglas, requisitos, criterios de juicio, fechas y premios están guardados en [docs/HACKATHON.md](docs/HACKATHON.md).
 
 ## Licencia
 

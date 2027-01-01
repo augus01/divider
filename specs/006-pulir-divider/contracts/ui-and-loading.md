@@ -46,7 +46,7 @@ Al cargar la aplicación con una ruta directa en `location.hash`:
 
 ## 5. Error States & Double-Tap Contract
 
-- **Sin conexión**: toda pantalla que carga datos muestra `role="alert"` en español de Chile y un botón `Reintentar` funcional; si `Mesa` ya tiene datos cargados y falla un refresco periódico, conserva la mesa visible y muestra un aviso con `Reintentar`.
+- **Sin conexión**: toda pantalla que carga datos muestra `role="alert"` en español de Chile y un botón `Reintentar` funcional; si `Salida` ya tiene datos cargados y falla un refresco periódico, conserva la salida visible y muestra un aviso con `Reintentar`.
 - **Bedrock falla**: `Upload` muestra `role="alert"` (en móvil y escritorio), limpia el valor del `<input type="file">` para permitir reintentar incluso con el mismo archivo y mantiene accesible «Anotar a mano».
 - **Sesión vencida (401)**: `failureMessage` traduce cualquier error con `status: 401` o mensaje de sesión vencida a `"Tu sesión venció. Recarga la página e intenta de nuevo."`.
 - **Doble toque**: hacer doble clic rápido en crear salida, entrar con código, crear grupo, entrar al grupo, crear salida del grupo, guardar boleta, dividir partes iguales, iniciar juego, elegir Cara/Sello, cerrar salida, guardar datos bancarios, marcar «Ya pagué» o borrar salida produce exactamente 1 solicitud de escritura al servidor.

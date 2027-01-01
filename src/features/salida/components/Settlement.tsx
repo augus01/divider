@@ -2,16 +2,16 @@ import { incoming, isPaid, ownTransfers, TransferActions, transferSentence, type
 import { money } from "@/shared/format";
 import { PAYOUT_DAYS } from "@/shared/retention";
 import { useLocale } from "@/shared/useLocale";
-import { MESA_DETAIL_COPY } from "../domain/copyDetail";
+import { SALIDA_DETAIL_COPY } from "../domain/copyDetail";
 import { joinNames } from "../domain/tableView";
-import type { MesaModel } from "../hooks/useMesa";
+import type { SalidaModel } from "../hooks/useSalida";
 
-type Props = { mesa: MesaModel; pagos: PagosModel; actions?: boolean };
+type Props = { salida: SalidaModel; pagos: PagosModel; actions?: boolean };
 
 /** A quien recibe plata le dice, en vivo, quiénes todavía no marcan su pago. */
-function Incoming({ mesa: { transfers, uid, nameOf }, pagos }: Props) {
+function Incoming({ salida: { transfers, uid, nameOf }, pagos }: Props) {
   const locale = useLocale();
-  const t = MESA_DETAIL_COPY[locale];
+  const t = SALIDA_DETAIL_COPY[locale];
   const { total, pending } = incoming(transfers, pagos.payments, uid);
   if (!total) return null;
   return (
@@ -21,8 +21,8 @@ function Incoming({ mesa: { transfers, uid, nameOf }, pagos }: Props) {
   );
 }
 
-function Hint({ mesa: { closed, done, payers, transfers, uid, nameOf } }: Pick<Props, "mesa">) {
-  const t = MESA_DETAIL_COPY[useLocale()];
+function Hint({ salida: { closed, done, payers, transfers, uid, nameOf } }: Pick<Props, "salida">) {
+  const t = SALIDA_DETAIL_COPY[useLocale()];
   const [onlyPayer] = payers;
   if (closed || done) return transfers.length ? t.hintAllEvenOwn : t.hintNobodyOwes;
   if (payers.size > 1) return t.hintWaitAssigned;
@@ -30,18 +30,18 @@ function Hint({ mesa: { closed, done, payers, transfers, uid, nameOf } }: Pick<P
 }
 
 /** Quién le debe a quién. Con `actions` y la cuenta cerrada, cada línea permite copiar los datos y marcar el pago. */
-export function Settlement({ mesa, pagos, actions = false }: Props) {
+export function Settlement({ salida, pagos, actions = false }: Props) {
   const locale = useLocale();
-  const t = MESA_DETAIL_COPY[locale];
-  const { members, payers, closed, payoutsExpired, uid, cur, nameOf, tipTotal } = mesa;
+  const t = SALIDA_DETAIL_COPY[locale];
+  const { members, payers, closed, payoutsExpired, uid, cur, nameOf, tipTotal } = salida;
   if (!payers.size || members.length < 2) return null;
-  const transfers = ownTransfers(mesa.transfers, uid);
-  const breakdown = mesa.transferBreakdown(transfers);
+  const transfers = ownTransfers(salida.transfers, uid);
+  const breakdown = salida.transferBreakdown(transfers);
   const settling = closed && pagos.loaded;
   return (
     <div role="group" aria-label={t.transfersTitle} className="settlement">
       <p className="eyebrow">{transfers.length > 0 && tipTotal > 0 ? t.transfersWithTip : t.transfersTitle}</p>
-      {settling && <Incoming mesa={mesa} pagos={pagos} />}
+      {settling && <Incoming salida={salida} pagos={pagos} />}
       {breakdown.ownLine && <p className="transfer-own-summary num">{breakdown.ownLine}</p>}
       {transfers.map((tr, index) => {
         const paid = settling && isPaid(pagos.payments, tr);
@@ -66,7 +66,7 @@ export function Settlement({ mesa, pagos, actions = false }: Props) {
           </div>
         );
       })}
-      {!transfers.length && <p className="muted transfer-note"><Hint mesa={mesa} /></p>}
+      {!transfers.length && <p className="muted transfer-note"><Hint salida={salida} /></p>}
       {actions && transfers.length > 0 && !closed && (
         <p className="muted transfer-note">{t.transfersOpenHint}</p>
       )}

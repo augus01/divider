@@ -4,7 +4,7 @@ import { prefetchRounds } from "@/features/minijuegos";
 import { errorMessage } from "@/shared/errors";
 import { go } from "@/shared/navigation";
 import { storedName } from "@/shared/storedName";
-import { joinBill, viewClosedBill } from "../api/mesa";
+import { joinBill, viewClosedBill } from "../api/salida";
 import { joinErrorMessage } from "../domain/errors";
 
 /** Entra a una salida con su código; si ya está cerrada, abre su resumen. */

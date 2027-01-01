@@ -63,11 +63,11 @@ export function markRoundSeen(billId: string, roundId: string) {
 }
 
 type Results = { rounds: GameRound[]; scores: GameScore[] };
-/** Últimas rondas conocidas de cada mesa, para no volver a cargar al cambiar de pantalla. */
+/** Últimas rondas conocidas de cada salida, para no volver a cargar al cambiar de pantalla. */
 const cache = new Map<string, Results>();
 const inFlight = new Map<string, Promise<string | null>>();
 
-/** Trae las rondas desde la mesa para que el juego y el ranking abran sin espera. */
+/** Trae las rondas desde la salida para que el juego y el ranking abran sin espera. */
 export function prefetchRounds(billId: string): Promise<string | null> {
   const active = inFlight.get(billId);
   if (active) return active;
@@ -83,7 +83,7 @@ export function prefetchRounds(billId: string): Promise<string | null> {
 }
 
 /**
- * Estado persistente de rondas y puntajes por mesa (Postgres + consultas periódicas),
+ * Estado persistente de rondas y puntajes por salida (Postgres + consultas periódicas),
  * más presencia ligera para la sala de espera antes de iniciar.
  * Con `inLobby` en falso solo lee: quien mira una salida cerrada sin ser integrante no entra a la sala.
  */

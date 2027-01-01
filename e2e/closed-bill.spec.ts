@@ -32,7 +32,7 @@ test("the host edits items while the bill is open and the server rejects item wr
   await total.fill("9500");
   await save.click();
 
-  // Con la mesa abierta, el anfitrión todavía corrige un precio desde la app.
+  // Con la salida abierta, el anfitrión todavía corrige un precio desde la app.
   await page.getByRole("link", { name: "Volver a revisar la boleta" }).click();
   await page.getByRole("button", { name: "Editar Mojito" }).click();
   await fillItem(page, "Mojito", "6500");

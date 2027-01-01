@@ -32,10 +32,10 @@ Implementar un selector de idioma (`ES` / `EN`) en la parte superior de todas la
 Las reglas vigentes del proyecto están en `AGENTS.md` y `docs/architecture/decisions/` (ADR 01–04):
 
 - [x] **ADR 01 — Estructura por dominio**: El núcleo de idioma (`locale.ts`, `useLocale.ts`, `i18n.ts`) vive en `src/shared/` sin importar capas superiores. Cada feature aloja sus traducciones en su propia carpeta `domain/` sin importar internos de otros features. `src/components/LanguageToggle.tsx` recibe `locale`, `onChange` y `tone` por props.
-- [x] **ADR 02 — Solo `api/` habla con el servidor**: El paso opcional `{ locale }` hacia `POST /api/bills/:id/summary` ocurre únicamente en `src/features/mesa/api/summary.ts`.
+- [x] **ADR 02 — Solo `api/` habla con el servidor**: El paso opcional `{ locale }` hacia `POST /api/bills/:id/summary` ocurre únicamente en `src/features/salida/api/summary.ts`.
 - [x] **ADR 03 — Cálculos y catálogos puros en `domain/` con pruebas**: `src/shared/locale.ts` y todos los catálogos `domain/*Copy.ts` son TypeScript puro sin React ni red, cubiertos por pruebas unitarias.
 - [x] **ADR 04 — Reglas automáticas y sin atajos**: Sin comentarios de atajo (`test/comentarios.test.ts`), todas las fronteras verificadas por `depcruise` y `npm run check`.
-- [x] **Reglas de `AGENTS.md` / `.oxlintrc.json`**: Exportaciones con nombre, `type` en vez de `interface`, sin `any` ni `!`, cada archivo bajo 300 líneas efectivas (los catálogos grandes como `mesa` y `minijuegos` se dividen en módulos cohesivos menores a 220 líneas), sin nuevas dependencias, y compatibilidad total con las pruebas E2E existentes en español.
+- [x] **Reglas de `AGENTS.md` / `.oxlintrc.json`**: Exportaciones con nombre, `type` en vez de `interface`, sin `any` ni `!`, cada archivo bajo 300 líneas efectivas (los catálogos grandes como `salida` y `minijuegos` se dividen en módulos cohesivos menores a 220 líneas), sin nuevas dependencias, y compatibilidad total con las pruebas E2E existentes en español.
 
 *Re-check post-diseño (Phase 1)*: Todas las compuertas pasan tras definir `data-model.md` y `contracts/i18n.md`. No se introduce ninguna violación ni excepción de complejidad.
 
@@ -108,12 +108,12 @@ src/
     │   ├── components/ReviewTable.tsx
     │   ├── hooks/usePhotoRead.ts
     │   └── screens/{Upload,Dividir,Review}.tsx # LanguageToggle en cam-top y step-top + traducción completa
-    ├── mesa/
+    ├── salida/
     │   ├── domain/{copy.ts,errors.ts,transferDetail.ts}
     │   ├── api/summary.ts                      # Envía locale activo al endpoint de resumen
     │   ├── components/{Boletas,ConfirmSheet,EveryoneOwes,ItemList,PendingAmount,PrivacyActions,ReceiptCards,ReceiptPhoto,Resumen,Settlement,ShareSummarySheet}.tsx
-    │   ├── hooks/useMesa.ts
-    │   └── screens/{Mesa,Invitar,Join}.tsx     # LanguageToggle en Invitar (step-top) y Join (topbar) + traducción completa
+    │   ├── hooks/useSalida.ts
+    │   └── screens/{Salida,Invitar,Join}.tsx     # LanguageToggle en Invitar (step-top) y Join (topbar) + traducción completa
     ├── pagos/
     │   ├── domain/{copy.ts,payout.ts,parsePayout.ts}
     │   ├── components/{PayoutCard,PayoutSheet,TransferActions}.tsx

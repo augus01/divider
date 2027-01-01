@@ -35,8 +35,8 @@ async function violations(files: Record<string, string[]>) {
 
 it("acepta el camino permitido", async () => {
   expect(await violations({
-    "src/app/App.tsx": ["src/features/mesa/screens/Mesa.tsx", "src/features/cuenta/index.ts"],
-    "src/features/mesa/screens/Mesa.tsx": ["src/components/Logo.tsx", "src/features/cuenta/index.ts", "src/shared/format.ts"],
+    "src/app/App.tsx": ["src/features/salida/screens/Salida.tsx", "src/features/cuenta/index.ts"],
+    "src/features/salida/screens/Salida.tsx": ["src/components/Logo.tsx", "src/features/cuenta/index.ts", "src/shared/format.ts"],
     "src/features/cuenta/index.ts": ["src/features/cuenta/api/bills.ts"],
     "src/features/cuenta/api/bills.ts": [http],
   })).toEqual([]);
@@ -44,14 +44,14 @@ it("acepta el camino permitido", async () => {
 
 it.each([
   ["shared-sin-dependencias-internas", "src/shared/a.ts", "src/components/b.tsx"],
-  ["infraestructura-no-sube", http, "src/features/mesa/index.ts"],
-  ["components-sin-dominio", "src/components/a.tsx", "src/features/mesa/index.ts"],
-  ["features-no-importan-app", "src/features/mesa/screens/a.tsx", "src/app/App.tsx"],
-  ["features-solo-por-index", "src/features/mesa/screens/a.tsx", "src/features/cuenta/domain/split.ts"],
+  ["infraestructura-no-sube", http, "src/features/salida/index.ts"],
+  ["components-sin-dominio", "src/components/a.tsx", "src/features/salida/index.ts"],
+  ["features-no-importan-app", "src/features/salida/screens/a.tsx", "src/app/App.tsx"],
+  ["features-solo-por-index", "src/features/salida/screens/a.tsx", "src/features/cuenta/domain/split.ts"],
   ["app-solo-pantallas", "src/app/App.tsx", "src/features/cuenta/domain/split.ts"],
-  ["index-sin-pantallas", "src/features/mesa/index.ts", "src/features/mesa/screens/Mesa.tsx"],
-  ["http-solo-en-api", "src/features/mesa/screens/Mesa.tsx", http],
-  ["domain-puro", "src/features/mesa/domain/a.ts", "src/features/mesa/hooks/useMesa.ts"],
+  ["index-sin-pantallas", "src/features/salida/index.ts", "src/features/salida/screens/Salida.tsx"],
+  ["http-solo-en-api", "src/features/salida/screens/Salida.tsx", http],
+  ["domain-puro", "src/features/salida/domain/a.ts", "src/features/salida/hooks/useSalida.ts"],
 ])("%s rechaza su importación prohibida", async (rule, from, to) => {
   expect(await violations({ [from]: [to] })).toContain(rule);
 });

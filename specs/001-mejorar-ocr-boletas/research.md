@@ -2,7 +2,7 @@
 
 **Feature**: `001-mejorar-ocr-boletas`  
 **Date**: 2026-12-30  
-**Sources**: Análisis directo de las 15 fotografías reales del conjunto de referencia y auditoría del código actual (`server/receipts/`, `src/shared/receipt.ts`, `src/features/boletas/`, `src/features/cuenta/`, `src/features/mesa/`, `migrations/`).
+**Sources**: Análisis directo de las 15 fotografías reales del conjunto de referencia y auditoría del código actual (`server/receipts/`, `src/shared/receipt.ts`, `src/features/boletas/`, `src/features/cuenta/`, `src/features/salida/`, `migrations/`).
 
 ## 1. Catálogo de fallas reales en las 15 boletas chilenas
 
@@ -10,9 +10,9 @@
 |---|---|---|---|---|
 | 1 | `7019932e-...JPG` | Líder Express (supermercado) | Vertical (`1200x1600`, exif 0) | `x 0.825 KG` (peso, no qty 825), `2X750`, `2X320`, `RF Lleve N x $ -130`, `SUBTOTAL 19.385`, `TOTAL AFECTO $ 16.290`, `TOTAL EXENTO $ 0`, `TOTAL IVA(19.0%)$ 3.095`, `TOTAL $ 19.385` |
 | 2 | `IMG_0152.JPG` | IKEA (restaurante) | `4032x3024`, exif 6 + voucher abajo | `2 pc @ 5.490` → `10.980 D`, `Customer -2` inline + `Descuento de Client -2` resumen, `T. Credito -18.838` (pago negativo), `Monto Neto 15.830`, `IVA 19% 3.008`, `Total 18.838`, voucher Transbank `$ 28.778` en segundo plano |
-| 3 | `IMG_0645.JPG` | Consumo Mesa 29 (restaurante) | `4032x3024`, exif 8 (rotada) | Líneas `$0` (`+PAN BRIOCHE 0`, `KETCHUP 0`), 5 líneas repetidas `COCA COLA ORIGINAL 35`, `SubTotal 83.500`, `+ Propina Sugerida 8.350`, línea `TOTAL` tapada/en blanco |
-| 4 | `IMG_0646.jpg` | Consumo Mesa 29 (misma boleta, vertical) | `3024x4032`, exif 1 | Mismo caso: `SubTotal 83.500`, `+ Propina Sugerida 8.350`, `TOTAL` en blanco/cortado |
-| 5 | `IMG_0783.JPG` | Consumo Mesa 17 (restaurante con 40% dcto) | `4032x3024`, exif 6 | `SubTotal 53.400`, `+ Propina Sugerida 5.340` (10% sobre subtotal *antes* del descuento), `- Descuento 40% -21.360`, `TOTAL 37.380 (32.040 + 5.340)` |
+| 3 | `IMG_0645.JPG` | Consumo Salida 29 (restaurante) | `4032x3024`, exif 8 (rotada) | Líneas `$0` (`+PAN BRIOCHE 0`, `KETCHUP 0`), 5 líneas repetidas `COCA COLA ORIGINAL 35`, `SubTotal 83.500`, `+ Propina Sugerida 8.350`, línea `TOTAL` tapada/en blanco |
+| 4 | `IMG_0646.jpg` | Consumo Salida 29 (misma boleta, vertical) | `3024x4032`, exif 1 | Mismo caso: `SubTotal 83.500`, `+ Propina Sugerida 8.350`, `TOTAL` en blanco/cortado |
+| 5 | `IMG_0783.JPG` | Consumo Salida 17 (restaurante con 40% dcto) | `4032x3024`, exif 6 | `SubTotal 53.400`, `+ Propina Sugerida 5.340` (10% sobre subtotal *antes* del descuento), `- Descuento 40% -21.360`, `TOTAL 37.380 (32.040 + 5.340)` |
 | 6 | `IMG_0876.JPG` | El Rey de las Micheladas + pre-cuenta Fudo | `4032x3024`, exif 6 | Dos boletas en la foto; principal con `Uds. | Producto | Importe` (`2`, `3`, `1`, `1`) multilínea (`c. CHELADA`), `Total (Impuestos Incl.) $26.930`, `Propina Sugerida 10,00 % $2.693`, `Total (Propina Incl.) $29.623`, `Total/Comensal: $6.733`. Secundaria Fudo con `PROPINA SUGERIDA 10 $1.699` y dos líneas `Subtotal` |
 | 7 | `IMG_0877.JPG` | Misma escena (El Rey + Fudo) | `4032x3024`, exif 6 | Mismo patrón de dos boletas completas; la principal es El Rey de las Micheladas (`$26.930` + propina `$2.693`) |
 | 8 | `IMG_0996.JPG` | El Rey de las Micheladas Pío Nono | `4032x3024`, exif 6 | Columna `Uds.` (`3`, `1`, `1`, `1`, `4`, `3`, `1`, `1`, `1`), cortesías `$0` (`SCHOP CRISTAL CUMPLEA S $0`), descripciones de 2 líneas, `Total (Impuestos Incl.) $56.360`, `Propina Sugerida 10,00 % $5.636`, `Total (Propina Incl.) $61.996` |

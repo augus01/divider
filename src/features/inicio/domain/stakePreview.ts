@@ -16,7 +16,7 @@ export type StakePreview = {
 
 /**
  * Reparte un castigo de ejemplo entre la última persona y las demás, con el mismo
- * criterio que la mesa: el último paga el extra y el resto lo recibe como descuento.
+ * criterio que la salida: el último paga el extra y el resto lo recibe como descuento.
  */
 export function stakePreview(kind: "recargo" | "monto", value: number): StakePreview {
   const others = STAKE_PEOPLE - 1;

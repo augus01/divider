@@ -63,7 +63,7 @@ export async function sendData(config: Backend, req: IncomingMessage, res: Serve
     try {
       await removePhotos(config, photoKeys(JSON.parse(responseBody)));
     } catch {
-      // El borrado de la mesa ya se completó; la cola conserva la foto.
+      // El borrado de la salida ya se completó; la cola conserva la foto.
     }
   }
   const contentType = result.headers.get("content-type");

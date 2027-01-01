@@ -335,7 +335,7 @@ describe("API de datos y boletas", () => {
       items: [{ kind: "item", position: 0, name: "Pizza", qty: 1, unit_price: null, line_total: 12000, needs_review: false, review_reason: null }],
     } });
     mocks.transcribe.mockResolvedValueOnce({
-      merchant: "Mesa 17",
+      merchant: "Salida 17",
       items: [{ name: "Hamburguesa", qty: "2", line_total: "53.400" }],
       discounts: [{ name: "Descuento 40%", amount: "-21.360" }],
       subtotal: "53.400",
@@ -346,7 +346,7 @@ describe("API de datos y boletas", () => {
       method: "POST", headers: { origin, cookie: session, "content-type": "application/json" }, body: JSON.stringify({ preview: true }),
     });
     expect(await exactTipPreview.json()).toEqual({ reading: {
-      merchant: "Mesa 17", total: 32040, tip_pct: 0, tip_amount: 5340, printed_tip: 5340, issues: [],
+      merchant: "Salida 17", total: 32040, tip_pct: 0, tip_amount: 5340, printed_tip: 5340, issues: [],
       items: [
         { kind: "item", position: 0, name: "Hamburguesa", qty: 2, unit_price: null, line_total: 53400, needs_review: false, review_reason: null },
         { kind: "discount", position: 1000, name: "Descuento 40%", qty: 1, unit_price: null, line_total: -21360, needs_review: false, review_reason: null },

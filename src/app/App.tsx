@@ -17,12 +17,12 @@ import { isTableRoute, parseHash, requiresSessionToRender, skeletonForRoute, typ
 import "./privacy.css";
 
 const tabScreens = {
-  Mesa: () => import("@/features/mesa/screens/Mesa").then((m) => ({ default: m.Mesa })),
+  Salida: () => import("@/features/salida/screens/Salida").then((m) => ({ default: m.Salida })),
   Ronda: () => import("@/features/minijuegos/screens/Ronda").then((m) => ({ default: m.Ronda })),
-  Invitar: () => import("@/features/mesa/screens/Invitar").then((m) => ({ default: m.Invitar })),
+  Invitar: () => import("@/features/salida/screens/Invitar").then((m) => ({ default: m.Invitar })),
 };
 const otherScreens = {
-  Join: () => import("@/features/mesa/screens/Join").then((m) => ({ default: m.Join })),
+  Join: () => import("@/features/salida/screens/Join").then((m) => ({ default: m.Join })),
   Upload: () => import("@/features/boletas/screens/Upload").then((m) => ({ default: m.Upload })),
   Dividir: () => import("@/features/boletas/screens/Dividir").then((m) => ({ default: m.Dividir })),
   Review: () => import("@/features/boletas/screens/Review").then((m) => ({ default: m.Review })),
@@ -36,7 +36,7 @@ const Join = lazy(otherScreens.Join);
 const Upload = lazy(otherScreens.Upload);
 const Dividir = lazy(otherScreens.Dividir);
 const Review = lazy(otherScreens.Review);
-const Mesa = lazy(tabScreens.Mesa);
+const Salida = lazy(tabScreens.Salida);
 const Ronda = lazy(tabScreens.Ronda);
 const Reflejos = lazy(otherScreens.Reflejos);
 const Ranking = lazy(otherScreens.Ranking);
@@ -58,11 +58,11 @@ function preloadRouteScreen(route: Route) {
     case "landing":
     case "salidas": return;
     case "privacidad": swallow(otherScreens.Privacidad()); return;
-    case "join": swallow(otherScreens.Join()); swallow(tabScreens.Mesa()); return;
+    case "join": swallow(otherScreens.Join()); swallow(tabScreens.Salida()); return;
     case "joinGroup": swallow(otherScreens.JoinGroup()); swallow(otherScreens.Grupo()); return;
     case "group": swallow(otherScreens.Grupo()); return;
     case "table":
-    case "summary": swallow(tabScreens.Mesa()); return;
+    case "summary": swallow(tabScreens.Salida()); return;
     case "ronda": swallow(tabScreens.Ronda()); return;
     case "invite": swallow(tabScreens.Invitar()); return;
     case "upload": swallow(otherScreens.Upload()); return;
@@ -209,9 +209,9 @@ function renderScreen(route: TableRoute, uid: string) {
     case "review": return <Review key={route.arg} billId={route.billId} receiptId={route.arg} />;
     case "items":
     case "equal": return <Review key={`${route.name}/${route.arg}`} billId={route.billId} receiptId={route.arg} equal={route.name === "equal"} />;
-    case "invite": return <Invitar billId={route.billId} uid={uid} fromMesa={route.arg === "mesa"} />;
-    case "table": return <Mesa billId={route.billId} uid={uid} receiptId={route.arg} />;
-    case "summary": return <Mesa billId={route.billId} uid={uid} summary />;
+    case "invite": return <Invitar billId={route.billId} uid={uid} fromSalida={route.arg === "salida"} />;
+    case "table": return <Salida billId={route.billId} uid={uid} receiptId={route.arg} />;
+    case "summary": return <Salida billId={route.billId} uid={uid} summary />;
     case "ronda": return <Ronda billId={route.billId} uid={uid} />;
     case "reflejos": return <Reflejos billId={route.billId} uid={uid} />;
     case "ranking": return <Ranking billId={route.billId} uid={uid} />;

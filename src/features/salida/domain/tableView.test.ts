@@ -163,7 +163,7 @@ it("describe lo que lleva cada persona", () => {
     .toBe("1 Cappuccino y 2 Medialuna");
 });
 
-it("dice si la mesa se puede cerrar y qué falta", () => {
+it("dice si la salida se puede cerrar y qué falta", () => {
   const ok = { done: true, missingItems: 0, unfinished: [] };
   expect(closingStatus(ok)).toEqual({ ready: true, label: "Lista para cerrar" });
   expect(closingStatus({ ...ok, done: false, missingItems: 1 })).toEqual({ ready: false, label: "1 sin asignar" });

@@ -38,7 +38,7 @@
 
 ## 5. UX para soltar unidades en ítems con cantidad
 
-- **Decision**: En `src/features/mesa/components/ItemList.tsx`, para ítems con `qty > 1`:
+- **Decision**: En `src/features/salida/components/ItemList.tsx`, para ítems con `qty > 1`:
   - Cuando `myShares > 0 && remaining === 0` (todas las unidades ya están tomadas): reemplazar el stepper `− N +` (donde `+` salía deshabilitado) por un botón limpio **`Soltar`** (si `myShares === 1`) o **`Soltar 1`** (si `myShares > 1`).
   - Cuando `myShares > 0 && remaining > 0`: mantener el stepper `− N +` ya que ambos botones están activos y permiten ajustar unidades.
   - Cuando `multiUnit && owners.length > 1`: mover el botón **`Editar división`** del anfitrión desde la fila superior hacia el bloque expandido de participantes (`Entre N personas`), eliminando el ruido visual en la fila superior sin quitar capacidad al anfitrión.

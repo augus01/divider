@@ -14,7 +14,7 @@ export type OutingRow = {
   };
 };
 
-/** Mesas de la persona, de la más reciente a la más antigua (incluye salidas recién creadas desde un grupo). */
+/** Salidas de la persona, de la más reciente a la más antigua (incluye salidas recién creadas desde un grupo). */
 export async function fetchOutings(uid: string): Promise<{ data: OutingRow[]; error: null } | { data: null; error: string }> {
   const { data, error } = await readRows<Omit<OutingRow, "bill"> & { bill: OutingRow["bill"] | null }>("bill_members", {
     select: "is_host,amount_due,joined_at,bill:bills(id,code,merchant,status,total,currency,is_demo,group_id,created_at,closed_at,members:bill_members(user_id))",
@@ -27,7 +27,7 @@ export async function fetchOutings(uid: string): Promise<{ data: OutingRow[]; er
   };
 }
 
-/** Lo necesario para calcular el avance de varias mesas a la vez. `null` si algo no se pudo leer. */
+/** Lo necesario para calcular el avance de varias salidas a la vez. `null` si algo no se pudo leer. */
 export async function fetchOpenTables(billIds: string[]) {
   if (!billIds.length) return { members: [], receipts: [], items: [], claims: [] };
   const bill_id = `in.(${billIds.join(",")})`;

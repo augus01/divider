@@ -31,9 +31,9 @@ Quien entra por primera vez a la dirección principal de Divider ve la presentac
 
 Quien toca «Probar sin boleta» desde la presentación o desde «Mis salidas» entra a una salida de prueba realista marcada como «Demo» con una boleta cuadrada y tres amigos simulados (Cata, Benja y Sofi) que se suman en vivo, eligen ítems en vivo y, al cerrar la salida, uno de ellos marca «Ya pagué» para mostrar el flujo completo de transferencias. Las salidas demo se purgan automáticamente a las 24 horas y los amigos simulados jamás aparecen en salidas reales.
 
-**Why this priority**: Probar Divider en solitario hoy no permite experimentar el valor colaborativo de la mesa en vivo ni el seguimiento de pagos tras el cierre.
+**Why this priority**: Probar Divider en solitario hoy no permite experimentar el valor colaborativo de la salida en vivo ni el seguimiento de pagos tras el cierre.
 
-**Independent Test**: Se puede probar tocando «Probar sin boleta», avanzando a la mesa, observando entrar y elegir ítems a Cata, Benja y Sofi en vivo, completando los ítems faltantes, cerrando la salida y comprobando que uno marca «Ya pagué», que la salida se muestra marcada como «Demo», que una salida real nunca admite simulados y que el plazo de borrado de 24 horas está alineado entre la aplicación y la purga automática.
+**Independent Test**: Se puede probar tocando «Probar sin boleta», avanzando a la salida, observando entrar y elegir ítems a Cata, Benja y Sofi en vivo, completando los ítems faltantes, cerrando la salida y comprobando que uno marca «Ya pagué», que la salida se muestra marcada como «Demo», que una salida real nunca admite simulados y que el plazo de borrado de 24 horas está alineado entre la aplicación y la purga automática.
 
 **Acceptance Scenarios**:
 
@@ -90,7 +90,7 @@ Al moverse entre las pestañas principales de una salida (Boletas, Resumen y Jue
 **Acceptance Scenarios**:
 
 1. **Given** una persona dentro de una salida, **When** cambia entre las pestañas Boletas, Resumen y Juegos en cualquier orden, **Then** cada pestaña se muestra al instante sin mostrar «Cargando pantalla…».
-2. **Given** una persona que entra por primera vez a la presentación pública, **When** no ha abierto la sección de ranking de minijuegos, **Then** las pantallas secundarias fuera de la mesa siguen sin descargarse innecesariamente en la carga inicial.
+2. **Given** una persona que entra por primera vez a la presentación pública, **When** no ha abierto la sección de ranking de minijuegos, **Then** las pantallas secundarias fuera de la salida siguen sin descargarse innecesariamente en la carga inicial.
 
 ---
 
@@ -170,5 +170,5 @@ Las cuatro capturas de teléfono mostradas en la presentación (01, 02, 03 y 04)
 
 - Las capturas de pantalla `01` a `04` ya contienen el contenido gráfico correcto y el problema de visualización en blanco proviene de su carga diferida y/o manejo de presentación en la landing; no se requiere rediseñar las imágenes salvo que se detecte un defecto en los archivos.
 - El botón «Probar sin boleta» dentro de la pantalla de subir foto de una salida ya creada con «Nueva salida» continúa cargando solo datos de boleta de ejemplo sin convertir esa salida real en demo ni sumar personas simuladas, respetando la regla de que los simulados nunca aparecen en salidas reales.
-- Los amigos simulados en una salida demo participan en la mesa (entran, eligen ítems y uno marca «Ya pagué» al cerrar) pero no bloquean la sala de espera de minijuegos si el anfitrión decide probar un juego.
+- Los amigos simulados en una salida demo participan en la salida (entran, eligen ítems y uno marca «Ya pagué» al cerrar) pero no bloquean la sala de espera de minijuegos si el anfitrión decide probar un juego.
 - El flujo de prueba e2e y la validación de base de datos se ejecutan contra el stack local de Amplify Gen 3, sin modificar recursos reales de AWS ni la carpeta `.agents/skills/aws-amplify/`.

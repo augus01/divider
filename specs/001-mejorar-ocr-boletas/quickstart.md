@@ -38,7 +38,7 @@ En `src/shared/receipt.test.ts` se cubren los 15 casos estructurados derivados d
 npm run test:e2e
 ```
 
-Verifica que revisar boleta, ajustar propina (porcentaje y monto exacto), guardar boleta, dividir en mesa y cerrar salida funcionen de punta a punta sin regresiones.
+Verifica que revisar boleta, ajustar propina (porcentaje y monto exacto), guardar boleta, dividir en salida y cerrar salida funcionen de punta a punta sin regresiones.
 
 ### 4. Validación visual y real con las 15 fotografías (opcional con credenciales Bedrock)
 

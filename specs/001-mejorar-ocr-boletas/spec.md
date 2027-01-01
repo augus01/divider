@@ -20,7 +20,7 @@ Cuando una persona fotografía una boleta chilena (de restaurante, comida rápid
 1. **Given** una boleta chilena con precios IVA incluido y un bloque tributario que muestra «Total afecto» o «Monto neto», «Total exento» e «IVA 19%» junto al «Total» final, **When** el sistema lee la boleta, **Then** toma el total final con IVA incluido como total de la boleta y no suma el IVA por separado ni usa el monto neto como subtotal ni como total.
 2. **Given** una boleta con descuentos aplicados en líneas individuales (por ejemplo promociones por producto) y además una línea resumen de «Descuentos» o «Descuento de cliente» al pie, **When** el sistema lee la boleta, **Then** registra cada descuento una sola vez sin duplicar el monto descontado.
 3. **Given** una boleta que muestra líneas negativas de pago (como tarjeta de crédito, débito, efectivo) y vuelto, o montos de acumulación de puntos de fidelización, **When** el sistema lee la boleta, **Then** ignora esas líneas y no las incorpora como ítems, descuentos ni total a pagar.
-4. **Given** una boleta con un total por comensal impreso al pie (por ejemplo «Total/Comensal»), **When** el sistema lee la boleta, **Then** toma el total de la mesa y no el total por comensal.
+4. **Given** una boleta con un total por comensal impreso al pie (por ejemplo «Total/Comensal»), **When** el sistema lee la boleta, **Then** toma el total de la salida y no el total por comensal.
 
 ---
 
@@ -63,7 +63,7 @@ Cuando una boleta incluye ítems con más de una unidad, el sistema identifica c
 
 ### User Story 4 - Robustez frente a fotos reales de boletas (Priority: P2)
 
-Cuando alguien sube una foto real sacada con el teléfono en un restaurante o tienda —incluyendo fotos giradas, con líneas de agregados en $0 o con otro comprobante visible en la mesa—, el sistema lee la boleta con la misma precisión que una foto vertical limpia.
+Cuando alguien sube una foto real sacada con el teléfono en un restaurante o tienda —incluyendo fotos giradas, con líneas de agregados en $0 o con otro comprobante visible en la salida—, el sistema lee la boleta con la misma precisión que una foto vertical limpia.
 
 **Why this priority**: En el conjunto real de fallas, la mayoría de las boletas presentan fotos giradas, agregados en $0 intercalados entre productos y comprobantes de tarjeta visibles en el fondo; sin manejar estas condiciones reales, las mejoras de interpretación pierden efectividad en uso cotidiano.
 
@@ -131,7 +131,7 @@ Cuando alguien sube una foto real sacada con el teléfono en un restaurante o ti
 ## Assumptions
 
 - El foco principal son boletas electrónicas, pre-cuentas y cuentas de restaurante emitidas en Chile en pesos chilenos (CLP), donde por normativa los precios al consumidor ya incluyen IVA (19%); se conserva la compatibilidad con otras monedas válidas que ya soporta el sistema.
-- Cada foto subida corresponde habitualmente a una boleta; las boletas con el mismo producto impreso en múltiples líneas de cantidad `1` se mantienen como filas separadas porque en Divider cada integrante de la mesa elige su propio consumo.
+- Cada foto subida corresponde habitualmente a una boleta; las boletas con el mismo producto impreso en múltiples líneas de cantidad `1` se mantienen como filas separadas porque en Divider cada integrante de la salida elige su propio consumo.
 - La pantalla de revisión sigue siendo el paso de confirmación donde quien organiza la salida puede ajustar cualquier detalle antes de guardar, por lo que el objetivo es que la lectura inicial llegue cuadrada y con cantidades y propina listas en la gran mayoría de los casos.
 - El conjunto de 15 fotografías provistas por el usuario se utilizará como conjunto de referencia y evaluación (y los casos estructurados derivados de ellas como casos de prueba automatizados sin necesidad de subir fotos personales al repositorio).
 - Separación estricta de responsabilidades: el lector OCR actúa únicamente como extractor literal de texto impreso, mientras que toda validación, aritmética, suma y regla de interpretación se resuelve y verifica únicamente en código determinista.

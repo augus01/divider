@@ -56,7 +56,7 @@ Se mantiene igual para los 8 juegos de habilidad/ritmo, rechazando explícitamen
 
 ## 3. Feature Public Boundary (`src/features/minijuegos/index.ts`)
 
-Exporta hacia otros features (`mesa`):
+Exporta hacia otros features (`salida`):
 - `loadRoundResults`
 - `applyRoundSurcharge`, `computeRoundSurcharge`, `latestCompletedRound`
 - `type GameRound`, `type GameScore`

@@ -6,21 +6,21 @@ import { failureMessage } from "@/shared/errors";
 import { appendBankDetails, whatsappShareUrl, type SummaryBankBlock } from "@/shared/summary";
 import { useLocale } from "@/shared/useLocale";
 import { requestBillSummary } from "../api/summary";
-import { MESA_DETAIL_COPY } from "../domain/copyDetail";
-import type { MesaModel } from "../hooks/useMesa";
+import { SALIDA_DETAIL_COPY } from "../domain/copyDetail";
+import type { SalidaModel } from "../hooks/useSalida";
 
 type Props = {
   trigger: HTMLButtonElement;
-  mesa: MesaModel;
+  salida: SalidaModel;
   pagos: PagosModel;
   onDismiss: () => void;
 };
 
 /** Arma y comparte un resumen breve para WhatsApp al cerrar la salida. */
-export function ShareSummarySheet({ trigger, mesa, pagos, onDismiss }: Props) {
+export function ShareSummarySheet({ trigger, salida, pagos, onDismiss }: Props) {
   const locale = useLocale();
-  const t = MESA_DETAIL_COPY[locale];
-  const { billId, members, transfers, payoutsExpired, nameOf } = mesa;
+  const t = SALIDA_DETAIL_COPY[locale];
+  const { billId, members, transfers, payoutsExpired, nameOf } = salida;
   const [baseText, setBaseText] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -35,7 +35,7 @@ export function ShareSummarySheet({ trigger, mesa, pagos, onDismiss }: Props) {
     const { data, error: reqError } = await requestBillSummary(billId, locale, signal);
     if (signal?.aborted) return;
     if (reqError || !data?.text) {
-      setError(failureMessage(reqError ?? { message: "" }, MESA_DETAIL_COPY[locale].summaryLoadError));
+      setError(failureMessage(reqError ?? { message: "" }, SALIDA_DETAIL_COPY[locale].summaryLoadError));
       setBaseText(null);
     } else {
       setBaseText(data.text);

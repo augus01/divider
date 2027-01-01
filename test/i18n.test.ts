@@ -2,8 +2,8 @@ import { expect, it } from "vitest";
 import { BOLETAS_COPY } from "../src/features/boletas/domain/copy.ts";
 import { GRUPOS_COPY } from "../src/features/grupos/domain/copy.ts";
 import { HOME_COPY } from "../src/features/inicio/domain/copy.ts";
-import { MESA_COPY } from "../src/features/mesa/domain/copy.ts";
-import { MESA_DETAIL_COPY } from "../src/features/mesa/domain/copyDetail.ts";
+import { SALIDA_COPY } from "../src/features/salida/domain/copy.ts";
+import { SALIDA_DETAIL_COPY } from "../src/features/salida/domain/copyDetail.ts";
 import { GAME_TEXT } from "../src/features/minijuegos/domain/gameCopy.ts";
 import { MINIGAMES_UI } from "../src/features/minijuegos/domain/uiCopy.ts";
 import { PAGOS_COPY } from "../src/features/pagos/domain/copy.ts";
@@ -11,7 +11,7 @@ import { PRIVACY_COPY } from "../src/features/privacidad/domain/copy.ts";
 import { SALIDAS_COPY } from "../src/features/salidas/domain/copy.ts";
 import { SHARED_COPY } from "../src/shared/i18n.ts";
 
-const catalogs = { SHARED_COPY, HOME_COPY, PRIVACY_COPY, SALIDAS_COPY, BOLETAS_COPY, MESA_COPY, MESA_DETAIL_COPY, PAGOS_COPY, GRUPOS_COPY, MINIGAMES_UI, GAME_TEXT };
+const catalogs = { SHARED_COPY, HOME_COPY, PRIVACY_COPY, SALIDAS_COPY, BOLETAS_COPY, SALIDA_COPY, SALIDA_DETAIL_COPY, PAGOS_COPY, GRUPOS_COPY, MINIGAMES_UI, GAME_TEXT };
 
 /** Todos los textos fijos (no funciones) de un catálogo, con su ruta. */
 function strings(value: unknown, path = ""): [string, string][] {

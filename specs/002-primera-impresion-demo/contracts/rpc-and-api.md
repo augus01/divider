@@ -76,7 +76,7 @@ Todos los procedimientos nuevos se declaran `security definer set search_path = 
   - `itemShares(total, claims, balance?, minShares = 1)` prorratea sobre `Math.max(minShares, totalShares)` y devuelve `{ userId, amount, fraction, shares }[]`.
   - `Split` agrega `remainingByItem: Record<string, number>` (unidades faltantes por ítem; 0 cuando el ítem está completamente cubierto).
   - `Split["lines"][string]` agrega campo opcional `units?: number` cuando el ítem tiene `qty > 1` y `totalShares <= qty`.
-- `src/features/mesa/domain/demoPlan.ts`:
+- `src/features/salida/domain/demoPlan.ts`:
   - `DEMO_FRIENDS = [{ key: "cata", userId: "demo:cata", name: "Cata" }, { key: "benja", userId: "demo:benja", name: "Benja" }, { key: "sofi", userId: "demo:sofi", name: "Sofi" }] as const`.
   - `nextDemoAction(data, payments)`: función pura determinista que decide la siguiente acción pendiente en una salida `bill.is_demo`:
     1. Si `bill.status === "open"` y falta algún miembro de `DEMO_FRIENDS`: `{ kind: "join", memberKey }`.

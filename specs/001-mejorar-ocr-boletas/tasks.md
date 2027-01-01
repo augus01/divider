@@ -69,13 +69,13 @@ description: "Lista de tareas para mejorar la lectura OCR de boletas chilenas y 
 
 **Goal**: Detectar propina sugerida o voluntaria en cualquier formato chileno, separarla del total impreso incluso con redondeo a la decena, usar `subtotal` si el total final está cortado, y conservar exactamente el monto impreso de propina sugerida (`tip_amount`) sin aproximación porcentual en todo el flujo de Divider.
 
-**Independent Test**: Ejecutar pruebas de normalización y reparto para cuentas de restaurante (El Rey de las Micheladas con `10,00 %`, POS antiguo con redondeo a decena y diferencia de $3 en `IMG_3817`, descuento 40% con propina sobre subtotal previo en `IMG_0783`, total tapado en `IMG_0645`/`0646`, Fudo `PROPINA SUGERIDA 10 $1.699` y Papa John's `Propina Sugerida: 10%`), además de verificar `Review`, `Dividir`, `TipPicker` y `Mesa`.
+**Independent Test**: Ejecutar pruebas de normalización y reparto para cuentas de restaurante (El Rey de las Micheladas con `10,00 %`, POS antiguo con redondeo a decena y diferencia de $3 en `IMG_3817`, descuento 40% con propina sobre subtotal previo en `IMG_0783`, total tapado en `IMG_0645`/`0646`, Fudo `PROPINA SUGERIDA 10 $1.699` y Papa John's `Propina Sugerida: 10%`), además de verificar `Review`, `Dividir`, `TipPicker` y `Salida`.
 
 ### Tests for User Story 2
 
 - [X] T013 [P] [US2] Agregar pruebas unitarias en `src/shared/receipt.test.ts` para todos los formatos de propina chilena (`tip_suggested_amount`, `tip_suggested_pct`, `10,00 %`, `PROPINA SUGERIDA 10 $1.699`, propina al pie bajo timbre SII), tolerancia de redondeo a decena (`IMG_3817`), propina exacta sobre subtotal previo a descuento (`IMG_0783`) y fallback a `subtotal` cuando `total` viene vacío (`IMG_0645`/`0646`)
 - [X] T014 [P] [US2] Agregar pruebas unitarias en `src/features/cuenta/domain/split.test.ts` verificando `receiptTip()`, `computeSplit()`, `closingAmounts()` y `settleUp()` con `Receipt.tip_amount` exacto y con `Receipt.tip_pct` porcentual
-- [X] T015 [P] [US2] Actualizar y ampliar pruebas de lectura `preview` y guardado con `tip_amount` en `server/handler.test.ts`, `src/features/boletas/domain/review.test.ts` y `src/features/mesa/domain/tableView.test.ts`
+- [X] T015 [P] [US2] Actualizar y ampliar pruebas de lectura `preview` y guardado con `tip_amount` en `server/handler.test.ts`, `src/features/boletas/domain/review.test.ts` y `src/features/salida/domain/tableView.test.ts`
 
 ### Implementation for User Story 2
 
@@ -84,7 +84,7 @@ description: "Lista de tareas para mejorar la lectura OCR de boletas chilenas y 
 - [X] T018 [US2] Actualizar `receiptTip()` en `src/features/cuenta/domain/split.ts` para devolver `receipt.tip_amount` cuando existe y el porcentaje cuando es `null` según `data-model.md` (`Receipt.tip_amount`, `Receipt.tip_pct`)
 - [X] T019 [US2] Ampliar `src/components/TipPicker.tsx` (solo props) para mostrar y editar tanto porcentaje (`0%`, `10%`, `Otra`) como monto fijo exacto en `$` (`Monto`) siguiendo `contracts/ocr-tool-schema.md` y el estilo de textos en español de Chile
 - [X] T020 [US2] Integrar `tip_amount` en `src/features/boletas/screens/Review.tsx` y `src/features/boletas/screens/Dividir.tsx` mostrando el monto exacto leído de la boleta y enviando `tip_pct` y `tip_amount` al guardar
-- [X] T021 [US2] Integrar `tip_amount` en la mesa: actualizar `setReceiptTip` en `src/features/mesa/api/mesa.ts`, `setTip` en `src/features/mesa/hooks/useMesa.ts`, y la visualización/edición en `src/features/mesa/components/ReceiptCards.tsx` y `src/features/mesa/components/ConfirmSheet.tsx`
+- [X] T021 [US2] Integrar `tip_amount` en la salida: actualizar `setReceiptTip` en `src/features/salida/api/salida.ts`, `setTip` en `src/features/salida/hooks/useSalida.ts`, y la visualización/edición en `src/features/salida/components/ReceiptCards.tsx` y `src/features/salida/components/ConfirmSheet.tsx`
 
 **Checkpoint**: User Story 2 conserva la propina sugerida exacta de punta a punta (OCR, normalización, DB, reparto y UI) sin romper boletas porcentuales.
 
@@ -134,7 +134,7 @@ description: "Lista de tareas para mejorar la lectura OCR de boletas chilenas y 
 **Purpose**: Validación integral del conjunto de 15 boletas, cumplimiento de reglas del repositorio (`AGENTS.md`, ADRs, `oxlint`, `dependency-cruiser`) y verificación de flujos E2E.
 
 - [X] T029 [P] Consolidar en `src/shared/receipt.test.ts` una suite descriptiva de regresión con los 15 casos estructurados equivalentes a las 15 boletas reales del conjunto de referencia (verificando `SC-001` a `SC-005`)
-- [X] T030 Revisar textos visibles nuevos en `src/components/TipPicker.tsx`, `src/features/boletas/screens/Review.tsx`, `src/features/boletas/screens/Dividir.tsx`, `src/features/mesa/components/ReceiptCards.tsx` y `src/features/mesa/components/ConfirmSheet.tsx` para confirmar español de Chile con tuteo, mayúscula solo inicial, sin emojis ni exclamaciones, y límite de 300 líneas en todos los archivos modificados
+- [X] T030 Revisar textos visibles nuevos en `src/components/TipPicker.tsx`, `src/features/boletas/screens/Review.tsx`, `src/features/boletas/screens/Dividir.tsx`, `src/features/salida/components/ReceiptCards.tsx` y `src/features/salida/components/ConfirmSheet.tsx` para confirmar español de Chile con tuteo, mayúscula solo inicial, sin emojis ni exclamaciones, y límite de 300 líneas en todos los archivos modificados
 - [ ] T031 Ejecutar validación completa `npm run check` y `npm run test:e2e` siguiendo `specs/001-mejorar-ocr-boletas/quickstart.md` y corregir cualquier observación antes de cerrar (`npm run check` y `npm run build` aprobados; `npm run test:e2e` y `aws amplifygen3 local db lint` pendientes de iniciar Docker / stack local de Amplify)
 
 ---
@@ -168,7 +168,7 @@ description: "Lista de tareas para mejorar la lectura OCR de boletas chilenas y 
 # Pruebas de US2 en paralelo (archivos independientes):
 T013 -> src/shared/receipt.test.ts
 T014 -> src/features/cuenta/domain/split.test.ts
-T015 -> server/handler.test.ts, src/features/boletas/domain/review.test.ts, src/features/mesa/domain/tableView.test.ts
+T015 -> server/handler.test.ts, src/features/boletas/domain/review.test.ts, src/features/salida/domain/tableView.test.ts
 
 # Implementación desacoplada tras T017:
 T018 -> src/features/cuenta/domain/split.ts

@@ -2,7 +2,7 @@ import { deleteRows, photo, rpc, writeData } from "@/infrastructure/http";
 
 type Result = { error: { message: string } | null };
 
-/** Entra a la mesa con su código. Devuelve el id de la mesa. */
+/** Entra a la salida con su código. Devuelve el id de la salida. */
 /** Id de la salida cerrada con ese código, para ver su resumen sin sumarse. `null` si no hay una. */
 export async function viewClosedBill(code: string) {
   const { data } = await rpc<string | null>("view_closed_bill", { bill_code: code });

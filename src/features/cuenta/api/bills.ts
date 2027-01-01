@@ -27,7 +27,7 @@ export async function fetchTablePart<K extends TablePart>(part: K, billId: strin
   return { data: data as TableData[K], error: null };
 }
 
-/** Crea una mesa con `hostName` de anfitrión. Devuelve su id. */
+/** Crea una salida con `hostName` de anfitrión. Devuelve su id. */
 export async function createBill(hostName: string, isDemo = false): Promise<string> {
   const { data, error } = await rpc<Bill>("create_bill", isDemo ? { host_name: hostName, p_is_demo: true } : { host_name: hostName });
   if (error) throw new Error(failureMessage(error, "No pudimos crear la salida. Intenta de nuevo."));

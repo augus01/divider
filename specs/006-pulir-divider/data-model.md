@@ -22,7 +22,7 @@ No se modifican tablas, columnas, funciones SQL ni políticas RLS de PostgreSQL.
   - `prefetchTable(billId)`: mantiene un mapa `inFlight: Map<string, Promise<string | null>>`. Si `useTable` monta mientras `prefetchTable(billId)` está en curso, reutiliza su resultado sin emitir 5 `GET` duplicados; si la precarga falla (por ejemplo 401 antes de resolver sesión nula), no contamina `cache`.
   - `prefetchRounds(billId)` y `prefetchPagos(billId)` y `prefetchGroup(groupId)`: mismo patrón de deduplicación por `id` en curso; un error durante precarga especulativa no escribe en caché.
 
-## 3. Transfer Breakdown (`src/features/mesa/domain/transferDetail.ts`)
+## 3. Transfer Breakdown (`src/features/salida/domain/transferDetail.ts`)
 
 - **Entity**: `TransferBreakdown`
   - `ownLine: string | null`: explicación del saldo neto del usuario actual (`uid`), calculada una sola vez para el conjunto de transferencias visibles de ese usuario (`null` si no hay transferencias).

@@ -30,7 +30,7 @@ export type Item = {
   position: number;
 };
 
-/** Una boleta de la mesa. `review` = el anfitrión todavía no la confirma. */
+/** Una boleta de la salida. `review` = el anfitrión todavía no la confirma. */
 export type Receipt = {
   id: string;
   bill_id: string;
@@ -63,5 +63,5 @@ export type Member = {
   amount_due?: number | null;
 };
 
-/** Todo lo que se sabe de una mesa. */
+/** Todo lo que se sabe de una salida. */
 export type TableData = { bill: Bill; members: Member[]; receipts: Receipt[]; items: Item[]; claims: Claim[] };

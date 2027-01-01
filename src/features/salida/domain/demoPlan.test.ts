@@ -49,7 +49,7 @@ describe("nextDemoAction", () => {
     table = demoTable({ members: allMembers });
     expect(nextDemoAction(table, [], { allowClaims: false })).toBeNull();
 
-    // En la mesa, Cata toma 1 de 2 Cappuccino, Benja toma el Jugo y Sofi toma 1 de 2 Medialuna.
+    // En la salida, Cata toma 1 de 2 Cappuccino, Benja toma el Jugo y Sofi toma 1 de 2 Medialuna.
     expect(nextDemoAction(table)).toEqual({ kind: "claim", memberKey: "cata", itemId: "i1" });
     table.claims.push({ bill_id: "b1", item_id: "i1", user_id: "demo:cata", shares: 1 });
 

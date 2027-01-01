@@ -2,13 +2,13 @@ import { useId, useRef, useState } from "react";
 import { ModalSheet } from "@/components/ModalSheet";
 import { failureMessage } from "@/shared/errors";
 import { useLocale } from "@/shared/useLocale";
-import { anonymizeMyData } from "../api/mesa";
-import { MESA_COPY } from "../domain/copy";
+import { anonymizeMyData } from "../api/salida";
+import { SALIDA_COPY } from "../domain/copy";
 
 type Props = { billId: string; canAnonymize: boolean; reload: () => Promise<void> };
 
 export function PrivacyActions({ billId, canAnonymize, reload }: Props) {
-  const t = MESA_COPY[useLocale()];
+  const t = SALIDA_COPY[useLocale()];
   const id = useId();
   const [trigger, setTrigger] = useState<HTMLButtonElement | null>(null);
   const [busy, setBusy] = useState(false);

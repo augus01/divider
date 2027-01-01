@@ -1,6 +1,6 @@
 import type { Locale } from "@/shared/locale";
 
-export type MesaDetailCopy = {
+export type SalidaDetailCopy = {
   unitsLeft: (n: number) => string;
   yourUnitsAria: (name: string) => string;
   releaseUnitAria: (name: string, single: boolean) => string;
@@ -89,7 +89,7 @@ export type MesaDetailCopy = {
   copyTextBtn: string;
 };
 
-export const MESA_DETAIL_COPY: Record<Locale, MesaDetailCopy> = {
+export const SALIDA_DETAIL_COPY: Record<Locale, SalidaDetailCopy> = {
   es: {
     unitsLeft: (n) => (n === 1 ? "Falta 1 unidad" : `Faltan ${n} unidades`),
     yourUnitsAria: (name) => `Tus unidades de ${name}`,

@@ -16,18 +16,18 @@ Cualquier persona que abre Divider —incluido un integrante del jurado de AWS�
 
 **Why this priority**: Es la puerta de entrada visible y permanente para que el jurado pueda evaluar el producto en inglés desde la primera pantalla y en cualquier punto del recorrido.
 
-**Independent Test**: Se puede verificar abriendo la portada, cambiando el selector a `EN`, navegando a Mis salidas, creando o abriendo una salida de demostración, pasando por las pestañas de la mesa, grupos, privacidad y pantallas de carga de boleta, y comprobando que el selector aparece en la barra superior de todas esas vistas, refleja el idioma activo y persiste tras recargar el navegador.
+**Independent Test**: Se puede verificar abriendo la portada, cambiando el selector a `EN`, navegando a Mis salidas, creando o abriendo una salida de demostración, pasando por las pestañas de la salida, grupos, privacidad y pantallas de carga de boleta, y comprobando que el selector aparece en la barra superior de todas esas vistas, refleja el idioma activo y persiste tras recargar el navegador.
 
 **Acceptance Scenarios**:
 
 1. **Given** un visitante abre la portada de Divider por primera vez (sin parámetro de idioma ni preferencia previa), **When** mira la barra de navegación superior en móvil o escritorio, **Then** ve el selector de idioma con español activo por defecto y la opción para cambiar a inglés.
-2. **Given** el usuario está en cualquier pantalla con barra de navegación superior (portada, Mis salidas, mesa, pasos de boleta, QR, unirse por código, grupos, privacidad o pantallas de error), **When** selecciona `EN`, **Then** la interfaz cambia inmediatamente a inglés sin cerrar la sesión ni sacar al usuario de la pantalla actual.
+2. **Given** el usuario está en cualquier pantalla con barra de navegación superior (portada, Mis salidas, salida, pasos de boleta, QR, unirse por código, grupos, privacidad o pantallas de error), **When** selecciona `EN`, **Then** la interfaz cambia inmediatamente a inglés sin cerrar la sesión ni sacar al usuario de la pantalla actual.
 3. **Given** el usuario cambió el idioma a inglés, **When** navega a otras vistas o recarga la página, **Then** el idioma inglés permanece activo y el documento refleja el idioma correspondiente.
 4. **Given** se comparte un enlace con parámetro de idioma en inglés (por ejemplo `?lang=en`), **When** un miembro del jurado abre ese enlace, **Then** la aplicación inicia directamente en inglés y recuerda esa preferencia.
 
 ---
 
-### User Story 2 - Traducción completa de la presentación, salidas, boletas y mesa (Priority: P1)
+### User Story 2 - Traducción completa de la presentación, salidas, boletas y salida (Priority: P1)
 
 Cuando el idioma activo es inglés, toda la experiencia principal de Divider —presentación inicial, política de privacidad, listado de salidas, creación de salida o demostración, ingreso por código o QR, carga/revisión/división de boletas, asignación de ítems y unidades, propina, cierre de cuenta, saldos, transferencias y datos bancarios— se muestra completamente en inglés natural y consistente, conservando el español de Chile cuando se selecciona español.
 
@@ -39,7 +39,7 @@ Cuando el idioma activo es inglés, toda la experiencia principal de Divider —
 
 1. **Given** el idioma activo es inglés, **When** el usuario recorre la página de inicio y la página de privacidad, **Then** todos los títulos, botones, descripciones de ocasiones, pasos, capturas de pantalla, bloque de juegos, avisos de retención y pie de privacidad aparecen en inglés.
 2. **Given** el idioma activo es inglés, **When** el usuario entra a Mis salidas, crea una salida o inicia la demo y gestiona una boleta (foto/subida, elegir cómo dividir, revisar ítems, invitar por QR), **Then** todos los encabezados, etiquetas, ayudas, estados de carga y acciones se muestran en inglés.
-3. **Given** el idioma activo es inglés, **When** el usuario trabaja dentro de la mesa (pestañas inferiores, lista de ítems, selector de unidades, propina, quién pagó, resumen, cierre de salida, transferencias, hoja de datos bancarios y hoja de compartir resumen), **Then** toda la interfaz y el resumen generado para compartir aparecen en inglés sin alterar los nombres ingresados por personas ni los montos numéricos.
+3. **Given** el idioma activo es inglés, **When** el usuario trabaja dentro de la salida (pestañas inferiores, lista de ítems, selector de unidades, propina, quién pagó, resumen, cierre de salida, transferencias, hoja de datos bancarios y hoja de compartir resumen), **Then** toda la interfaz y el resumen generado para compartir aparecen en inglés sin alterar los nombres ingresados por personas ni los montos numéricos.
 
 ---
 
@@ -77,7 +77,7 @@ Todos los mensajes de error recuperables (con acción «Reintentar» / «Retry»
 
 ### Edge Cases
 
-- **Ancho móvil pequeño (320 px – 390 px)**: El selector `ES / EN` en la barra superior de todas las pantallas (incluida la barra superior fija de la mesa con código y cantidad de personas, la portada móvil y la cámara) debe encajar sin desborde horizontal ni solapamiento con el título, botón de volver o insignias.
+- **Ancho móvil pequeño (320 px – 390 px)**: El selector `ES / EN` en la barra superior de todas las pantallas (incluida la barra superior fija de la salida con código y cantidad de personas, la portada móvil y la cámara) debe encajar sin desborde horizontal ni solapamiento con el título, botón de volver o insignias.
 - **Almacenamiento bloqueado o no disponible**: Si el navegador restringe el almacenamiento local (modo privado estricto), el cambio de idioma sigue funcionando durante la sesión en memoria sin lanzar errores.
 - **Parámetro de idioma inválido en la URL**: Si alguien visita `?lang=fr` o un valor no soportado, la aplicación ignora el valor inválido y usa la preferencia guardada o español por defecto.
 - **Datos ingresados por el usuario y nombres de comercios/ítems**: Los nombres propios de participantes, nombres de locales, ítems leídos de boletas y datos bancarios ingresados por las personas nunca se alteran ni intentan traducirse automáticamente; solo cambia la interfaz y los textos generados por la aplicación.
@@ -90,12 +90,12 @@ Todos los mensajes de error recuperables (con acción «Reintentar» / «Retry»
 
 ### Functional Requirements
 
-- **FR-001**: El sistema MUST mostrar un control selector de idioma (`ES` / `EN`) en la parte superior de la barra de navegación de todas las pantallas de la aplicación (portada en móvil y escritorio, Mis salidas, barra superior de la mesa, pasos de carga/cámara/división/revisión de boleta, invitar/QR, unirse a salida, grupos, unirse a grupo, privacidad y pantallas de error o sin sesión).
+- **FR-001**: El sistema MUST mostrar un control selector de idioma (`ES` / `EN`) en la parte superior de la barra de navegación de todas las pantallas de la aplicación (portada en móvil y escritorio, Mis salidas, barra superior de la salida, pasos de carga/cámara/división/revisión de boleta, invitar/QR, unirse a salida, grupos, unirse a grupo, privacidad y pantallas de error o sin sesión).
 - **FR-002**: El selector de idioma MUST indicar claramente cuál idioma está activo (visual y accesiblemente) y permitir alternar entre español (`es`) e inglés (`en`) con un solo clic o toque, aplicando el cambio de forma inmediata en toda la pantalla actual.
 - **FR-003**: El sistema MUST usar español (`es`) como idioma por defecto cuando no existe preferencia guardada ni parámetro explícito en la URL, preservando el comportamiento actual para usuarios existentes.
 - **FR-004**: El sistema MUST persistir la preferencia de idioma elegida por el usuario entre navegaciones y recargas del navegador, y MUST aceptar un parámetro de consulta inicial (`?lang=en` o `?lang=es`) que active y guarde el idioma indicado al abrir la página.
 - **FR-005**: Al cambiar el idioma, el sistema MUST actualizar el atributo de idioma del documento (`lang`) y el título/descripción de la página acordes al idioma activo.
-- **FR-006**: El sistema MUST traducir al inglés el 100% de los textos visibles de la interfaz en: portada (`Home`), política de privacidad, pie de página, Mis salidas, creación de salida/demo, unirse por código, pantallas de carga/error, cámara/subida de boleta, elección de división, revisión de ítems, invitar/QR, mesa completa (pestañas, boletas, ítems, unidades, propina, pagador, resumen, cierre, transferencias, datos bancarios y hoja de compartir resumen).
+- **FR-006**: El sistema MUST traducir al inglés el 100% de los textos visibles de la interfaz en: portada (`Home`), política de privacidad, pie de página, Mis salidas, creación de salida/demo, unirse por código, pantallas de carga/error, cámara/subida de boleta, elección de división, revisión de ítems, invitar/QR, salida completa (pestañas, boletas, ítems, unidades, propina, pagador, resumen, cierre, transferencias, datos bancarios y hoja de compartir resumen).
 - **FR-007**: El sistema MUST traducir al inglés el 100% de los textos visibles de grupos recurrentes (sección en Mis salidas, creación de grupo, pantalla de grupo, balance acumulado y pantalla de unirse a grupo) y de los 10 minijuegos (sala de espera, carrusel de juegos y dificultad, selector de recargo, selector de objetivo en Cara o sello, cuenta regresiva, modo práctica, los 8 tableros/juegos clásicos, Ruleta, Cara o sello, resultados y ranking).
 - **FR-008**: El sistema MUST mostrar mensajes de error, validaciones, avisos de copia/compartir y el botón de recuperación («Reintentar» / «Retry») en el idioma activo.
 - **FR-009**: El resumen compartible para WhatsApp (tanto la redacción asistida como la plantilla fija verificada y el anexo opcional de datos bancarios) MUST generarse en el idioma activo manteniendo íntegra la verificación exacta de todos los montos y nombres de participantes.
@@ -106,7 +106,7 @@ Todos los mensajes de error recuperables (con acción «Reintentar» / «Retry»
 ### Key Entities *(include if feature involves data)*
 
 - **LanguagePreference**: Preferencia local del navegador con valor restringido a `es` (español) o `en` (inglés), resuelta con precedencia parámetro de URL válido → preferencia guardada → `es` por defecto.
-- **TranslationCatalog**: Conjunto completo y tipado de textos de interfaz por dominio (navegación, portada, privacidad, salidas, boletas, mesa, pagos, grupos, minijuegos, errores y resúmenes), con paridad garantizada entre `es` y `en` para que ninguna clave quede sin traducción.
+- **TranslationCatalog**: Conjunto completo y tipado de textos de interfaz por dominio (navegación, portada, privacidad, salidas, boletas, salida, pagos, grupos, minijuegos, errores y resúmenes), con paridad garantizada entre `es` y `en` para que ninguna clave quede sin traducción.
 
 ## Success Criteria *(mandatory)*
 
@@ -124,4 +124,4 @@ Todos los mensajes de error recuperables (con acción «Reintentar» / «Retry»
 - **Formato monetario**: Los montos siguen formateándose según la moneda de la salida (`CLP` por defecto, u otra moneda registrada), manteniendo separadores claros y sin cambiar los valores numéricos ni las reglas de redondeo.
 - **Capturas de la sección «Así se ve»**: Las imágenes de ejemplo en la landing se mantienen (son capturas estáticas), traduciendo sus títulos, leyendas y textos alternativos (`alt`) al inglés.
 - **Datos del servidor en idioma fijo**: Los nombres de ítems de boleta de demostración y mensajes de error crudos del servidor se traducen en la capa de presentación cuando corresponden a errores conocidos; los nombres de personas, locales e ítems ingresados por usuarios se muestran tal cual fueron ingresados.
-- **Alcance de la preferencia**: El idioma es una preferencia local de cada dispositivo/navegador (no se impone a otros integrantes de la misma salida, de modo que una persona puede ver la mesa en inglés y otra en español al mismo tiempo).
+- **Alcance de la preferencia**: El idioma es una preferencia local de cada dispositivo/navegador (no se impone a otros integrantes de la misma salida, de modo que una persona puede ver la salida en inglés y otra en español al mismo tiempo).

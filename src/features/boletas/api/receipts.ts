@@ -7,7 +7,7 @@ import type { Reading } from "../domain/review";
 
 type ReceiptDraft = {
   billId: string;
-  /** Sin valor, la primera boleta de la mesa. */
+  /** Sin valor, la primera boleta de la salida. */
   receiptId: string | null;
   items: (Omit<Item, "id" | "bill_id" | "receipt_id"> & { id?: string })[];
   receipt: Partial<Pick<Receipt, "status" | "split_mode" | "merchant" | "total" | "parse_ok" | "tip_pct" | "tip_amount">> & {

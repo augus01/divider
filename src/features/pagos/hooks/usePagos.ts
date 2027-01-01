@@ -12,7 +12,7 @@ const PAGOS_POLL_MS = 5000;
 type PagosData = { details: MemberPayout[]; payments: Payment[] };
 type Snapshot = { billId: string } & PagosData;
 
-/** Últimos pagos conocidos de cada mesa: al cambiar de pestaña Resumen abre al instante. */
+/** Últimos pagos conocidos de cada salida: al cambiar de pestaña Resumen abre al instante. */
 const cache = new Map<string, PagosData>();
 const inFlight = new Map<string, Promise<string | null>>();
 
@@ -31,7 +31,7 @@ export function prefetchPagos(billId: string): Promise<string | null> {
   return run;
 }
 
-/** Datos de transferencia y pagos marcados de una mesa, al día con consultas periódicas. */
+/** Datos de transferencia y pagos marcados de una salida, al día con consultas periódicas. */
 export function usePagos(billId: string, uid: string) {
   const [snapshot, setSnapshot] = useState<Snapshot | null>(() => {
     const known = cache.get(billId);

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { shareLink } from "./shareLink";
 
-const invite = { url: "https://divider.example/#/m/ABC123", text: "Súmate a la mesa" };
+const invite = { url: "https://divider.example/#/m/ABC123", text: "Súmate a la salida" };
 
 afterEach(() => vi.unstubAllGlobals());
 

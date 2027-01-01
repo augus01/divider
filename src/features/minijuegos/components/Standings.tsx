@@ -8,7 +8,7 @@ type StandingsProps = {
   rounds: GameRound[]; scores: GameScore[]; members: Member[]; uid: string; onSelectRound: (roundId: string) => void;
 };
 
-/** Tabla general de la mesa e historial de sus rondas. */
+/** Tabla general de la salida e historial de sus rondas. */
 export function Standings({ rounds, scores, members, uid, onSelectRound }: StandingsProps) {
   const locale = useLocale();
   const t = MINIGAMES_UI[locale];

@@ -167,7 +167,7 @@ describe("closingAmounts", () => {
     expect(closingAmounts(s, members)).toEqual({ a: 8000, c: 0 });
   });
 
-  it("la suma es exactamente el total de la mesa más la propina", () => {
+  it("la suma es exactamente el total de la salida más la propina", () => {
     const members = [m("a"), m("b")];
     const items = [it_("x", 9999), it_("d", -999, "discount")];
     const s = computeSplit(items, [claim("x", "a"), claim("x", "b")], members, [receipt(9000, { tip_pct: 10 })]);
@@ -210,7 +210,7 @@ describe("varias boletas y partes iguales", () => {
     expect(s).toMatchObject({ tableTotal: 6000, done: true });
   });
 
-  it("no da por lista una mesa sin nada que cobrar o con ítems sin dueño", () => {
+  it("no da por lista una salida sin nada que cobrar o con ítems sin dueño", () => {
     expect(computeSplit([], [], members, []).done).toBe(false);
     expect(computeSplit([it_("x", 1000)], [], members, [receipt(1000)]).done).toBe(false);
   });

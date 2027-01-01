@@ -56,7 +56,7 @@ test("a failed table load says so and can be retried on every table screen", asy
   await page.goto("/");
   for (const path of ["", "/qr", "/ronda", "/reflejos", "/ranking"]) {
     failing = true;
-    // Cada pantalla parte sin la mesa guardada en memoria.
+    // Cada pantalla parte sin la salida guardada en memoria.
     await page.goto("about:blank");
     await page.goto(`/#/b/${bill.id}${path}`);
     await expect(page.getByRole("alert")).toHaveText("No pudimos cargar la salida. Intenta de nuevo.");

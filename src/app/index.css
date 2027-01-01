@@ -587,33 +587,33 @@ h1, h2, h3 { margin: 0; font-family: var(--font-display); font-weight: 600; }
   .landing-footer-legal p { display: none; }
 }
 
-/* ---------- Mesa ---------- */
-.mesa-grid { display: flex; flex-direction: column; gap: 16px; }
-.mesa-qr-card { display: none; }
-.mesa-side { display: none; }
+/* ---------- Salida ---------- */
+.salida-grid { display: flex; flex-direction: column; gap: 16px; }
+.salida-qr-card { display: none; }
+.salida-side { display: none; }
 @media (width < 1024px) {
   .split-row-inline { flex-wrap: nowrap; align-items: flex-start; }
   .split-row-inline > .split-actions { flex: none; flex-wrap: nowrap; white-space: nowrap; }
 }
 @media (min-width: 1024px) {
-  .mesa-page { max-width: 1240px; padding-left: 40px; padding-right: 40px; }
-  .mesa-grid { flex-direction: row; align-items: flex-start; gap: 24px; }
-  .mesa-qr-card { display: block; flex: 0 1 300px; min-width: 260px; border: 1px solid var(--line); border-radius: var(--r-xl); padding: 24px; }
-  .mesa-main { flex: 1 1 440px; min-width: 0; }
-  .mesa-side { flex: 0 1 340px; min-width: 280px; display: flex; flex-direction: column; gap: 16px; }
-  .mesa-title { display: block !important; }
-  .mesa-page .claim-title { display: none; }
+  .salida-page { max-width: 1240px; padding-left: 40px; padding-right: 40px; }
+  .salida-grid { flex-direction: row; align-items: flex-start; gap: 24px; }
+  .salida-qr-card { display: block; flex: 0 1 300px; min-width: 260px; border: 1px solid var(--line); border-radius: var(--r-xl); padding: 24px; }
+  .salida-main { flex: 1 1 440px; min-width: 0; }
+  .salida-side { flex: 0 1 340px; min-width: 280px; display: flex; flex-direction: column; gap: 16px; }
+  .salida-title { display: block !important; }
+  .salida-page .claim-title { display: none; }
 }
-.mesa-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
-.app > .mesa-head { margin-bottom: 0; }
-.mesa-head h1, .mesa-head h2 { font-size: 28px; line-height: 1.1; letter-spacing: -.03em; }
-.mesa-head h1 + *, .mesa-head h2 + * { margin-top: 4px; }
-.mesa-head strong { font-weight: 600; color: var(--ink); }
+.salida-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.app > .salida-head { margin-bottom: 0; }
+.salida-head h1, .salida-head h2 { font-size: 28px; line-height: 1.1; letter-spacing: -.03em; }
+.salida-head h1 + *, .salida-head h2 + * { margin-top: 4px; }
+.salida-head strong { font-weight: 600; color: var(--ink); }
 .close-card { display: flex; flex-direction: column; gap: 12px; padding: 16px; border: 1px solid var(--line-strong); border-radius: var(--r-xl); }
 .close-card h2 { font-size: 20px; letter-spacing: -.02em; }
 .close-card p { font-size: 14px; }
-.mesa-title { display: none; padding: 12px 0 8px; }
-.mesa-title h1 { font-size: 48px; line-height: 1.04; letter-spacing: -.035em; }
+.salida-title { display: none; padding: 12px 0 8px; }
+.salida-title h1 { font-size: 48px; line-height: 1.04; letter-spacing: -.035em; }
 .debe-row { min-height: 56px; padding: 8px 0; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--panel-line); }
 .debe-row:last-child, .debe-item > .debe-row { border-bottom: 0; }
 .debe-item { border-bottom: 1px solid var(--panel-line); }
@@ -691,7 +691,7 @@ textarea.field::placeholder { color: var(--muted); }
 .resumen-card .debe-detail p + p { color: var(--ink-2); }
 .resumen-card :is(.debe-item, .debe-row).me { margin: 0 -8px 4px; padding-left: 8px; padding-right: 8px; border-radius: var(--r-md); border-bottom: 0; background: var(--menta-tint, #f3fef9); }
 
-/* Barra y burbujas de la mesa */
+/* Barra y burbujas de la salida */
 html:has(.table-shell) { scroll-padding: 64px 0 124px; }
 .table-shell > .app { min-height: 0; padding-top: 16px; padding-bottom: calc(124px + env(safe-area-inset-bottom)); }
 .table-top { position: sticky; top: 0; z-index: 10; padding: env(safe-area-inset-top) var(--gutter) 0; border-bottom: 1px solid var(--line); background: rgba(255, 255, 255, .94); }
@@ -924,7 +924,7 @@ button.cam-shutter { appearance: none; background: none; padding: 0; }
   .salida-delete-past { margin-right: 16px; }
 }
 
-/* ---------- Varias boletas en una mesa ---------- */
+/* ---------- Varias boletas en una salida ---------- */
 .receipt + .receipt, .receipt-card + .receipt { margin-top: 24px; }
 .receipt-card { padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--r-md); }
 .receipt-card + .receipt-card { margin-top: 12px; }

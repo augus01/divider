@@ -26,7 +26,7 @@ npm run test:e2e
 Valida:
 - Todas las suites existentes en español por defecto (cero regresiones).
 - `e2e/language-toggle.spec.ts`:
-  - Presencia del selector `ES / EN` en portada, Mis salidas, mesa (320 px, 390 px, 1280 px sin desborde horizontal), pasos de boleta, grupos, minijuegos y privacidad.
+  - Presencia del selector `ES / EN` en portada, Mis salidas, salida (320 px, 390 px, 1280 px sin desborde horizontal), pasos de boleta, grupos, minijuegos y privacidad.
   - Cambio inmediato a inglés y vuelta a español sin perder la sesión ni la ruta.
   - Persistencia tras recargar la página y actualización de `<html lang="en">`.
   - Inicio directo en inglés con `/?lang=en`.
