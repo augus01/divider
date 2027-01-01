@@ -1,114 +1,110 @@
-# Diseño narrativo para el hackathon «Amplify your ideas»
+# Diseño narrativo general de Divider para el hackathon
 
 Fecha: 2027-01-01
-Estado: propuesto para aprobación (pendiente confirmar idioma y acceso a `brag`)
+Estado: propuesto para aprobación
 
-## 1. Intención y por qué
+Este documento define la historia y los mensajes con los que presentamos Divider. No entra en el guion escena por escena, los tiempos ni las herramientas de producción: eso se resuelve en el plan de trabajo.
 
-El criterio de creatividad y narrativa vale 25 % del puntaje y se evalúa con el artículo de 500+ palabras y el video demo de menos de 3 minutos. Divider ya tiene un producto amplio, desplegado, con la skill de Amplify documentada y una boleta real que funciona con algunos fallos. El objetivo no es agregar funciones: es lograr que el jurado recuerde una historia concreta y entienda por qué Divider importa en Daily life enhancement.
+## 1. Idea central
 
-La historia real que origina el producto: una salida con amigos terminó con varios pagos durante la noche y, al día siguiente, el grupo dedicó casi una hora en WhatsApp a levantar qué consumió cada persona en cada pago. El problema no era la aritmética: se había perdido el registro compartido de la noche.
+**Una salida no debería terminar en una hora de WhatsApp.**
 
-La estructura elegida por el equipo es: **abrir con esa historia → mostrar cómo funciona Divider, incluidos los juegos como parte de la sobremesa → cerrar con una vuelta emotiva a la salida**.
+Divider convierte la memoria dispersa de una noche de salida en una cuenta clara y compartida. Sirve para dividir los gastos de una salida de amigos, familia o compañeros de trabajo: cada persona marca lo que consumió, ve cuánto debe y a quién transferir, y el grupo cierra el tema sin volver a reconstruir la noche por mensajes.
 
-## 2. Objetivos
+La frase de marca, ya presente en el producto, es la que ordena todo: **«La boleta es de todos»**.
 
-- Un solo spine narrativo para video, artículo y textos de entrega: «la noche no debería terminar en una hora de WhatsApp».
-- Guion de video de 2:40 a 2:50, en escenas con duración, texto en pantalla, voz en off, visual requerido y assets, listo para producirse con el repo `brag`.
-- Artículo de 700 a 900 palabras con todas las secciones exigidas: visión general y problema, por qué importa, momento «aha» honesto, tip o recurso de la comunidad, qué aprendimos y qué haríamos distinto, y cuánto cuesta mantener la app.
-- Copy corto para Builder Center y README que abra con la misma historia y apunte a la URL en vivo, el repo y la prueba de la skill.
-- Integrar los minijuegos con un rol narrativo claro: el ritual con el que el grupo reparte un recargo real sin cambiar el total, no un anexo decorativo.
-- Coherencia con las reglas: no inventar cifras, no prometer OCR perfecto y no exponer datos personales reales.
+## 2. La historia real que originó Divider
 
-## 3. No objetivos
+El equipo vivió una salida con amigos en la que hubo varios pagos durante la noche. Al día siguiente, en WhatsApp, el grupo dedicó casi una hora a levantar qué había consumido cada persona en cada pago. El problema no era la aritmética: se había perdido el registro compartido de la noche y había que reconstruirlo entre todos.
 
-- No modificar código de producto, infraestructura ni despliegues.
-- No crear funcionalidades nuevas para la narrativa.
-- No estimar el costo con números inventados: el artículo usa cifras medidas con las métricas reales antes de cerrar el texto.
-- No producir aquí el video renderizado: se entrega el guion y la especificación de escenas; la generación se hace con `brag`.
+Esa escena es el punto de partida de la narrativa y la razón por la que Divider existe. No es una cifra de marketing ni una metáfora: es lo que pasó.
 
-## 4. Anti-objetivos
+## 3. Arco narrativo general
+
+La presentación de la app sigue tres actos, en este orden:
+
+1. **La hora perdida.** El grupo, la salida, los varios pagos y la reconstrucción posterior en WhatsApp. Se muestra el costo real: tiempo, fricción y una conversación que no debería ser el final de la noche.
+2. **Divider entra en escena.** La app resuelve exactamente eso: una salida con varias boletas y varios pagadores, cada persona marca lo suyo, el total queda claro, la propina y las transferencias se ordenan, el resumen se comparte y la salida se cierra. Después de que la cuenta está clara, el grupo puede jugar una ronda para repartir un recargo real sin cambiar el total: la sobremesa también formó parte del diseño.
+3. **La noche recuperada.** La salida termina como debía terminar: conversando y jugando, con las cuentas cerradas y sin deudas confusas. Cierre con «La boleta es de todos».
+
+Todo lo que mostramos de Divider debe poder ubicarse dentro de este arco. Si un dato o una función no aporta a alguno de los tres actos, no va en la presentación principal.
+
+## 4. Cómo presentamos la app
+
+### El mensaje en una frase
+
+Divider divide los gastos de una salida de amigos, familia o pega: todos marcan lo suyo, ven cuánto deben y a quién transferir, y cierran el tema sin perder una hora en WhatsApp.
+
+### Para quién y cuándo
+
+- Grupos que salen seguido: amigos, familia, compañeros de trabajo.
+- Salidas con varios pagos o boletas en una misma noche: comidas, asados, viajes, regalos grupales, panoramas.
+- El contexto chileno importa en lo cotidiano: propina sugerida, descuentos sobre el subtotal y transferencias con datos bancarios que llegan por mensaje.
+
+### Qué prometemos
+
+- Recuperar el tiempo y la conversación de la salida.
+- Claridad y justicia sin registro ni contraseñas.
+- Confianza en los montos y privacidad en los datos.
+
+### Qué no es Divider
+
+- No es un banco ni procesa pagos.
+- No es una app de gastos para empresas.
+- No es solo una calculadora: el problema de fondo es el registro compartido de lo que consumió cada persona en cada pago.
+
+## 5. Papel narrativo de cada parte de la app
+
+Cada función existe para resolver un momento de la historia. Así la presentamos:
+
+| Parte de la app | Qué significa en la historia | Cómo se presenta |
+|---|---|---|
+| Foto de la boleta y lectura con Bedrock | Pasar del papel a un registro compartido sin transcribir a mano | Se muestra una boleta real; el modelo **solo transcribe** y el código valida que ítems − descuentos = total; si algo no calza, se revisa y se ajusta a mano |
+| Varias boletas y varios pagadores en una salida | La noche tuvo varios pagos; todos deben mirar la misma cuenta consolidada | Se muestran dos o más pagos en la misma salida, cada uno con quién pagó, sumando a un solo monto por persona |
+| Ítems por persona, unidades y división en partes iguales | Justicia y memoria: cada uno se hace cargo de lo suyo y lo compartido se reparte parejo | Los invitados entran con QR o código, sin registrarse, y los montos se actualizan en vivo |
+| Propina y descuentos | La boleta chilena real no siempre es aritmética limpia | Se explica con naturalidad como parte de la revisión de la boleta |
+| Cierre, transferencias, datos bancarios y resumen para WhatsApp | Es el reemplazo directo de la hora perdida en WhatsApp | Se muestra el resumen compartible, el dato bancario opcional y la marca de «Ya pagué» en vivo |
+| Grupos recurrentes | El problema se repite en cada salida del mismo grupo | Se menciona como continuidad del hábito; no es el gancho principal |
+| Minijuegos | La sobremesa del producto: cuando la cuenta ya está clara, el grupo puede convertir un recargo en un juego | Se muestran después del flujo de cuentas; el dinero se mueve entre integrantes y el total se conserva. Se distinguen las dos familias: los clásicos con recargo (porcentaje o monto fijo, desafío determinista por semilla y puntajes válidos solo para quienes estaban en la salida al iniciar la ronda; Latido grupal es cooperativo y sin recargo) y los juegos de azar sin ranking (Ruleta deja a una persona sorteada sin pagar su parte y el resto la absorbe; Cara o sello deja libre a quien acierta o le hace pagar doble si falla) |
+| Privacidad y retención | Cuidar los datos es parte de la confianza que pide el grupo | Se menciona que no hay registro, que los datos bancarios se borran cuando todos marcan que pagaron o a los 7 días del cierre, que las fotos se borran a los 7 días y la salida a los 30 días |
+| Modo demo e interfaz ES/EN | Probar sin fricción y entender la app sin barrera de idioma | Se muestra «Probar sin boleta» como la forma más rápida de recorrer el flujo; la UI en español aporta autenticidad y el toggle ES/EN muestra el alcance |
+| Amplify Gen 3, S3, Bedrock, Postgres con RLS, CloudWatch EMF y la skill de Amplify en el AWS Agent Toolkit | La razón por la que la app es confiable, segura y barata de operar | Se presenta como respaldo de ingeniería y prueba de requisitos, no como apertura de la historia |
+
+## 6. Momentos que sostienen la historia
+
+- **El «aha» principal:** «No éramos malos para las cuentas; habíamos perdido el registro de quién consumió qué en cada pago». El problema es de memoria y coordinación compartida, no de matemática.
+- **El «aha» técnico:** «El modelo solo transcribe y el código valida; la persona revisa». Bedrock lee la boleta, pero las cuentas se deciden en código testeable y la última palabra la tiene quien paga.
+- **La honestidad sobre la boleta real:** el OCR no siempre acierta. Eso no se esconde: se cuenta como la razón por la que existe un paso de revisión y edición.
+- **El giro de los juegos:** cuando la cuenta ya está clara, el grupo puede jugar una ronda y repartir un recargo real; el total no cambia, solo se mueve quién paga qué. Es la sobremesa convertida en parte del producto, no una app aparte.
+- **El cierre:** la salida original, ahora con la noche libre y las cuentas cerradas. «La boleta es de todos».
+
+## 7. Cómo se adapta a cada pieza de entrega
+
+| Pieza | Qué parte del arco muestra | Tono |
+|---|---|---|
+| Video demo (menos de 3 minutos) | El arco completo: historia de la hora perdida, cómo funciona la app con los juegos como sobremesa, el respaldo técnico y el cierre emotivo | Visual, cercano, con la interfaz real como protagonista y la URL en vivo al final |
+| Artículo (500+ palabras) | La misma historia con más profundidad y las secciones que exige el hackathon: problema, por qué importa, qué construimos, los juegos como sobremesa, momento «aha», recurso de comunidad, aprendizajes y costo real de mantenerlo | Primera persona, honesto y concreto |
+| Ficha de Builder Center y README | La frase de apertura, la promesa en dos líneas, el enlace a la app y al repo, y la prueba de la skill de Amplify | Breve y directo |
+| Landing y modo demo | Ya comparten el mensaje «La boleta es de todos»; la presentación mantiene el mismo vocabulario y las mismas promesas | Consistente con el producto |
+
+## 8. Tono y reglas de honestidad
+
+- Cercano, honesto y concreto. Español de Chile en las notas internas; para las piezas del hackathon se propone inglés por el jurado global, manteniendo la interfaz en español donde aporte autenticidad.
+- Frases cortas y escenas reconocibles; nada de superlativos vacíos ni humor forzado.
+- No inventar cifras, usuarios ni resultados. La única cifra de la historia es la «casi una hora» que pasó el equipo; cualquier tiempo o costo adicional se mide antes de publicarse.
+- No usar nombres, boletas, chats ni datos bancarios reales.
+- Los juegos no se mezclan: los clásicos con recargo usan la mecánica de último lugar y reparto entre los demás; Ruleta y Cara o sello usan la mecánica de una persona libre o castigada. El total siempre se conserva.
+- El respaldo técnico aparece después de que el problema y la solución están claros; no abre la historia.
+
+## 9. Qué evita este diseño
 
 - Que la historia se lea como «otra app que divide cuentas».
 - Abrir con una lista de funciones o con los minijuegos.
 - Tratar los juegos como un anexo desconectado de la cuenta, o esconderlos por miedo a que parezcan un adorno.
 - Esconder los fallos del OCR en lugar de usarlos como razón de diseño.
-- Superar los 3 minutos o las 500 palabras por debajo del mínimo.
-- Usar nombres, boletas o chats reales sin anonimizar.
+- Convertir una salida de amigos en una metáfora genérica sin personas ni escena.
 
-## 5. Restricciones
+## 10. Decisiones tomadas y pendientes
 
-- Reglas del hackathon: video menor a 3 minutos; artículo de 500+ palabras con los seis temas pedidos; una etiqueta de categoría (`#daily-life-enhancement`); app en vivo; repo con README; prueba de la skill de Amplify en el AWS Agent Toolkit.
-- El video se genera con el repo `brag`. Su formato de entrada aún no se conoce: el primer paso de la planificación es inspeccionarlo y adaptar el guion a sus escenas y capacidades.
-- La app es bilingüe ES/EN; la UI puede mostrarse en español cuando aporte autenticidad chilena.
-- Las métricas de costo salen de `Divider/App` (`docs/OBSERVABILIDAD.md`); la retención ya implementada es 7 días para fotos y datos de transferencia, 30 días para la salida.
-- Los juegos no son todos iguales: los ocho clásicos tienen desafío determinista por semilla de la ronda y ranking; siete de ellos aceptan recargo en porcentaje o monto fijo (el último paga el extra y el resto lo recibe como descuento), mientras Latido grupal es cooperativo y no tiene recargo. Ruleta y Cara o sello son juegos de azar sin semilla ni ranking: en Ruleta una persona sorteada no paga su parte y el resto la absorbe; en Cara o sello una persona retadora no paga si acierta o paga doble si falla. En todos los casos el total del grupo no cambia.
-- Trabajo original: el equipo confirmó que el trabajo partió con el primer commit del repositorio (`d60d46a`, 2026-12-10), dentro del periodo de la competencia iniciado el 7 de diciembre. La narrativa presenta a Divider como construido durante la competencia y no vuelve a abrir esa discusión.
-- La evidencia de la URL en vivo, las mediciones de costo en CloudWatch y la prueba directa de la skill en el AWS Agent Toolkit son insumos de ejecución; si alguno falta al cerrar el artículo, no se publican cifras inventadas ni afirmaciones sin respaldo.
-
-## 6. Enfoques considerados
-
-1. **«La hora que se perdió en WhatsApp»** (elegido): abre con la anécdota real, muestra el flujo completo de Divider como respuesta y cierra con la salida recuperada y la frase «La boleta es de todos». Es auténtico, emocional y justifica las funciones más fuertes: varias boletas, varios pagadores, ítems por persona, resumen para WhatsApp y los juegos como sobremesa del cierre.
-2. **«La IA que no hace las cuentas»**: centro técnico en Bedrock transcribiendo y el código validando la aritmética. Se conserva como momento «aha» dentro del enfoque elegido, no como columna vertebral.
-3. **«La sobremesa no se cobra»**: pieza de marca más emotiva. Se conserva como tono del cierre emotivo, no como estructura.
-
-Motivo para descartar 2 y 3 como centro: la categoría es Daily life enhancement y la historia personal es más memorable que una explicación de arquitectura; la prueba técnica se muestra igual en el acto de cierre del video.
-
-## 7. Decisiones tomadas
-
-- **Idioma principal:** inglés para artículo, voz en off y textos en pantalla del video, porque las reglas y el jurado son globales. La interfaz puede aparecer en español en tomas de la boleta chilena y el toggle ES/EN puede mostrarse; no se hará una versión completa en español dentro de este alcance. (Decisión del equipo a confirmar al revisar este documento.)
-- **Acceso a `brag`:** el repo no está en el workspace; hay que indicar su ruta o enlace para adaptar la especificación de escenas a su formato real. Mientras tanto, el guion se mantiene en un formato de escenas neutro con texto, duración, visual y asset.
-- **Formato de video:** 16:9, 1920x1080, objetivo de 2:45, con subtítulos quemados en inglés.
-- **Escena de apertura:** chat estilizado tipo WhatsApp con mensajes anonimizados y la frase «casi una hora». Los nombres son los del modo demo (Cata, Benja, Sofi) o etiquetas genéricas; no se usan nombres reales.
-- **Integridad de cifras:** la única cifra de la historia es «casi una hora» de la experiencia real. Cualquier otro número (costo, tiempo con la app) debe medirse o no se publica.
-- **Boleta real:** se muestra el flujo de revisión y edición como parte del diseño; los fallos no se ocultan, se explican.
-- **Momentos «aha»:** principal: «no éramos malos para las cuentas; habíamos perdido el registro de quién consumió qué en cada pago»; secundario: «el modelo solo transcribe y el código valida». El artículo puede desarrollar ambos.
-- **Minijuegos:** son la sobremesa del producto, no un anexo. Aparecen después de mostrar que la cuenta se resuelve, como un ritual del grupo que mueve dinero real entre integrantes sin cambiar el total. La escena principal usa un clásico con recargo fijo (por ejemplo Puntería), donde el último paga el extra y el resto lo recibe como descuento; si sobra tiempo, un corte breve de Ruleta o Cara o sello muestra la otra familia de juegos sin mezclar sus mecánicas. El artículo separa con claridad los clásicos con desafío determinista por semilla y puntajes válidos solo para quienes estaban en la salida al iniciar la ronda, de los juegos de azar sin ranking; nunca afirma que los diez compartan la misma mecánica.
-- **Llamado a la acción final:** URL en vivo, repo y recordatorio de que la app es para salidas de amigos, familia o pega.
-
-## 8. Estructura del video (2:45)
-
-| Escena | Tiempo | Contenido | Función |
-|---|---|---|---|
-| 1. La historia | 0:00–0:15 | Chat de WhatsApp reconstruyendo la noche; «Casi una hora después, el grupo seguía cuadrando qué pidió cada uno en cada pago» | Hook con el problema real |
-| 2. La promesa | 0:15–0:30 | Marca Divider y «La boleta es de todos»; salida de ejemplo con varios pagos | Promesa clara |
-| 3. Cómo funciona: la boleta | 0:30–0:58 | Foto de boleta real, extracción con Bedrock, revisión y validación «ítems − descuentos = total»; ajuste manual si algo no calza | Demostrar magia y confianza |
-| 4. Cómo funciona: la salida | 0:58–1:28 | Segunda boleta y segundo pagador; invitados entran sin registrarse con QR o código; cada uno marca sus ítems y unidades; montos en vivo | Probar el valor colaborativo y los varios pagos |
-| 5. La sobremesa: los juegos | 1:28–2:00 | Un clásico con recargo fijo (por ejemplo Puntería): el último paga el extra y el resto lo recibe como descuento; los montos se mueven, el total no cambia; todos los teléfonos ven el mismo desafío de la ronda. Corte breve opcional de Ruleta o Cara o sello para mostrar que también hay juegos de azar | Convertir un anexo en parte de la historia y mostrar el giro distintivo sin frenar el flujo de pago |
-| 6. El cierre de la noche | 2:00–2:24 | Propinas, quién pagó cada boleta, cerrar salida, transferencias, datos bancarios opcionales, resumen para WhatsApp y pago en vivo | Llegar al resultado que reemplaza la hora de WhatsApp |
-| 7. Bajo el capó | 2:24–2:38 | Arquitectura simple: Amplify Gen 3, Postgres con RLS, S3 privado, Bedrock, métricas en CloudWatch y uso de la skill en el AWS Agent Toolkit; el «aha» del modelo que solo transcribe | Innovación técnica y prueba de requisitos |
-| 8. Cierre emotivo | 2:38–2:50 | Grupo de amigos conversando y jugando la última ronda; teléfono con la salida cerrada; vuelta a la frase «La boleta es de todos»; URL y repo | Cierre memorable y accionable |
-
-La especificación final de cada escena para `brag` debe incluir: texto exacto en pantalla, narración, duración, visual (captura real, mockup de teléfono, chat estilizado o diagrama), transición y asset necesario.
-
-## 9. Estructura del artículo (700–900 palabras)
-
-1. **Título y gancho:** la noche y la hora perdida en WhatsApp.
-2. **Visión general y problema:** la salida, los varios pagos y el levantamiento posterior; por qué no es solo matemática, es memoria y coordinación del grupo.
-3. **Por qué importa:** amigos, familia y compañeros de trabajo; el contexto chileno (propina sugerida, descuentos, transferencias) y la repetición de la escena en cada salida.
-4. **Qué construimos:** recorrido breve de la solución y decisión de usar la skill de Amplify del AWS Agent Toolkit; mencionar las funciones que responden al problema (varias boletas, varios pagadores, ítems por unidad, propinas, resumen para WhatsApp, grupos recurrentes).
-5. **Los juegos como sobremesa:** explicar por qué están dentro de la misma cuenta y no como una app aparte, distinguiendo las dos familias. En los clásicos con recargo (porcentaje o monto fijo), el último paga el extra y el resto lo recibe como descuento; el desafío se genera con la misma semilla en todos los teléfonos y solo puntúan quienes estaban en la salida al iniciar la ronda. Latido grupal es cooperativo y no reparte recargo. En Ruleta y Cara o sello el mecanismo es distinto: una persona sorteada o retadora queda libre de pagar su parte, o paga doble si falla en Cara o sello, y el resto absorbe la diferencia. En todos los casos el total del grupo se conserva. Mencionar la variedad (ocho clásicos con nivel y práctica, más Ruleta y Cara o sello) sin listar los diez.
-6. **Momento «aha»:** pérdida del registro compartido y el hallazgo de que el modelo debe transcribir mientras el código valida y la persona revisa.
-7. **Tip o recurso de la comunidad:** la skill `aws-amplify` del AWS Agent Toolkit, el commit fijado y `docs/AMPLIFY_SKILL_PROOF.md`.
-8. **Qué aprendimos y qué haríamos distinto:** separar transcripción de aritmética; diseñar el error y la revisión desde el inicio; probar con usuarios reales y medir antes; desplegar y medir el costo en la primera semana.
-9. **Cuánto cuesta mantenerlo:** cifras medidas con CloudWatch y precio vigente de Bedrock; explicar la capa gratuita y los costos variables; no inventar montos.
-10. **Cierre:** volver a la salida original, ahora con la noche libre; enlaces a app, repo, video y prueba de skill.
-
-## 10. Tono y guía de estilo
-
-- Cercano, honesto y concreto; español de Chile en las notas internas, inglés claro en el artículo y el video.
-- Frases cortas, escenas visuales y verbos de acción.
-- Nada de humor forzado, superlativos vacíos ni dos puntos y seguido interminables.
-- La interfaz es la protagonista: mostrar la app real antes que diagramas.
-- Los juegos se sienten como parte del mismo flujo de plata, no como una demo aparte: primero se muestran los montos, después la ronda que los mueve y el total que se conserva.
-- Los fallos se cuentan con tranquilidad: «si el OCR no calza, se revisa y se ajusta», no como disculpa.
-
-## 11. Lo que queda para quien construya
-
-- Inspeccionar el repo `brag` y convertir la estructura de la sección 8 en su formato de escenas/entrada.
-- Grabar o capturar los assets reales de la app: landing, creación de salida, foto y revisión, invitados, un clásico con recargo fijo que mueva montos sin cambiar el total (y, si se incluye, un corte de Ruleta o Cara o sello sin narrarlo con la mecánica de los clásicos), cierre, resumen, pago; anonimizar cualquier dato personal.
-- Conseguir una boleta real limpia (o dos) para la toma; si el OCR falla, mostrar la corrección con naturalidad. La URL en vivo y el flujo deben estar disponibles para capturas.
-- Medir costo y tiempo reales antes de cerrar el artículo; reemplazar cualquier marcador con cifras verificadas.
-- Escribir el artículo final en inglés y verificar el conteo de 500+ palabras.
-- Escribir el guion final línea por línea y verificar que la suma de escenas quede por debajo de 3:00.
-- Actualizar README/Builder Center con la URL en vivo, el resumen de la historia y los enlaces de la entrega.
+- **Tomadas:** abrir con la historia real, mostrar el funcionamiento con los juegos integrados como sobremesa y cerrar de forma emotiva; usar el modo demo o nombres genéricos; no inventar cifras; no exponer datos reales; trabajo original confirmado con el primer commit dentro del periodo de la competencia (`d60d46a`, 2026-12-10).
+- **Pendientes para el plan de trabajo:** confirmar el idioma de las piezas; reunir las capturas del flujo en vivo, el costo medido en CloudWatch y la evidencia directa de la skill en el AWS Agent Toolkit; definir el guion, los tiempos y el formato de escenas para `brag`.
