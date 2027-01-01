@@ -1,4 +1,5 @@
 import type { SkeletonVariant } from "@/components/ScreenSkeleton";
+import { isDemoPath } from "@/shared/demo";
 import { SHARED_COPY } from "@/shared/i18n";
 import type { Locale } from "@/shared/locale";
 
@@ -55,6 +56,7 @@ export function parseHash(hash = location.hash, pathname = location.pathname): R
   if (a === "g") return { name: "joinGroup", code: b };
   if (a === "m" && b) return { name: "join", code: b };
   if (a === "b" && b) return { name: VIEWS[view ?? ""] ?? "table", billId: b, arg };
+  if (!a && isDemoPath(pathname)) return { name: "salidas" };
   return { name: "landing" };
 }
 

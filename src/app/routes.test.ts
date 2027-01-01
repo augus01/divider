@@ -14,6 +14,9 @@ describe("routes", () => {
     expect(parseHash("#/b/bill-1/detalle/r-1", "/")).toEqual({ name: "table", billId: "bill-1", arg: "r-1" });
     expect(parseHash("", "/privacidad")).toEqual({ name: "privacidad" });
     expect(parseHash("", "/")).toEqual({ name: "landing" });
+    expect(parseHash("", "/demo")).toEqual({ name: "salidas" });
+    expect(parseHash("#/", "/demo")).toEqual({ name: "salidas" });
+    expect(parseHash("#/b/bill-1/resumen", "/demo")).toEqual({ name: "summary", billId: "bill-1", arg: undefined });
   });
 
   it("no bloquea pantallas de ingreso por código/QR esperando sesión", () => {
