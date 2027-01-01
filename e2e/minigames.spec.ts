@@ -559,7 +559,7 @@ test("landing shows the game carousel and the interactive surcharge", async ({ p
 
   // Los castigos se eligen con toggles y muestran solo la opción activa.
   const stakeTabs = games.locator(".stake-toggles");
-  const panel = games.locator(".stake-panel");
+  const panel = games.locator(".stake-option.active");
   await expect(stakeTabs.getByRole("tab", { name: "Porcentaje (5 a 20%)" })).toHaveAttribute("aria-selected", "true");
   await expect(panel.locator(".stake-example")).toContainText("$11.000");
   await expect(panel.locator(".stake-example")).toContainText("$9.500");
@@ -574,4 +574,65 @@ test("landing shows the game carousel and the interactive surcharge", async ({ p
   await expect(panel.locator(".stake-example")).toContainText("$30.000");
   await stakeTabs.getByRole("tab", { name: "Para los más valientes" }).click();
   await expect(panel.locator(".stake-brave")).toContainText("Cara o sello");
+});
+
+test.describe("landing games en escritorio", () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+
+  test("muestra el carrusel en una fila y los castigos en columnas sin toggles", async ({ page }) => {
+    await page.goto("/#/como-funciona");
+    const games = page.locator(".games");
+    await expect(games.locator(".stake-toggles")).toBeHidden();
+    await expect(games.locator(".stake-option")).toHaveCount(3);
+    for (const name of ["Porcentaje (5 a 20%)", "Monto fijo", "Para los más valientes"]) {
+      await expect(games.locator(".stake-option", { hasText: name })).toBeVisible();
+    }
+    await expect(games.locator(".stake-example")).toHaveCount(2);
+    await expect(games.locator(".stake-brave")).toBeVisible();
+    const gamesBox = await games.boundingBox();
+    expect(gamesBox?.x).toBe(0);
+    expect(gamesBox?.width).toBe(1440);
+    const coverBox = await games.locator(".cover").first().boundingBox();
+    expect(coverBox?.width).toBeGreaterThanOrEqual(220);
+    const layout = await games.locator(".games-layout").evaluate((el) => {
+      const showcase = el.querySelector(".games-showcase")?.getBoundingClientRect();
+      const stakes = el.querySelector(".games-stakes")?.getBoundingClientRect();
+      const cards = [...el.querySelectorAll(".stake-option")].map((card) => card.getBoundingClientRect());
+      return {
+        rows: Boolean(showcase && stakes && stakes.top >= showcase.bottom - 1),
+        cardsRow: cards.every((card) => Math.abs(card.top - cards[0].top) <= 1),
+        cardsColumns: cards.every((card, i) => i === 0 || card.left >= cards[i - 1].right - 1),
+      };
+    });
+    expect(layout.rows).toBe(true);
+    expect(layout.cardsRow).toBe(true);
+    expect(layout.cardsColumns).toBe(true);
+  });
+});
+
+test.describe("landing ocasiones en escritorio", () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+
+  test("mantiene el carrusel infinito con las nuevas ocasiones", async ({ page }) => {
+    await page.goto("/#/como-funciona");
+    const groups = page.locator(".occ-group");
+    await expect(groups).toHaveCount(2);
+    await expect(groups.first().getByRole("tab")).toHaveCount(12);
+    const animation = await page.locator(".occ-track").evaluate((track) => {
+      const style = getComputedStyle(track);
+      const group = track.querySelector(".occ-group")?.getBoundingClientRect();
+      const box = track.closest(".occ-carousel")?.getBoundingClientRect();
+      return {
+        name: style.animationName,
+        state: style.animationPlayState,
+        loop: Boolean(group && box && group.width >= box.width),
+      };
+    });
+    expect(animation).toEqual({ name: "occ-marquee", state: "running", loop: true });
+    const tab = groups.first().getByRole("tab", { name: "Fiestas Patrias" });
+    await tab.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.locator(".occ-copy h3")).toHaveText("Fiestas Patrias");
+    await expect(page.locator(".occ-tags")).toContainText("Empanadas");
+  });
 });

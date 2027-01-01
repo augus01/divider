@@ -223,7 +223,7 @@ h1, h2, h3 { margin: 0; font-family: var(--font-display); font-weight: 600; }
 /* Inicio · ocasiones interactivas */
 .occ-hint { margin-top: 14px; }
 .occ-carousel { margin: 16px -20px 0; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 20px, #000 calc(100% - 20px), transparent); mask-image: linear-gradient(90deg, transparent, #000 20px, #000 calc(100% - 20px), transparent); }
-.occ-track { display: flex; width: max-content; animation: occ-marquee 30s linear infinite; }
+.occ-track { display: flex; width: max-content; animation: occ-marquee 48s linear infinite; }
 .occ-group { display: flex; gap: 8px; padding-right: 8px; }
 .occ-carousel:hover .occ-track, .occ-carousel:focus-within .occ-track, .occ-carousel:active .occ-track, .occ-carousel.paused .occ-track { animation-play-state: paused; }
 @keyframes occ-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
@@ -327,14 +327,14 @@ h1, h2, h3 { margin: 0; font-family: var(--font-display); font-weight: 600; }
 .sv-summary { gap: 10px; }
 .sv-summary .sv-items li { padding: 5px 10px; }
 .sv-total { display: flex; justify-content: space-between; gap: 8px; padding: 0 2px; font-size: 12px; font-weight: 600; }
-.sv-ready { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 14px; font-weight: 600; color: var(--menta-ink); }
 @keyframes sv-scan { 0%, 100% { top: 10%; } 50% { top: 88%; } }
 @media (prefers-reduced-motion: reduce) {
   .occ-stage, .sv-scan, .occ-track { animation: none; }
+  .occ-group[aria-hidden="true"] { display: none; }
   .occ-carousel { overflow-x: auto; scrollbar-width: none; }
   .occ-carousel::-webkit-scrollbar { display: none; }
 }
-.games { margin-top: 56px; padding: 28px 20px 24px; border-radius: var(--r-xl); overflow: clip; }
+.games { margin-top: 0; padding: 28px 0 24px; border-radius: 0; overflow: clip; }
 .games-head .eyebrow { margin-bottom: 12px; }
 .games-intro { margin-top: 12px; font-size: 15px; line-height: 1.5; color: var(--on-panel-2); }
 .games-layout { display: flex; flex-direction: column; gap: 28px; margin-top: 20px; min-width: 0; }
@@ -361,10 +361,13 @@ h1, h2, h3 { margin: 0; font-family: var(--font-display); font-weight: 600; }
 .stake-toggle { appearance: none; min-height: 44px; padding: 8px 10px; border: 1px solid var(--panel-line); border-radius: var(--r-md); background: transparent; color: var(--on-panel-2); font: inherit; font-size: 13px; font-weight: 500; line-height: 1.2; text-align: center; cursor: pointer; }
 .stake-toggle:hover { border-color: #3a3a42; color: var(--on-panel); }
 .stake-toggle[aria-selected="true"] { background: var(--menta); border-color: var(--menta); color: var(--ink); }
-.stake-panel { max-width: 720px; margin-top: 10px; padding: 14px; border: 1px solid var(--panel-line); border-radius: var(--r-md); background: var(--panel-2); animation: occ-in .24s ease; }
-.stake-panel-desc { font-size: 13px; line-height: 1.4; color: var(--on-panel-muted); }
-.stake-panel .stake-body { padding: 12px 0 0; gap: 10px; }
-.stake-body { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 0 14px 14px; }
+.stake-options { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; max-width: 720px; margin-top: 8px; }
+.stake-option { display: none; min-width: 0; padding: 12px; border: 1px solid var(--panel-line); border-radius: var(--r-md); background: var(--panel-2); }
+.stake-option.active { display: block; animation: occ-in .24s ease; }
+.stake-title { display: none; }
+.stake-desc { font-size: 13px; line-height: 1.45; color: var(--on-panel-2); }
+.stake-option.no-desc .stake-head { display: none; }
+.stake-body { display: flex; flex-direction: column; gap: 12px; padding: 12px 14px 14px; min-width: 0; }
 .stake-chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 @media (min-width: 480px) { .stake-chips { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .stake-chip { appearance: none; height: 36px; padding: 0 8px; border: 1px solid #3a3a42; border-radius: var(--r-pill); background: transparent; color: var(--on-panel); font-size: 13px; font-weight: 500; cursor: pointer; }
@@ -404,10 +407,7 @@ h1, h2, h3 { margin: 0; font-family: var(--font-display); font-weight: 600; }
   .home .hero-hint { margin-top: 14px; font-size: 13px; }
   .home .problem { padding: 40px 0 12px !important; margin-top: 0 !important; }
   .home .problem .lede { font-size: 18px; max-width: 640px; margin-top: 16px !important; }
-  .occ-carousel { margin: 16px 0 0; overflow: visible; -webkit-mask-image: none; mask-image: none; }
-  .occ-track { width: auto; animation: none; }
-  .occ-group { flex-wrap: wrap; padding-right: 0; }
-  .occ-group[aria-hidden="true"] { display: none; }
+  .occ-carousel { margin: 16px -40px 0; }
   .groups-landing { grid-template-columns: minmax(0, 1fr) minmax(0, .85fr); gap: 48px; align-items: center; margin-top: 0; padding: 56px 0; }
   .groups-copy .lede { font-size: 17px; max-width: 520px; }
   .group-mock { padding: 24px; }
@@ -422,16 +422,27 @@ h1, h2, h3 { margin: 0; font-family: var(--font-display); font-weight: 600; }
   .step-item-visual { height: 240px; }
   .step-item-copy h3 { font-size: 26px; }
   .home h2.sec { font-size: 48px; line-height: 1.02; }
-  .games { margin-top: 0; padding: 48px; border-radius: 24px; }
+  .games { padding: 48px 0; }
   .games-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 40px; }
   .games-head > div { flex: 1 1 420px; }
   .games-intro { flex: 1 1 360px; max-width: 460px; margin-top: 0; font-size: 16px; }
   .home > .wide { padding-bottom: 56px; }
   .games h2.sec { font-size: 56px; line-height: 1; }
   .games-layout { gap: 32px; margin-top: 32px; }
-  .games-showcase { width: 100%; max-width: 680px; margin: 0 auto; }
-  .games-carousel { --cover: 184px; --cover-gap: 122px; --cover-step: 36px; }
-  .games .coverflow { margin: 0 -24px; }
+  .games-showcase { width: 100%; max-width: 960px; margin: 0 auto; }
+  .games-carousel { --cover: 236px; --cover-gap: 156px; --cover-step: 44px; }
+  .games .coverflow { --cover: 236px; --cover-gap: 156px; --cover-step: 44px; margin: 0 -24px; }
+  .games .coverflow-caption .t { font-size: 30px; }
+  .games .coverflow-caption .d { min-height: 44px; font-size: 15px; }
+  .games-arrow { width: 42px; height: 42px; }
+  .games-stakes { padding-top: 28px; }
+  .games-stakes-title { font-size: 28px; }
+  .stake-toggles { display: none; }
+  .stake-options { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; max-width: none; margin-top: 16px; }
+  .stake-option, .stake-option.active { display: flex; flex-direction: column; padding: 0; animation: none; }
+  .stake-head, .stake-option.no-desc .stake-head { display: block; padding: 14px 14px 0; }
+  .stake-title { display: block; font-size: 15px; font-weight: 500; line-height: 1.3; color: var(--on-panel); }
+  .stake-desc { margin-top: 3px; line-height: 1.4; color: var(--on-panel-muted); }
   .stake-chips { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .home .final-cta { text-align: center; padding: 56px 0 24px; }
   .home .final-cta .btn { width: auto; }
@@ -535,17 +546,15 @@ h1, h2, h3 { margin: 0; font-family: var(--font-display); font-weight: 600; }
   .step-item-copy h3 { font-size: 21px; }
   .step-item-copy p { margin-top: 5px; font-size: 13px; line-height: 1.42; }
 
-  .games { margin-top: 28px; padding: 20px 16px 18px; }
+  .games { padding: 24px 0 20px; }
   .games-layout { gap: 18px; margin-top: 14px; }
   .games-tabs { margin-bottom: 8px; }
   .games .coverflow-caption { margin-top: -22px; }
   .games-stakes { padding-top: 16px; }
   .stake-toggles { gap: 4px; margin-top: 10px; }
   .stake-toggle { min-height: 40px; padding: 6px; font-size: 12px; }
-  .stake-panel { margin-top: 8px; padding: 12px; }
-  .stake-panel-desc { font-size: 13px; line-height: 1.45; color: var(--on-panel-2); }
-  .stake-panel .stake-body { gap: 8px; padding-top: 10px; }
-  .stake-body { gap: 8px; padding: 0 12px 12px; }
+  .stake-options { margin-top: 8px; }
+  .stake-body { gap: 8px; padding: 10px 0 0; }
   .stake-chips { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
   .stake-chip { height: 32px; padding: 0 4px; font-size: 12px; }
   .stake-example { padding: 10px 12px; }

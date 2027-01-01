@@ -36,7 +36,6 @@ export function GamesShowcase() {
   }));
   const index = kinds.indexOf(game);
   const move = (step: number) => setGame(kinds[(index + step + kinds.length) % kinds.length]);
-  const activeStake = t.surcharges.find((option) => option.id === stake) ?? t.surcharges[0];
   const chooseCategory = (next: GameCategory) => {
     if (next === category) return;
     setCategory(next);
@@ -76,6 +75,7 @@ export function GamesShowcase() {
 
   return (
     <section id="juegos" className="panel games" aria-labelledby="games-title">
+      <div className="wide">
       <div className="games-head">
         <div>
           <p className="eyebrow">{t.gamesEyebrow}</p>
@@ -145,61 +145,74 @@ export function GamesShowcase() {
               </button>
             ))}
           </div>
-          <div key={stake} className="stake-panel" role="tabpanel" aria-label={activeStake.title}>
-            {activeStake.desc && <p className="stake-panel-desc">{activeStake.desc}</p>}
-            {stake === "recargo" && (
-              <div className="stake-body">
-                <div className="stake-chips" role="group" aria-label={t.stakePctAria}>
-                  {STAKE_PCTS.map((value) => (
-                    <button
-                      key={value}
-                      type="button"
-                      className="stake-chip num"
-                      aria-pressed={pct === value}
-                      onClick={() => setPct(value)}
-                    >
-                      {value}%
-                    </button>
-                  ))}
+          <div className="stake-options">
+            {t.surcharges.map((option) => (
+              <section
+                key={option.id}
+                className={`stake-option${stake === option.id ? " active" : ""}${option.desc ? "" : " no-desc"}`}
+                role="tabpanel"
+                aria-label={option.title}
+              >
+                <div className="stake-head">
+                  <p className="stake-title">{option.title}</p>
+                  {option.desc && <p className="stake-desc">{option.desc}</p>}
                 </div>
-                {example(stakePreview("recargo", pct))}
-              </div>
-            )}
-            {stake === "monto" && (
-              <div className="stake-body">
-                <div className="stake-chips" role="group" aria-label={t.stakeAmountAria}>
-                  {STAKE_AMOUNTS.map((value) => (
-                    <button
-                      key={value}
-                      type="button"
-                      className="stake-chip num"
-                      aria-pressed={amount === value}
-                      onClick={() => setAmount(value)}
-                    >
-                      {money(value, "CLP")}
-                    </button>
-                  ))}
-                </div>
-                {example(stakePreview("monto", amount))}
-              </div>
-            )}
-            {stake === "valientes" && (
-              <div className="stake-body">
-                <div className="stake-brave">
-                  {(["ruleta", "moneda"] as const).map((g) => (
-                    <div key={g} className="stake-brave-game">
-                      <span className="stake-brave-cover"><GameCover game={g} /></span>
-                      <div>
-                        <p className="stake-brave-name">{gameTitle(g, locale)}</p>
-                        <p className="stake-brave-tag">{g === "ruleta" ? t.tagRoulette : t.tagCoin}</p>
+                <div className="stake-body">
+                  {option.id === "recargo" && (
+                    <>
+                      <div className="stake-chips" role="group" aria-label={t.stakePctAria}>
+                        {STAKE_PCTS.map((value) => (
+                          <button
+                            key={value}
+                            type="button"
+                            className="stake-chip num"
+                            aria-pressed={pct === value}
+                            onClick={() => setPct(value)}
+                          >
+                            {value}%
+                          </button>
+                        ))}
                       </div>
+                      {example(stakePreview("recargo", pct))}
+                    </>
+                  )}
+                  {option.id === "monto" && (
+                    <>
+                      <div className="stake-chips" role="group" aria-label={t.stakeAmountAria}>
+                        {STAKE_AMOUNTS.map((value) => (
+                          <button
+                            key={value}
+                            type="button"
+                            className="stake-chip num"
+                            aria-pressed={amount === value}
+                            onClick={() => setAmount(value)}
+                          >
+                            {money(value, "CLP")}
+                          </button>
+                        ))}
+                      </div>
+                      {example(stakePreview("monto", amount))}
+                    </>
+                  )}
+                  {option.id === "valientes" && (
+                    <div className="stake-brave">
+                      {(["ruleta", "moneda"] as const).map((g) => (
+                        <div key={g} className="stake-brave-game">
+                          <span className="stake-brave-cover"><GameCover game={g} /></span>
+                          <div>
+                            <p className="stake-brave-name">{gameTitle(g, locale)}</p>
+                            <p className="stake-brave-tag">{g === "ruleta" ? t.tagRoulette : t.tagCoin}</p>
+                          </div>
+                        </div>
+                      ))}
                     </div>
-                  ))}
+                  )}
                 </div>
-              </div>
-            )}
+              </section>
+            ))}
           </div>
         </div>
+      </div>
       </div>
     </section>
   );

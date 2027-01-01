@@ -130,10 +130,9 @@ export function Home({ onSession }: { onSession: (uid: string) => void }) {
         </section>
 
         <GroupShowcase t={t} />
-
-        <GamesShowcase />
-
       </div>
+
+      <GamesShowcase />
 
       <LandingFooter
         t={t}

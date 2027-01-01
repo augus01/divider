@@ -74,7 +74,6 @@ function SummaryVisual({ t }: { t: HomeCopy }) {
         <span>{t.exampleTotalLabel}</span>
         <span className="num">{t.exampleTotalValue}</span>
       </div>
-      <p className="sv-ready"><Check /> {t.steps[2][1]}</p>
     </div>
   );
 }

@@ -41,6 +41,8 @@ it("muestra las secciones gráficas de ocasiones, problema y pasos", () => {
   const html = renderToStaticMarkup(createElement(Home, { onSession: vi.fn() }));
   expect(html).toContain("Toca una ocasión para ver un ejemplo");
   expect(html).toContain("Asado en casa");
+  expect(html).toContain("Fiestas Patrias");
+  expect(html).toContain("Mascotas");
   expect(html).toContain("Forma tu grupo.");
   expect(html).toContain("Salidas en un toque");
   expect(html).not.toContain("Explora las funciones");

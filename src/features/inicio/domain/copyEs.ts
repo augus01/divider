@@ -1,6 +1,8 @@
 export type StakeId = "recargo" | "monto" | "valientes";
 export type StakeOption = { id: StakeId; title: string; short: string; desc: string };
-export type OccasionId = "comida" | "asado" | "viaje" | "regalo" | "casa" | "panorama";
+export type OccasionId =
+  | "comida" | "asado" | "viaje" | "regalo" | "casa" | "panorama"
+  | "cumple" | "pega" | "fiestas" | "futbol" | "matrimonio" | "mascotas";
 export type OccasionCopy = {
   id: OccasionId;
   title: string;
@@ -141,6 +143,12 @@ export const HOME_COPY_ES: HomeCopy = {
     { id: "regalo", title: "Regalo grupal", short: "Uno compra, todos ponen su parte.", long: "Uno compra y todos ponen su parte, sin perseguir a nadie.", tags: ["Regalo", "Aporte", "Por persona"] },
     { id: "casa", title: "Casa compartida", short: "Arriendo, cuentas y el aseo.", long: "Arriendo, cuentas del mes y el aseo, claros para todos.", tags: ["Arriendo", "Cuentas", "Aseo"] },
     { id: "panorama", title: "Panorama", short: "Entradas, Uber y la previa.", long: "Entradas, Uber y la previa, en una sola salida.", tags: ["Entradas", "Uber", "Previa"] },
+    { id: "cumple", title: "Cumpleaños", short: "Torta, velas y regalo entre todos.", long: "Torta, bebidas y el regalo, aunque lo haya comprado una sola persona.", tags: ["Torta", "Regalo", "Bebidas"] },
+    { id: "pega", title: "Almuerzo de pega", short: "Pedidos, cafés y la once.", long: "Pedidos, cafés y la once de la semana, sin andar cobrando uno por uno.", tags: ["Almuerzo", "Café", "Once"] },
+    { id: "fiestas", title: "Fiestas Patrias", short: "Asado, empanadas y fonda.", long: "Asado, empanadas y la fonda, con un solo fondo común.", tags: ["Asado", "Empanadas", "Fonda"] },
+    { id: "futbol", title: "Partido de fútbol", short: "Cancha, árbitro y bebidas.", long: "Arriendo de la cancha, el árbitro y las bebidas del partido.", tags: ["Cancha", "Árbitro", "Bebidas"] },
+    { id: "matrimonio", title: "Matrimonio", short: "Banquete, flores y fotos.", long: "El banquete, las flores y las fotos, repartidos entre quienes participan.", tags: ["Banquete", "Flores", "Fotos"] },
+    { id: "mascotas", title: "Mascotas", short: "Veterinario, comida y baño.", long: "Veterinario, comida y guardería, claros entre quienes comparten al regalón.", tags: ["Vet", "Comida", "Baño"] },
   ],
   groupsEyebrow: "Grupos recurrentes",
   groupsHeading: "Forma tu grupo.",
