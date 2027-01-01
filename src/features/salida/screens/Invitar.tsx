@@ -8,7 +8,7 @@ import { prefetchRounds } from "@/features/minijuegos";
 import { prefetchPagos } from "@/features/pagos";
 import { SHARED_COPY } from "@/shared/i18n";
 import { setLocale } from "@/shared/locale";
-import { go } from "@/shared/navigation";
+import { appHref, go } from "@/shared/navigation";
 import { shareLink } from "@/shared/shareLink";
 import { useLocale } from "@/shared/useLocale";
 import { SALIDA_COPY } from "../domain/copy";
@@ -50,7 +50,7 @@ export function Invitar({ billId, uid, fromSalida }: { billId: string; uid: stri
     <main className="app invite" style={{ paddingTop: 16 }}>
       {!fromSalida && (
         <header className="step-top">
-          <a href={`#/b/${billId}/revision`} className="icon-44" aria-label={t.backToReviewAria}>{BACK}</a>
+          <a href={appHref(`/b/${billId}/revision`)} className="icon-44" aria-label={t.backToReviewAria}>{BACK}</a>
           <div className="topbar-right">
             <p className="eyebrow">{bill.is_demo ? t.demoStep2of2 : t.step3of3}</p>
             <LanguageToggle locale={locale} onChange={setLocale} />

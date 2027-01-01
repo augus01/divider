@@ -1,7 +1,8 @@
 import type { SkeletonVariant } from "@/components/ScreenSkeleton";
-import { isDemoPath } from "@/shared/demo";
+import { DEMO_PATH, isDemoPath } from "@/shared/demo";
 import { SHARED_COPY } from "@/shared/i18n";
 import type { Locale } from "@/shared/locale";
+import { appHref } from "@/shared/navigation";
 
 export type BillView =
   | "upload"
@@ -46,9 +47,11 @@ const VIEWS: Record<string, BillView> = {
   resumen: "summary",
 };
 
-export function parseHash(hash = location.hash, pathname = location.pathname): Route {
-  const [, a, b, view, arg] = hash.replace(/^#/, "").split("/");
-  if (a === "privacidad" || (!hash && pathname === "/privacidad")) return { name: "privacidad" };
+export function parsePath(pathname = location.pathname): Route {
+  const demo = isDemoPath(pathname);
+  const clean = (demo ? pathname.slice(DEMO_PATH.length) : pathname).replace(/\/+$/, "") || "/";
+  const [, a, b, view, arg] = clean.split("/");
+  if (a === "privacidad") return { name: "privacidad" };
   if (a === "unirse") return { name: "join" };
   if (a === "salidas") return { name: "salidas" };
   if (a === "como-funciona") return { name: "landing" };
@@ -56,8 +59,21 @@ export function parseHash(hash = location.hash, pathname = location.pathname): R
   if (a === "g") return { name: "joinGroup", code: b };
   if (a === "m" && b) return { name: "join", code: b };
   if (a === "b" && b) return { name: VIEWS[view ?? ""] ?? "table", billId: b, arg };
-  if (!a && isDemoPath(pathname)) return { name: "salidas" };
+  if (demo && !a) return { name: "salidas" };
   return { name: "landing" };
+}
+
+/** Convierte un enlace antiguo con # a su ruta limpia; null si no es un enlace de ruta. */
+export function legacyHashPath(hash: string): string | null {
+  return hash.startsWith("#/") ? hash.slice(1) : null;
+}
+
+/** Ruta que debe quedar en la barra al entrar: migra enlaces con # y normaliza /demo. */
+export function entryPath(pathname: string, hash: string): string | null {
+  const legacy = legacyHashPath(hash);
+  if (legacy !== null) return appHref(legacy, isDemoPath(pathname));
+  if (isDemoPath(pathname) && (pathname === DEMO_PATH || pathname === `${DEMO_PATH}/`)) return `${DEMO_PATH}/salidas`;
+  return null;
 }
 
 export function isTableRoute(route: Route): route is TableRoute {

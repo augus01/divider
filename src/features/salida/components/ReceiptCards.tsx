@@ -2,6 +2,7 @@ import { TipPicker } from "@/components/TipPicker";
 import { equalShares, receiptTip, type Receipt } from "@/features/cuenta";
 import { money } from "@/shared/format";
 import type { Locale } from "@/shared/locale";
+import { appHref } from "@/shared/navigation";
 import { useLocale } from "@/shared/useLocale";
 import { SALIDA_COPY } from "../domain/copy";
 import { SALIDA_DETAIL_COPY } from "../domain/copyDetail";
@@ -51,7 +52,7 @@ export function ReceiptRow({ salida, receipt: r }: CardProps) {
     : items.filter((i) => i.kind === "item" && i.receipt_id === r.id && (split.remainingByItem[i.id] ?? i.qty) > 0).length;
   return (
     <section className="receipt-card" aria-label={receiptName(r)}>
-      <a href={`#/b/${billId}/detalle/${r.id}`} aria-label={t.viewReceiptAria(receiptName(r))}>
+      <a href={appHref(`/b/${billId}/detalle/${r.id}`)} aria-label={t.viewReceiptAria(receiptName(r))}>
         <span>
           <span className="name">{receiptName(r)}</span>
           <span className="sub num">
@@ -78,11 +79,11 @@ export function ReceiptDetail({ salida, receipt: r }: CardProps) {
   return (
     <section className="receipt" aria-label={receiptName(r)}>
       <div className="receipt-nav">
-        <a href={`#/b/${billId}`} className="link-btn" aria-label={t.backToReceiptsAria}>{t.backToReceiptsText}</a>
+        <a href={appHref(`/b/${billId}`)} className="link-btn" aria-label={t.backToReceiptsAria}>{t.backToReceiptsText}</a>
         {isHost && !closed && (
           <div className="receipt-actions">
-            <a href={`#/b/${billId}/revision/${r.id}`} className="btn btn-ghost btn-sm" aria-label={t.editReceiptAria(receiptName(r))}>{t.editBtn}</a>
-            <a href={`#/b/${billId}/boleta/${r.id}`} className="btn btn-ghost btn-sm" aria-label={t.changePhotoAria(receiptName(r))}>{t.changePhotoBtn}</a>
+            <a href={appHref(`/b/${billId}/revision/${r.id}`)} className="btn btn-ghost btn-sm" aria-label={t.editReceiptAria(receiptName(r))}>{t.editBtn}</a>
+            <a href={appHref(`/b/${billId}/boleta/${r.id}`)} className="btn btn-ghost btn-sm" aria-label={t.changePhotoAria(receiptName(r))}>{t.changePhotoBtn}</a>
             {ready.length > 1 && (
               <button type="button" className="btn btn-ghost btn-sm" disabled={busy} aria-label={t.removeReceiptAria(receiptName(r))}
                 onClick={(e) => askConfirmation(e.currentTarget, r)}>{t.removeBtn}</button>
@@ -136,7 +137,7 @@ export function UnfinishedReceipt({ salida: { billId, receiptName, busy, askConf
           <p style={{ marginTop: 2, fontSize: 13, color: "var(--brasa-ink)" }}>{t.unfinishedHint}</p>
         </div>
         <div className="receipt-actions">
-          <a href={`#/b/${billId}/division/${r.id}`} className="btn btn-primary btn-sm">{t.finishBtn}</a>
+          <a href={appHref(`/b/${billId}/division/${r.id}`)} className="btn btn-primary btn-sm">{t.finishBtn}</a>
           <button type="button" className="btn btn-ghost btn-sm" disabled={busy} aria-label={t.removeReceiptAria(receiptName(r))}
             onClick={(e) => askConfirmation(e.currentTarget, r)}>{t.removeBtn}</button>
         </div>

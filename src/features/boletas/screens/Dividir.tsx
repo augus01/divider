@@ -8,7 +8,7 @@ import { prefetchPagos } from "@/features/pagos";
 import { money } from "@/shared/format";
 import { SHARED_COPY } from "@/shared/i18n";
 import { setLocale } from "@/shared/locale";
-import { go } from "@/shared/navigation";
+import { appHref, go, replace } from "@/shared/navigation";
 import { useLocale } from "@/shared/useLocale";
 import { saveReceipt } from "../api/receipts";
 import { BOLETAS_COPY } from "../domain/copy";
@@ -32,7 +32,7 @@ export function Dividir({ billId, receiptId }: { billId: string; receiptId?: str
   const receipt = data && (receiptId ? data.receipts.find((r) => r.id === receiptId) : data.receipts[0]);
   const missing = data !== null && !receipt;
   useEffect(() => { void prefetchRounds(billId); void prefetchPagos(billId); }, [billId]);
-  useEffect(() => { if (missing) location.replace(`#${photoPath}`); }, [missing, photoPath]);
+  useEffect(() => { if (missing) replace(photoPath); }, [missing, photoPath]);
 
   if (!data && loadError) return <LoadError what={SHARED_COPY[locale].receiptWhat} onRetry={() => void reload()} />;
   if (!data || !receipt) return <ScreenSkeleton variant="review" label={t.loadingReceipt} />;
@@ -71,7 +71,7 @@ export function Dividir({ billId, receiptId }: { billId: string; receiptId?: str
   }
 
   const isFirst = receipt === receipts[0];
-  const backHref = isFirst && bill.is_demo ? "#/salidas" : `#${photoPath}`;
+  const backHref = isFirst && bill.is_demo ? appHref("/salidas") : appHref(photoPath);
   const backLabel = isFirst && bill.is_demo ? t.backToOutings : t.backToPhoto;
   const stepLabel = !isFirst ? t.anotherReceipt : bill.is_demo ? t.demoStep1of2 : t.step2of3;
 
@@ -97,7 +97,7 @@ export function Dividir({ billId, receiptId }: { billId: string; receiptId?: str
         )}
         {!hasTotal && <p className="warn" role="status">{t.missingTotalWarn}</p>}
         {hasTotal && receipt.parse_ok === false && <p className="warn" role="status">{t.parseMismatchWarn}</p>}
-        <a href={`#${totalPath}`} className="link-btn">{hasTotal ? hasTip ? t.fixTotalOrTip : t.fixTotal : t.enterTotal}</a>
+        <a href={appHref(totalPath)} className="link-btn">{hasTotal ? hasTip ? t.fixTotalOrTip : t.fixTotal : t.enterTotal}</a>
       </div>
 
       <h1 style={{ fontSize: 28, lineHeight: 1.1, letterSpacing: "-.03em" }}>{t.howToSplit}</h1>

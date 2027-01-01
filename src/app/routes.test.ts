@@ -1,22 +1,43 @@
 import { describe, expect, it } from "vitest";
-import { isTableRoute, needsDemoEntry, parseHash, requiresSessionToRender, skeletonForRoute } from "./routes";
+import {
+  entryPath, isTableRoute, legacyHashPath, needsDemoEntry, parsePath, requiresSessionToRender, skeletonForRoute,
+} from "./routes";
 
 describe("routes", () => {
   it("parsea rutas de invitación, salidas, grupos y vistas de salida", () => {
-    expect(parseHash("#/m/AB12CD", "/")).toEqual({ name: "join", code: "AB12CD" });
-    expect(parseHash("#/unirse", "/")).toEqual({ name: "join" });
-    expect(parseHash("#/g/XY98ZT", "/")).toEqual({ name: "joinGroup", code: "XY98ZT" });
-    expect(parseHash("#/grupos/g-1", "/")).toEqual({ name: "group", groupId: "g-1" });
-    expect(parseHash("#/salidas", "/")).toEqual({ name: "salidas" });
-    expect(parseHash("#/b/bill-1", "/")).toEqual({ name: "table", billId: "bill-1", arg: undefined });
-    expect(parseHash("#/b/bill-1/resumen", "/")).toEqual({ name: "summary", billId: "bill-1", arg: undefined });
-    expect(parseHash("#/b/bill-1/ronda", "/")).toEqual({ name: "ronda", billId: "bill-1", arg: undefined });
-    expect(parseHash("#/b/bill-1/detalle/r-1", "/")).toEqual({ name: "table", billId: "bill-1", arg: "r-1" });
-    expect(parseHash("", "/privacidad")).toEqual({ name: "privacidad" });
-    expect(parseHash("", "/")).toEqual({ name: "landing" });
-    expect(parseHash("", "/demo")).toEqual({ name: "salidas" });
-    expect(parseHash("#/", "/demo")).toEqual({ name: "salidas" });
-    expect(parseHash("#/b/bill-1/resumen", "/demo")).toEqual({ name: "summary", billId: "bill-1", arg: undefined });
+    expect(parsePath("/m/AB12CD")).toEqual({ name: "join", code: "AB12CD" });
+    expect(parsePath("/unirse")).toEqual({ name: "join" });
+    expect(parsePath("/g/XY98ZT")).toEqual({ name: "joinGroup", code: "XY98ZT" });
+    expect(parsePath("/grupos/g-1")).toEqual({ name: "group", groupId: "g-1" });
+    expect(parsePath("/salidas")).toEqual({ name: "salidas" });
+    expect(parsePath("/b/bill-1")).toEqual({ name: "table", billId: "bill-1", arg: undefined });
+    expect(parsePath("/b/bill-1/resumen")).toEqual({ name: "summary", billId: "bill-1", arg: undefined });
+    expect(parsePath("/b/bill-1/ronda")).toEqual({ name: "ronda", billId: "bill-1", arg: undefined });
+    expect(parsePath("/b/bill-1/detalle/r-1")).toEqual({ name: "table", billId: "bill-1", arg: "r-1" });
+    expect(parsePath("/privacidad")).toEqual({ name: "privacidad" });
+    expect(parsePath("/")).toEqual({ name: "landing" });
+    expect(parsePath("/como-funciona")).toEqual({ name: "landing" });
+    expect(parsePath("/demo")).toEqual({ name: "salidas" });
+    expect(parsePath("/demo/")).toEqual({ name: "salidas" });
+    expect(parsePath("/demo/salidas")).toEqual({ name: "salidas" });
+    expect(parsePath("/demo/b/bill-1/resumen")).toEqual({ name: "summary", billId: "bill-1", arg: undefined });
+    expect(parsePath("/demo/como-funciona")).toEqual({ name: "landing" });
+    expect(parsePath("/desconocida")).toEqual({ name: "landing" });
+  });
+
+  it("convierte enlaces antiguos con # a rutas limpias y normaliza /demo", () => {
+    expect(legacyHashPath("#/salidas")).toBe("/salidas");
+    expect(legacyHashPath("#/b/bill-1/resumen")).toBe("/b/bill-1/resumen");
+    expect(legacyHashPath("#/")).toBe("/");
+    expect(legacyHashPath("#ocasiones")).toBeNull();
+    expect(legacyHashPath("")).toBeNull();
+
+    expect(entryPath("/", "#/salidas")).toBe("/salidas");
+    expect(entryPath("/demo", "#/salidas")).toBe("/demo/salidas");
+    expect(entryPath("/demo", "")).toBe("/demo/salidas");
+    expect(entryPath("/demo/", "")).toBe("/demo/salidas");
+    expect(entryPath("/", "")).toBeNull();
+    expect(entryPath("/salidas", "")).toBeNull();
   });
 
   it("no bloquea pantallas de ingreso por código/QR esperando sesión", () => {

@@ -4,7 +4,7 @@ import { Brand } from "@/components/Logo";
 import { NewBillSheet } from "@/features/salidas";
 import { isDemoLocation } from "@/shared/demo";
 import { setLocale } from "@/shared/locale";
-import { goDemo } from "@/shared/navigation";
+import { appHref, goDemo } from "@/shared/navigation";
 import { BILL_DAYS, PAYOUT_DAYS, RECEIPT_PHOTO_DAYS } from "@/shared/retention";
 import { useLocale } from "@/shared/useLocale";
 import { GamesShowcase } from "../components/GamesShowcase";
@@ -41,10 +41,10 @@ export function Home({ onSession }: { onSession: (uid: string) => void }) {
               <a href="#ocasiones" className="ink-2" style={{ fontSize: 15, fontWeight: 500 }} onClick={scrollTo("ocasiones")}>{t.occasionsNav}</a>
               <a href="#como" className="ink-2" style={{ fontSize: 15, fontWeight: 500 }} onClick={scrollTo("como")}>{t.howNav}</a>
               <a href="#pantallas" className="ink-2" style={{ fontSize: 15, fontWeight: 500 }} onClick={scrollTo("pantallas")}>{t.screensNav}</a>
-              <a href="#/salidas" className="btn btn-ghost btn-md">{t.myOutings}</a>
-              <a href="#/unirse" className="btn btn-ghost btn-md">{t.haveCode}</a>
+              <a href={appHref("/salidas")} className="btn btn-ghost btn-md">{t.myOutings}</a>
+              <a href={appHref("/unirse")} className="btn btn-ghost btn-md">{t.haveCode}</a>
             </nav>
-            <a href="#/salidas" className="btn btn-ghost btn-sm show-m">{t.myOutings}</a>
+            <a href={appHref("/salidas")} className="btn btn-ghost btn-sm show-m">{t.myOutings}</a>
             <LanguageToggle locale={locale} onChange={setLocale} />
           </div>
         </header>
@@ -57,7 +57,7 @@ export function Home({ onSession }: { onSession: (uid: string) => void }) {
             <div className="hero-ctas" style={{ marginTop: 16, display: "flex", flexDirection: "column", gap: 12 }}>
               <button className="btn btn-primary" aria-haspopup="dialog" onClick={(e) => start(e.currentTarget)}>{t.newOuting}</button>
               {!isDemoLocation() && <button className="btn btn-brasa" onClick={goDemo}>{t.tryDemo}</button>}
-              <a href="#/salidas" className="btn btn-ghost hero-see-outings">{t.seeMyOutings}</a>
+              <a href={appHref("/salidas")} className="btn btn-ghost hero-see-outings">{t.seeMyOutings}</a>
             </div>
             <p className="eyebrow show-d hero-hint">{t.noSignupDesktop}</p>
           </div>

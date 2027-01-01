@@ -6,7 +6,7 @@ import { GroupsSection } from "@/features/grupos";
 import { isDemoLocation } from "@/shared/demo";
 import { money } from "@/shared/format";
 import { setLocale } from "@/shared/locale";
-import { goDemo } from "@/shared/navigation";
+import { appHref, goDemo } from "@/shared/navigation";
 import { storedName } from "@/shared/storedName";
 import { useLocale } from "@/shared/useLocale";
 import { DeleteSalida } from "../components/DeleteSalida";
@@ -61,7 +61,7 @@ export function Salidas({ uid, onSession }: { uid: string | null; onSession: (ui
           </div>
           <div className="salidas-ctas">
             <button className="btn btn-primary btn-md" onClick={(e) => nueva(e.currentTarget)} disabled={busy}>{PLUS}{busy ? t.creating : t.newOuting}</button>
-            <a href="#/unirse" className="btn btn-ghost btn-md">{t.haveCode}</a>
+            <a href={appHref("/unirse")} className="btn btn-ghost btn-md">{t.haveCode}</a>
           </div>
         </div>
 
@@ -88,7 +88,7 @@ export function Salidas({ uid, onSession }: { uid: string | null; onSession: (ui
               {open.map((s) => (
                 <article key={s.billId} className="panel salida-live">
                   <a
-                    href={`#/b/${s.billId}${s.status === "review" ? "/division" : s.status === "draft" && s.isHost ? "/boleta" : ""}`}
+                    href={appHref(`/b/${s.billId}${s.status === "review" ? "/division" : s.status === "draft" && s.isHost ? "/boleta" : ""}`)}
                     className="salida-live-link"
                   >
                     <div className="topbar salida-live-top" style={{ minHeight: 0 }}>
@@ -126,7 +126,7 @@ export function Salidas({ uid, onSession }: { uid: string | null; onSession: (ui
             <div className="list">
               {past.map((s) => (
                 <div key={s.billId} className="list-row salida-row">
-                  <a href={`#/b/${s.billId}/resumen`} className="salida-row-link">
+                  <a href={appHref(`/b/${s.billId}/resumen`)} className="salida-row-link">
                     <div style={{ minWidth: 0, flex: "1 1 auto" }}>
                       <p className="name row" style={{ gap: 8, flexWrap: "wrap" }}>
                         <span>{title(s)}</span>
@@ -144,7 +144,7 @@ export function Salidas({ uid, onSession }: { uid: string | null; onSession: (ui
           </section>
         )}
 
-        <p className="salidas-help muted">{t.firstTime} <a href="#/como-funciona">{t.howItWorks}</a></p>
+        <p className="salidas-help muted">{t.firstTime} <a href={appHref("/como-funciona")}>{t.howItWorks}</a></p>
       </div>
     </div>
     {ask && <NewBillSheet trigger={ask.trigger} onSession={onSession} onDismiss={() => setAsk(null)} />}

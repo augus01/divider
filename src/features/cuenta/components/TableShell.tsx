@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { LanguageToggle } from "@/components/LanguageToggle";
 import { SHARED_COPY } from "@/shared/i18n";
 import { setLocale } from "@/shared/locale";
+import { appHref } from "@/shared/navigation";
 import { useLocale } from "@/shared/useLocale";
 import { computeSplit } from "../domain/split";
 import type { TableData } from "../domain/types";
@@ -23,7 +24,7 @@ export function TableShell({ data, uid, tab: current, children }: { data: TableD
   const { itemCount, ownedCount } = computeSplit(data.items, data.claims, members, data.receipts);
   const closed = bill.status === "closed";
   const unowned = closed ? 0 : itemCount - ownedCount;
-  const table = `#/b/${bill.id}`;
+  const table = appHref(`/b/${bill.id}`);
   const hrefs: Record<TableTab, string> = {
     boletas: table, resumen: `${table}/resumen`, juegos: `${table}/${bill.host_id === uid || bill.status !== "closed" ? "ronda" : "minijuegos"}`, qr: `${table}/qr/salida`,
   };
@@ -31,7 +32,7 @@ export function TableShell({ data, uid, tab: current, children }: { data: TableD
     <div className="table-shell">
       <header className="table-top">
         <div>
-          <a href="#/salidas" className="table-back">
+          <a href={appHref("/salidas")} className="table-back">
             <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
             {t.tableBack}
           </a>

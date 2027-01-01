@@ -4,7 +4,7 @@ import { Brand } from "@/components/Logo";
 import { ensureSession } from "@/features/cuenta";
 import { failureMessage } from "@/shared/errors";
 import { setLocale } from "@/shared/locale";
-import { go } from "@/shared/navigation";
+import { appHref, go } from "@/shared/navigation";
 import { storedName } from "@/shared/storedName";
 import { useLocale } from "@/shared/useLocale";
 import { joinGroup } from "../api/grupos";
@@ -54,7 +54,7 @@ export function JoinGroup({ code: initialCode = "", onSession }: { code?: string
       <header className="topbar">
         <Brand />
         <div className="topbar-right">
-          <a href="#/salidas" className="btn btn-ghost btn-sm">{t.myOutings}</a>
+          <a href={appHref("/salidas")} className="btn btn-ghost btn-sm">{t.myOutings}</a>
           <LanguageToggle locale={locale} onChange={setLocale} />
         </div>
       </header>

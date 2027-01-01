@@ -11,12 +11,12 @@ it("enlaza la política de privacidad y muestra los plazos compartidos", () => {
   expect(html).toContain("Tus datos duran lo que dura la salida.");
   expect(html).toContain(`o ${PAYOUT_DAYS} días después de cerrar la salida.`);
   expect(html).toContain(`Las fotos de boletas se borran a los ${RECEIPT_PHOTO_DAYS} días y la salida completa a los ${BILL_DAYS}.`);
-  expect(html).toContain('href="#/privacidad">Cómo cuidamos tus datos</a>');
+  expect(html).toContain('href="/privacidad">Cómo cuidamos tus datos</a>');
 });
 
 it("enlaza directamente a Mis salidas y carga las cuatro capturas sin carga diferida", () => {
   const html = renderToStaticMarkup(createElement(Home, { onSession: vi.fn() }));
-  expect(html).toContain('href="#/salidas"');
+  expect(html).toContain('href="/salidas"');
   for (const file of ["salidas.png", "foto.png", "verificar.png", "qr.png"]) {
     expect(html).toContain(`/pantallas/${file}`);
   }
@@ -62,4 +62,16 @@ it("muestra el carrusel, sus secciones y el ejemplo del recargo", () => {
   expect(html).toContain("$11.000");
   expect(html).toContain("$9.500");
   expect(html).toContain("$30.000");
+});
+
+it("mantiene los links dentro de /demo y oculta el botón Demo cuando corre en demo", () => {
+  vi.stubGlobal("location", { pathname: "/demo/salidas" });
+  try {
+    const html = renderToStaticMarkup(createElement(Home, { onSession: vi.fn() }));
+    expect(html).toContain('href="/demo/salidas"');
+    expect(html).toContain('href="/demo/unirse"');
+    expect(html).not.toContain("btn-brasa");
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });

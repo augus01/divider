@@ -86,7 +86,7 @@ test("carga en frío de una salida dispara sesión, pantalla y datos en paralelo
   }
 });
 
-test("abrir un enlace QR (#/m/codigo) en frío muestra el formulario sin esperar la sesión ni mostrar logo girando", async ({ browser, baseURL }) => {
+test("abrir un enlace QR (/m/codigo) en frío muestra el formulario sin esperar la sesión ni mostrar logo girando", async ({ browser, baseURL }) => {
   const ctx = await browser.newContext({ baseURL });
   const releaseSession = Promise.withResolvers<void>();
   try {
@@ -103,7 +103,7 @@ test("abrir un enlace QR (#/m/codigo) en frío muestra el formulario sin esperar
     });
 
     const started = performance.now();
-    await page.goto("/#/m/A1B2C3");
+    await page.goto("/m/A1B2C3");
     await expect(page.getByRole("heading", { name: "Súmate a la salida" })).toBeVisible();
     const elapsedMs = performance.now() - started;
     expect(page.getByText("Código A1B2C3", { exact: true })).toBeVisible();

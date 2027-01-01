@@ -9,9 +9,9 @@ La demo que se abre desde el landing o desde «Mis salidas» hoy comparte la mis
 
 ## Objetivos
 
-- Servir toda la demo bajo el prefijo de ruta `/demo`, conservando las rutas de siempre después: `/demo#/salidas`, `/demo#/b/:id/...`, `/demo#/grupos/:id`, etc.
+- Servir toda la demo bajo el prefijo de ruta `/demo`, conservando las rutas de siempre después: `/demo/salidas`, `/demo/b/:id/...`, `/demo/grupos/:id`, etc.
 - Mantener exactamente el contenido y el comportamiento actual de la demo: perfil con grupo «Crew», dos salidas activas, dos cerradas, Cata, Benja y Sofi, juegos, propinas, transferencias y «Ya pagué».
-- Usar una sesión de demo separada de la sesión normal, de modo que las salidas, grupos y movimientos de la demo nunca aparezcan en `/` ni en `/#/salidas`.
+- Usar una sesión de demo separada de la sesión normal, de modo que las salidas, grupos y movimientos de la demo nunca aparezcan en `/` ni en `/salidas`.
 - Conservar la demo al recargar durante la sesión del navegador, y que desaparezca al cerrar el navegador o al volver a la app normal.
 - Dejar igual las «boletas de prueba» que se cargan dentro de una salida real.
 
@@ -32,7 +32,7 @@ La demo que se abre desde el landing o desde «Mis salidas» hoy comparte la mis
 ## Restricciones
 
 - Las rutas de la app viven en el hash; el pathname viaja aparte.
-- Amplify ya sirve `spa_fallback: "/index.html"`, así que `/demo` puede cargar la SPA.
+- El manifiesto de `adapter-nodejs` no aplica por sí solo `spa_fallback`; `npm run build:amplify` inserta un rewrite SPA antes del catch-all estático para que las rutas limpias profundas carguen la SPA.
 - El código nuevo respeta `AGENTS.md`: dominio en `src/features/<dominio>/`, API en `api/`, textos en español de Chile, archivos de 300 líneas como máximo y sin dependencias nuevas.
 - La demo se apoya en las operaciones del servidor para que Cata, Benja y Sofi actúen en vivo; no se reemplaza esa base.
 
@@ -47,15 +47,15 @@ La demo que se abre desde el landing o desde «Mis salidas» hoy comparte la mis
 ### Rutas y navegación
 
 - El modo demo se activa cuando el pathname es `/demo` (o empieza con `/demo/`).
-- Las rutas internas siguen siendo las mismas: `/demo#/salidas`, `/demo#/b/:id/resumen`, `/demo#/grupos/:id`, `/demo#/ronda`, etc.
-- Visitar `/demo` sin hash lleva a `/demo#/salidas`.
-- Como el pathname no cambia al navegar dentro de la demo, todos los links `#/...` existentes siguen funcionando y permanecen dentro de `/demo`. El QR y los enlaces para invitar toman `location.pathname`, así que también quedan bajo `/demo`.
+- Las rutas internas son limpias, sin `#`: `/demo/salidas`, `/demo/b/:id/resumen`, `/demo/grupos/:id`, `/demo/ronda`, etc. Las rutas normales equivalen al mismo pathname sin el prefijo `/demo`.
+- Visitar `/demo` lleva a `/demo/salidas`. Los enlaces antiguos con `#/` se convierten a su ruta limpia al cargar.
+- Al navegar sin recargar, los enlaces internos usan `appHref`, que conserva el prefijo `/demo` cuando corresponde. El QR y los enlaces para invitar también quedan bajo `/demo`.
 - Cruce entre app normal y demo: siempre por navegación completa de documento (cambia el pathname), para que la sesión y el estado de arranque se resuelvan de nuevo.
 
 ### Entrada y contenido
 
-- El botón «Demo» del landing (`/`) y el de «Mis salidas» normal (`/#/salidas`) llevan a `/demo#/salidas`.
-- En `/demo#/salidas` el botón «Demo» no se muestra; tampoco en el resto de las rutas de demo.
+- El botón «Demo» del landing (`/`) y el de «Mis salidas» normal (`/salidas`) llevan a `/demo/salidas`.
+- En `/demo/salidas` el botón «Demo» no se muestra; tampoco en el resto de las rutas de demo.
 - Si la sesión demo aún no tiene perfil, se mantiene el mismo paso actual de pedir el nombre (precargado con el nombre guardado) y luego se crea el perfil demo existente: grupo «Crew» y las cuatro salidas demo.
 - Si el perfil demo ya existe en la sesión demo, se reutiliza y se muestra el mismo contenido de hoy.
 - «Boleta de prueba» dentro de una salida real se mantiene sin cambios.
@@ -77,13 +77,13 @@ La demo que se abre desde el landing o desde «Mis salidas» hoy comparte la mis
 
 ### Errores y bordes
 
-- Si la sesión demo expiró o falta, `/demo#/...` pide el nombre y vuelve a crear el perfil demo, sin afectar la sesión normal.
+- Si la sesión demo expiró o falta, `/demo/...` pide el nombre y vuelve a crear el perfil demo, sin afectar la sesión normal.
 - Los errores de red mantienen el comportamiento actual con «Reintentar».
 - El idioma elegido sigue guardado como hoy; no forma parte de la sesión demo.
 
 ## Piezas afectadas
 
-- `src/app/routes.ts` y `src/app/App.tsx`: detectar `/demo`, resolver `/demo` a `/demo#/salidas` y usar la sesión demo en el arranque.
+- `src/app/routes.ts` y `src/app/App.tsx`: parsear pathname, detectar `/demo`, resolver `/demo` a `/demo/salidas` y usar la sesión demo en el arranque.
 - `src/infrastructure/http.ts`: cabecera de demo en la sesión demo.
 - `src/features/inicio/screens/Home.tsx`, `src/features/salidas/screens/Salidas.tsx` y `src/features/salidas/hooks/useNewBill.ts`: entrada a `/demo`, ocultar el botón dentro de demo y crear perfil demo en la sesión demo.
 - `server/auth/session.ts` y pruebas de servidor: cookie demo separada y reutilización de invitado demo.
@@ -92,7 +92,7 @@ La demo que se abre desde el landing o desde «Mis salidas» hoy comparte la mis
 ## Verificación
 
 - `npm run check` en verde.
-- E2E de demo actualizado a `/demo#/salidas`, con el mismo recorrido de contenido.
-- E2E nuevo de aislamiento: usar la demo, luego ir a `/#/salidas` normal y comprobar que no aparecen «Crew» ni las salidas demo; crear una salida real antes de la demo y comprobar que sigue sola después.
-- Comprobar que en `/demo#/salidas` no aparece el botón «Demo», y que en `/` y `/#/salidas` sí aparece.
-- Comprobar que recargar `/demo#/salidas` mantiene la demo y que una ventana de navegador nueva crea un perfil demo nuevo.
+- E2E de demo actualizado a `/demo/salidas`, con el mismo recorrido de contenido.
+- E2E nuevo de aislamiento: usar la demo, luego ir a `/salidas` normal y comprobar que no aparecen «Crew» ni las salidas demo; crear una salida real antes de la demo y comprobar que sigue sola después.
+- Comprobar que en `/demo/salidas` no aparece el botón «Demo», y que en `/` y `/salidas` sí aparece.
+- Comprobar que recargar `/demo/salidas` mantiene la demo y que una ventana de navegador nueva crea un perfil demo nuevo.

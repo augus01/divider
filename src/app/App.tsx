@@ -10,11 +10,12 @@ import { prefetchRounds } from "@/features/minijuegos";
 import { prefetchPagos } from "@/features/pagos";
 import { Salidas } from "@/features/salidas/screens/Salidas";
 import { errorMessage } from "@/shared/errors";
-import { DEMO_PATH, isDemoLocation, isDemoPath } from "@/shared/demo";
+import { isDemoLocation, isDemoPath } from "@/shared/demo";
 import { SHARED_COPY } from "@/shared/i18n";
 import { setLocale } from "@/shared/locale";
+import { appHref } from "@/shared/navigation";
 import { useLocale } from "@/shared/useLocale";
-import { isTableRoute, needsDemoEntry, parseHash, requiresSessionToRender, skeletonForRoute, type Route, type TableRoute } from "./routes";
+import { entryPath, isTableRoute, needsDemoEntry, parsePath, requiresSessionToRender, skeletonForRoute, type Route, type TableRoute } from "./routes";
 import "./privacy.css";
 
 const tabScreens = {
@@ -91,10 +92,9 @@ function prefetchRouteData(route: Route) {
 
 let bootSession: ReturnType<typeof checkSession> | null = null;
 if (typeof window !== "undefined") {
-  if (isDemoPath(location.pathname) && (!location.hash || location.hash === "#/")) {
-    history.replaceState(null, "", `${DEMO_PATH}#/salidas`);
-  }
-  const initialRoute = parseHash();
+  const normalized = entryPath(location.pathname, location.hash);
+  if (normalized !== null) history.replaceState(null, "", `${normalized}${location.search}`);
+  const initialRoute = parsePath();
   preloadRouteScreen(initialRoute);
   prefetchRouteData(initialRoute);
   if (initialRoute.name !== "landing" && initialRoute.name !== "privacidad") {
@@ -105,13 +105,19 @@ if (typeof window !== "undefined") {
 
 export function App() {
   const locale = useLocale();
-  return <><AppContent /><PrivacyFooter href="#/privacidad" label={SHARED_COPY[locale].privacy} /></>;
+  const [pathname, setPathname] = useState(() => (typeof location === "undefined" ? "/" : location.pathname));
+  useEffect(() => {
+    const onNav = () => setPathname(location.pathname);
+    window.addEventListener("popstate", onNav);
+    return () => window.removeEventListener("popstate", onNav);
+  }, []);
+  return <><AppContent /><PrivacyFooter href={appHref("/privacidad", isDemoPath(pathname))} label={SHARED_COPY[locale].privacy} /></>;
 }
 
 function AppContent() {
   const locale = useLocale();
   const t = SHARED_COPY[locale];
-  const [route, setRoute] = useState<Route>(() => parseHash());
+  const [route, setRoute] = useState<Route>(() => parsePath());
   const [uid, setUid] = useState<string | null | undefined>(undefined);
   const [hasDemoProfile, setHasDemoProfile] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
@@ -141,15 +147,35 @@ function AppContent() {
 
   useEffect(() => {
     // Con la transición se sigue viendo la pantalla actual hasta que la nueva está lista.
-    const onHash = () => {
-      const next = parseHash();
+    const onPop = () => {
+      const next = parsePath();
       preloadRouteScreen(next);
       prefetchRouteData(next);
       startTransition(() => setRoute(next));
     };
-    window.addEventListener("hashchange", onHash);
+    const onClick = (event: MouseEvent) => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const target = event.target;
+      const anchor = target instanceof Element ? target.closest("a") : null;
+      if (!anchor || anchor.hasAttribute("download")) return;
+      if (anchor.target && anchor.target !== "_self") return;
+      const url = new URL(anchor.href, location.href);
+      if (url.origin !== location.origin || url.pathname.startsWith("/api/")) return;
+      if (url.pathname === location.pathname && url.search === location.search && url.hash) return;
+      event.preventDefault();
+      const nextUrl = `${url.pathname}${url.search}${url.hash}`;
+      if (`${location.pathname}${location.search}${location.hash}` !== nextUrl) {
+        history.pushState(null, "", nextUrl);
+        window.dispatchEvent(new PopStateEvent("popstate"));
+      }
+    };
+    window.addEventListener("popstate", onPop);
+    document.addEventListener("click", onClick);
     connect();
-    return () => window.removeEventListener("hashchange", onHash);
+    return () => {
+      window.removeEventListener("popstate", onPop);
+      document.removeEventListener("click", onClick);
+    };
   }, [connect]);
 
   useLayoutEffect(() => { window.scrollTo(0, 0); }, [route]);
@@ -183,7 +209,7 @@ function AppContent() {
         <header className="topbar"><Brand /><LanguageToggle locale={locale} onChange={setLocale} /></header>
         <div className="error" role="alert">{authError}</div>
         <button type="button" className="btn btn-primary btn-block" onClick={connect}>{t.retry}</button>
-        <a href="#/como-funciona" className="btn btn-ghost btn-block">{t.howItWorks}</a>
+        <a href={appHref("/como-funciona")} className="btn btn-ghost btn-block">{t.howItWorks}</a>
       </main>
     );
   }
@@ -204,7 +230,7 @@ function AppContent() {
             <main className="app">
               <header className="topbar"><Brand /><LanguageToggle locale={locale} onChange={setLocale} /></header>
               <p className="error" role="alert">{t.noGroupSession}</p>
-              <a href="#/salidas" className="btn btn-primary btn-block">{t.goToMyOutings}</a>
+              <a href={appHref("/salidas")} className="btn btn-primary btn-block">{t.goToMyOutings}</a>
             </main>
           )
         )
@@ -212,7 +238,7 @@ function AppContent() {
           <main className="app">
             <header className="topbar"><Brand /><LanguageToggle locale={locale} onChange={setLocale} /></header>
             <p className="error" role="alert">{t.noBillSession}</p>
-            <a href="#/unirse" className="btn btn-primary btn-block">{t.haveCode}</a>
+            <a href={appHref("/unirse")} className="btn btn-primary btn-block">{t.haveCode}</a>
           </main>
         )}
     </Suspense>

@@ -8,6 +8,7 @@ import { ScreenSkeleton } from "@/components/ScreenSkeleton";
 import { money } from "@/shared/format";
 import { SHARED_COPY } from "@/shared/i18n";
 import { setLocale } from "@/shared/locale";
+import { appHref, go } from "@/shared/navigation";
 import { GROUP_INACTIVE_DAYS } from "@/shared/retention";
 import { useLocale } from "@/shared/useLocale";
 import { computeGroupBalances, personalGroupBalances, type GroupBillRow } from "../domain/balance";
@@ -15,14 +16,14 @@ import { GRUPOS_COPY } from "../domain/copy";
 import { useGrupo } from "../hooks/useGrupo";
 
 function groupJoinUrl(code: string) {
-  return `${location.origin}${location.pathname}#/g/${code}`;
+  return `${location.origin}${appHref(`/g/${code}`)}`;
 }
 
 function billHref(bill: GroupBillRow, uid: string) {
-  if (bill.status === "closed") return `#/b/${bill.id}/resumen`;
-  if (bill.status === "draft" && bill.host_id === uid) return `#/b/${bill.id}/boleta`;
-  if (bill.status === "review" && bill.host_id === uid) return `#/b/${bill.id}/division`;
-  return `#/b/${bill.id}`;
+  if (bill.status === "closed") return appHref(`/b/${bill.id}/resumen`);
+  if (bill.status === "draft" && bill.host_id === uid) return appHref(`/b/${bill.id}/boleta`);
+  if (bill.status === "review" && bill.host_id === uid) return appHref(`/b/${bill.id}/division`);
+  return appHref(`/b/${bill.id}`);
 }
 
 export function Grupo({ groupId, uid }: { groupId: string; uid: string }) {
@@ -75,7 +76,7 @@ export function Grupo({ groupId, uid }: { groupId: string; uid: string }) {
       }
       const href = billHref({ ...joinSheet.bill, is_member: true }, uid);
       setJoinSheet(null);
-      location.hash = href;
+      go(href);
     } finally {
       joiningRef.current = false;
       setJoining(false);
@@ -94,7 +95,7 @@ export function Grupo({ groupId, uid }: { groupId: string; uid: string }) {
       <header className="topbar">
         <Brand />
         <div className="topbar-right">
-          <a href="#/salidas" className="btn btn-ghost btn-sm">{t.myOutings}</a>
+          <a href={appHref("/salidas")} className="btn btn-ghost btn-sm">{t.myOutings}</a>
           <LanguageToggle locale={locale} onChange={setLocale} />
         </div>
       </header>

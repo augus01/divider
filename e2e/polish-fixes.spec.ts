@@ -76,7 +76,7 @@ test("Resumen muestra una sola lista de integrantes y una única explicación de
   try {
     const [diego, sofi, benja] = await Promise.all(contexts.map((c) => c.newPage()));
     for (const [guest, name] of [[diego, "Diego"], [sofi, "Sofi"], [benja, "Benja"]] as const) {
-      await guest.goto(`/#/m/${code}`);
+      await guest.goto(`/m/${code}`);
       await guest.getByLabel("Tu nombre").fill(name);
       await guest.getByRole("button", { name: "Entrar", exact: true }).click();
       await expect(guest.getByRole("heading", { name: "Partes iguales" })).toBeVisible();
@@ -157,7 +157,7 @@ test("estados de error: sin conexión con Reintentar, Bedrock que falla + misma 
   await page.getByRole("button", { name: "Todo bien, crear la salida" }).click();
   await page.getByRole("button", { name: "Ir a la salida" }).click();
   const billUrl = page.url();
-  const billId = billUrl.split("#/b/")[1];
+  const billId = billUrl.split("/b/")[1];
 
   // 3) Sesión vencida (401) al tomar un ítem traduce a mensaje claro.
   await page.getByRole("link", { name: /Ver boleta/ }).click();
@@ -173,12 +173,12 @@ test("estados de error: sin conexión con Reintentar, Bedrock que falla + misma 
   await expect(page.getByRole("alert")).toHaveText("Tu sesión venció. Recarga la página e intenta de nuevo.");
   await page.unroute("**/api/data/claims**");
 
-  // 4) Error en carga inicial de Revisión, Ranking y Reflejos muestra Reintentar y "Ir a mis salidas" apunta a #/salidas.
+  // 4) Error en carga inicial de Revisión, Ranking y Reflejos muestra Reintentar y "Ir a mis salidas" apunta a /salidas.
   await page.goto("about:blank");
   await page.route("**/api/data/**", (route) => route.fulfill({ status: 500, json: { message: "offline" } }));
-  await page.goto(`/#/b/${billId}/revision`);
+  await page.goto(`/b/${billId}/revision`);
   await expect(page.getByRole("alert")).toHaveText("No pudimos cargar la boleta. Intenta de nuevo.");
-  await expect(page.getByRole("link", { name: "Ir a mis salidas" })).toHaveAttribute("href", "#/salidas");
+  await expect(page.getByRole("link", { name: "Ir a mis salidas" })).toHaveAttribute("href", "/salidas");
   await page.unroute("**/api/data/**");
   await page.getByRole("button", { name: "Reintentar" }).click();
   await expect(page.getByRole("heading", { name: "Revisa la boleta" })).toBeVisible();
@@ -189,7 +189,7 @@ test("estados de error: sin conexión con Reintentar, Bedrock que falla + misma 
     let failRounds = true;
     await page.route("**/api/data/game_rounds**", (route) =>
       failRounds ? route.fulfill({ status: 500, json: { message: "offline" } }) : route.continue());
-    await page.goto(`/#/b/${billId}/${sub}`);
+    await page.goto(`/b/${billId}/${sub}`);
     await expect(page.getByRole("alert")).toHaveText("No pudimos cargar los juegos de la salida. Intenta de nuevo.");
     failRounds = false;
     await page.getByRole("button", { name: "Reintentar" }).click();
@@ -198,7 +198,7 @@ test("estados de error: sin conexión con Reintentar, Bedrock que falla + misma 
   }
 
   // 5) Grupo: error de carga no anida <main>, y formularios de grupos usan campos >= 16px sin doble borde ni doble envío.
-  await page.goto("/#/salidas");
+  await page.goto("/salidas");
   await page.getByRole("button", { name: "Nuevo grupo" }).click();
   const groupDialog = page.getByRole("dialog", { name: "Nuevo grupo" });
   const groupInput = groupDialog.getByLabel("Nombre del grupo");
@@ -268,11 +268,11 @@ test("recorrido de punta a punta con código manual, descuento, propina, prácti
   await page.getByRole("button", { name: "Todo bien, crear la salida" }).click();
   const code = (await page.locator(".qr-code").textContent())?.trim() ?? "";
 
-  // Invitado se une desde #/unirse con código manual en teléfono (390×844).
+  // Invitado se une desde /unirse con código manual en teléfono (390×844).
   const guestCtx = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 }, permissions: ["clipboard-read", "clipboard-write"] });
   try {
     const guest = await guestCtx.newPage();
-    await guest.goto("/#/unirse");
+    await guest.goto("/unirse");
     await guest.getByLabel("Código").fill(code);
     await guest.getByLabel("Tu nombre").fill("Valeria");
     await guest.getByRole("button", { name: "Entrar", exact: true }).click();

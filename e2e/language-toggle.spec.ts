@@ -45,22 +45,22 @@ test("top navbar ES / EN toggle switches live, persists across reloads, honors ?
 
   // Visible in top navbars across Privacy, Join outing, Join group and My outings without overflow from 320px.
   for (const [hash, heading] of [
-    ["/#/privacidad", "Privacy"],
-    ["/#/m/A1B2C3", "Join the outing"],
-    ["/#/g/A1B2C3", "Join group"],
-    ["/#/salidas", "My outings"],
+    ["/privacidad", "Privacy"],
+    ["/m/A1B2C3", "Join the outing"],
+    ["/g/A1B2C3", "Join group"],
+    ["/salidas", "My outings"],
   ] as const) {
     await page.goto(hash);
     await expect(page.getByRole("heading", { name: heading })).toBeVisible();
     await expect(page.getByRole("group", { name: "Language" }).first()).toBeVisible();
   }
 
-  await page.goto("/#/privacidad");
+  await page.goto("/privacidad");
   await expect(page.getByText("Inactive groups are deleted after 90 days.")).toBeVisible();
 
   for (const width of [320, 390, 1280]) {
     await page.setViewportSize({ width, height: 844 });
-    for (const path of ["/", "/#/salidas", "/#/privacidad"]) {
+    for (const path of ["/", "/salidas", "/privacidad"]) {
       await page.goto(path);
       const toggle = page.getByRole("group", { name: "Language" }).first();
       await expect(toggle).toBeInViewport({ ratio: 1 });
@@ -95,7 +95,7 @@ test("full English journey for AWS judges: demo, table navbars at 320-1280px, mi
 
   // 1. Demo profile and outing flow in English (My outings -> Dividir -> Review -> QR -> Minigames lobby & practice).
   await page.getByRole("button", { name: "Demo", exact: true }).click();
-  await expect(page).toHaveURL(/\/demo#\/salidas$/);
+  await expect(page).toHaveURL(/\/demo\/salidas$/);
   await page.getByLabel("Your name", { exact: true }).fill("Alex");
   await page.getByRole("button", { name: "Continue" }).click();
 
@@ -172,7 +172,7 @@ test("full English journey for AWS judges: demo, table navbars at 320-1280px, mi
   const guestContext = await browser.newContext();
   try {
     const guest = await guestContext.newPage();
-    await guest.goto(`${baseURL}/?lang=en#/g/${groupCode}`);
+    await guest.goto(`${baseURL}/g/${groupCode}?lang=en`);
     await guest.getByLabel("Your name", { exact: true }).fill("Sam");
     await guest.getByRole("button", { name: "Join group" }).click();
     await expect(guest.getByRole("heading", { name: "AWS Jury" })).toBeVisible();

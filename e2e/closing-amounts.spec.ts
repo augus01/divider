@@ -36,7 +36,7 @@ test("with leftover pesos, tip and a surcharge, everyone sees before closing exa
     const guests = await Promise.all(contexts.map((c) => c.newPage()));
     const people = [page, ...guests];
     for (const [i, guest] of guests.entries()) {
-      await guest.goto(`${baseURL}/#/m/${code}`);
+      await guest.goto(`${baseURL}/m/${code}`);
       await guest.getByLabel("Tu nombre").fill(NAMES[i + 1]);
       await guest.getByRole("button", { name: "Entrar", exact: true }).click();
       await expect(guest.getByRole("heading", { name: "Partes iguales" })).toBeVisible();
@@ -44,7 +44,7 @@ test("with leftover pesos, tip and a surcharge, everyone sees before closing exa
     const rpcs = await Promise.all(people.map(async (p) => {
       const [req] = await Promise.all([
         p.waitForRequest((r) => r.url().includes("/api/data/game_scores")),
-        p.goto(`${baseURL}/#/b/${id}/minijuegos`),
+        p.goto(`${baseURL}/b/${id}/minijuegos`),
       ]);
       const { cookie } = await req.allHeaders();
       const headers = { cookie, origin: new URL(req.url()).origin };
@@ -57,7 +57,7 @@ test("with leftover pesos, tip and a surcharge, everyone sees before closing exa
     const round = await rpcs[0]("create_game_round", { p_bill_id: id, p_game: "reflejos", p_castigo_kind: "recargo", p_castigo_pct: 20 });
     for (const [i, ms] of [200, 400, 300].entries()) await rpcs[i]("submit_game_score", { p_round_id: round.id, p_score_ms: ms });
 
-    for (const p of people) await p.goto(`${baseURL}/#/b/${id}/resumen`);
+    for (const p of people) await p.goto(`${baseURL}/b/${id}/resumen`);
     await expect(page.getByRole("group", { name: "Tu parte", exact: true })).toContainText("descuento");
     await expect(guests[0].getByRole("group", { name: "Tu parte", exact: true })).toContainText("recargo");
     const before = await shownAmounts(page, "Cada uno debe", "Cata");

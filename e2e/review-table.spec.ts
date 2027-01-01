@@ -47,7 +47,7 @@ test("la tabla tras escanear muestra columna de cantidad y marca datos por revis
     return route.fulfill({ json: [] });
   });
 
-  await page.goto(`/#/b/${billId}/items/${receiptId}`);
+  await page.goto(`/b/${billId}/items/${receiptId}`);
   await expect(page.getByRole("heading", { name: "Revisa la boleta" })).toBeVisible();
 
   // La tabla muestra la columna de cantidad y las cantidades de cada ítem.

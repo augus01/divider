@@ -12,7 +12,7 @@ import { errorMessage, maxAmountMessage } from "@/shared/errors";
 import { money } from "@/shared/format";
 import { SHARED_COPY } from "@/shared/i18n";
 import { setLocale } from "@/shared/locale";
-import { go } from "@/shared/navigation";
+import { appHref, go } from "@/shared/navigation";
 import { parseAmount, type ReviewIssue } from "@/shared/receipt";
 import { useLocale } from "@/shared/useLocale";
 import { fetchReviewPhoto, keepReceiptPhoto, saveReceipt } from "../api/receipts";
@@ -200,7 +200,7 @@ export function Review({ billId, receiptId, equal: startEqual }: { billId: strin
     <main className="app" style={{ paddingTop: 16 }}
       onChangeCapture={() => { touched.current = true; }} onClickCapture={() => { touched.current = true; }}>
       <header className="step-top">
-        <a href={`#${backPath}`} className="icon-44" aria-label={backLabel}>{BACK}</a>
+        <a href={appHref(backPath)} className="icon-44" aria-label={backLabel}>{BACK}</a>
         <div className="topbar-right">
           <p className="eyebrow">{extra ? t.anotherReceipt : bill?.is_demo ? t.demoStep1of2 : t.step2of3}</p>
           <LanguageToggle locale={locale} onChange={setLocale} />

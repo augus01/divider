@@ -88,8 +88,8 @@ test("la landing carga al instante sin spinner y todas sus capturas (01 a 04) se
         }
       }
 
-      // #/como-funciona sigue funcionando igual que /.
-      await page.goto("/#/como-funciona");
+      // /como-funciona sigue funcionando igual que /.
+      await page.goto("/como-funciona");
       await expect(page.getByRole("heading", { name: /La boleta es de todos/ })).toBeVisible();
       await expect(page.locator("#pantallas img")).toHaveCount(4);
     } finally {

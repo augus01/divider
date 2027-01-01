@@ -4,7 +4,7 @@ import { prefetchTable } from "@/features/cuenta";
 import { prefetchRounds } from "@/features/minijuegos";
 import { prefetchPagos } from "@/features/pagos";
 import { setLocale, type Locale } from "@/shared/locale";
-import { go } from "@/shared/navigation";
+import { appHref, go } from "@/shared/navigation";
 import { useLocale } from "@/shared/useLocale";
 import { loadDemoReceipt } from "../api/demo";
 import { BOLETAS_COPY } from "../domain/copy";
@@ -131,7 +131,7 @@ function CameraView({ locale, reviewPath, equalPath, closePath, step, phase, pre
   return (
     <main className="cam">
       <header className="cam-top">
-        <a href={`#${closePath}`} className="cam-round" aria-label={t.close}>{X}</a>
+        <a href={appHref(closePath)} className="cam-round" aria-label={t.close}>{X}</a>
         <h1>{t.cameraTitle}</h1>
         <LanguageToggle locale={locale} onChange={setLocale} tone="dark" />
       </header>
@@ -153,8 +153,8 @@ function CameraView({ locale, reviewPath, equalPath, closePath, step, phase, pre
 
       <div className="cam-modes">
         <span className="on">{t.modePhoto}</span>
-        <a href={`#${reviewPath}`}>{t.modeManual}</a>
-        <a href={`#${equalPath}`}>{t.modeEqual}</a>
+        <a href={appHref(reviewPath)}>{t.modeManual}</a>
+        <a href={appHref(equalPath)}>{t.modeEqual}</a>
         <button type="button" disabled={busy} onClick={() => { stop(); demo(); }}>{t.tryDemo}</button>
       </div>
 
@@ -210,7 +210,7 @@ function DesktopView({ locale, reviewPath, equalPath, closePath, step, phase, pr
   return (
     <main className="app up-desk">
       <header className="step-top">
-        <a href={`#${closePath}`} className="icon-44" aria-label={t.close}>{X}</a>
+        <a href={appHref(closePath)} className="icon-44" aria-label={t.close}>{X}</a>
         <div className="topbar-right">
           <p className="eyebrow">{step}</p>
           <LanguageToggle locale={locale} onChange={setLocale} />
@@ -255,8 +255,8 @@ function DesktopView({ locale, reviewPath, equalPath, closePath, step, phase, pr
       )}
       {error && <p className="drop-error" role="alert">{error}</p>}
 
-      <a href={`#${reviewPath}`} className="btn btn-ghost btn-block">{t.manualBtn}</a>
-      <a href={`#${equalPath}`} className="btn btn-ghost btn-block">{t.equalOnlyBtn}</a>
+      <a href={appHref(reviewPath)} className="btn btn-ghost btn-block">{t.manualBtn}</a>
+      <a href={appHref(equalPath)} className="btn btn-ghost btn-block">{t.equalOnlyBtn}</a>
       <button type="button" className="btn btn-ghost btn-block" disabled={busy} onClick={demo}>{t.demoBtnDesktop}</button>
     </main>
   );

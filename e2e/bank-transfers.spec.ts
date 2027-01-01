@@ -9,7 +9,7 @@ const transfers = (page: Page) => page.getByRole("group", { name: "Transferencia
 const line = (page: Page, name: string | RegExp) => transfers(page).getByRole("group", { name });
 
 async function join(page: Page, code: string, name: string) {
-  await page.goto(`/#/m/${code}`);
+  await page.goto(`/m/${code}`);
   await page.getByLabel("Tu nombre").fill(name);
   await page.getByRole("button", { name: "Entrar" }).click();
   await expect(page.getByRole("region", { name: "Pizzería" })).toBeVisible();

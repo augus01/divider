@@ -22,12 +22,15 @@ test("requests the ranking chunk only when opening the ranking", async ({ page }
   });
 
   try {
-    await page.goto("/#/como-funciona");
+    await page.goto("/como-funciona");
     await expect(page.getByRole("heading", { name: /La boleta es de todos/ })).toBeVisible();
     expect(requests).toBe(0);
 
     const chunkResponse = page.waitForResponse(rankingChunk);
-    await page.evaluate((id) => { location.hash = `/b/${id}/minijuegos`; }, bill.id);
+    await page.evaluate((id) => {
+      history.pushState(null, "", `/b/${id}/minijuegos`);
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    }, bill.id);
     await expect(page.getByRole("status")).toHaveText("Cargando pantalla…");
     release.resolve();
 
@@ -58,7 +61,7 @@ test("a failed table load says so and can be retried on every table screen", asy
     failing = true;
     // Cada pantalla parte sin la salida guardada en memoria.
     await page.goto("about:blank");
-    await page.goto(`/#/b/${bill.id}${path}`);
+    await page.goto(`/b/${bill.id}${path}`);
     await expect(page.getByRole("alert")).toHaveText("No pudimos cargar la salida. Intenta de nuevo.");
     failing = false;
     await page.getByRole("button", { name: "Reintentar" }).click();

@@ -1,4 +1,5 @@
 import { Mark } from "@/components/Logo";
+import { appHref } from "@/shared/navigation";
 import type { HomeCopy } from "../domain/copy";
 
 type Props = {
@@ -32,7 +33,7 @@ export function LandingFooter({ t, privacyBody, onNewOuting }: Props) {
               <a href="#pantallas">{t.screensNav}</a>
               <a href="#grupos">{t.groupsEyebrow}</a>
               <a href="#juegos">{t.gamesNav}</a>
-              <a href="#/privacidad">{t.footerPrivacy}</a>
+              <a href={appHref("/privacidad")}>{t.footerPrivacy}</a>
             </nav>
           </div>
         </div>
@@ -45,7 +46,7 @@ export function LandingFooter({ t, privacyBody, onNewOuting }: Props) {
             <h2 className="landing-footer-legal-title">{t.privacyHeading}</h2>
             <p>{privacyBody}</p>
           </div>
-          <a href="#/privacidad">{t.privacyLink}</a>
+          <a href={appHref("/privacidad")}>{t.privacyLink}</a>
         </div>
       </div>
     </footer>

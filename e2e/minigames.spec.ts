@@ -379,7 +379,7 @@ async function createEqualTableWithGuest(page: Page, browser: Parameters<Paramet
 
   const guestContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const guest = await guestContext.newPage();
-  await guest.goto(`${baseURL}/#/m/${code}`);
+  await guest.goto(`${baseURL}/m/${code}`);
   await guest.getByLabel("Tu nombre").fill("Gabo");
   await guest.getByRole("button", { name: "Entrar", exact: true }).click();
   await expect(guest.getByRole("navigation", { name: "Navegación de la salida" })).toBeVisible();
@@ -497,7 +497,7 @@ test("plays Cara o sello with lobby consent, live observer view and double-or-no
 });
 
 test("landing switches occasions, problem comparison and steps", async ({ page }) => {
-  await page.goto("/#/como-funciona");
+  await page.goto("/como-funciona");
   const asadoTab = page.getByRole("tab", { name: "Asado en casa" });
   await asadoTab.focus();
   await page.keyboard.press("Enter");
@@ -508,7 +508,7 @@ test("landing switches occasions, problem comparison and steps", async ({ page }
   await expect(group).toContainText("Benja le debe $12.400 a Cata en total");
   await expect(group.locator(".group-outing")).toHaveCount(1);
   await expect(group.getByRole("button")).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Forma tu grupo" })).toHaveAttribute("href", "#/salidas");
+  await expect(page.getByRole("link", { name: "Forma tu grupo" })).toHaveAttribute("href", "/salidas");
   await expect(page.locator(".problem-side.messy")).toContainText("Sin Divider");
   await expect(page.locator(".problem-side.messy")).toContainText("Yo pagué la boleta");
   await expect(page.locator(".problem-side.clean")).toContainText("Con Divider");
@@ -528,7 +528,7 @@ test("landing switches occasions, problem comparison and steps", async ({ page }
 });
 
 test("landing shows the game carousel and the interactive surcharge", async ({ page }) => {
-  await page.goto("/#/como-funciona");
+  await page.goto("/como-funciona");
   const games = page.locator(".games");
   for (const text of ["Monto fijo", "Normal o Difícil"]) {
     await expect(games).toContainText(text);
@@ -580,7 +580,7 @@ test.describe("landing games en escritorio", () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
   test("muestra el carrusel en una fila y los castigos en columnas sin toggles", async ({ page }) => {
-    await page.goto("/#/como-funciona");
+    await page.goto("/como-funciona");
     const games = page.locator(".games");
     await expect(games.locator(".stake-toggles")).toBeHidden();
     await expect(games.locator(".stake-option")).toHaveCount(3);
@@ -614,7 +614,7 @@ test.describe("landing ocasiones en escritorio", () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
   test("mantiene el carrusel infinito con las nuevas ocasiones", async ({ page }) => {
-    await page.goto("/#/como-funciona");
+    await page.goto("/como-funciona");
     const groups = page.locator(".occ-group");
     await expect(groups).toHaveCount(2);
     await expect(groups.first().getByRole("tab")).toHaveCount(12);

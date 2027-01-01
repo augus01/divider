@@ -1,5 +1,7 @@
 # Demo aislada bajo /demo Implementation Plan
 
+> Nota: este plan se conserva como registro histórico. Las rutas con `#/` descritas aquí se migraron después a rutas limpias (`/demo/salidas`, `/salidas`, etc.).
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Servir toda la demo bajo `/demo#/...` con una sesión de invitado separada, sin cambiar el contenido actual de la demo ni contaminar la sesión normal.

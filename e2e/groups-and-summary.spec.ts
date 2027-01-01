@@ -21,7 +21,7 @@ async function createEqualGroupOuting(page: Page, name: string, total: string) {
 }
 
 test("grupos recurrentes: crear salida, unirse desde el grupo con confirmación, saldo acumulado y RLS", async ({ page, browser, baseURL }) => {
-  await page.goto("/#/salidas");
+  await page.goto("/salidas");
   await page.getByRole("button", { name: "Nuevo grupo" }).click();
   const dialog = page.getByRole("dialog", { name: "Nuevo grupo" });
   await dialog.getByLabel("Nombre del grupo").fill("Los del lab");
@@ -30,16 +30,16 @@ test("grupos recurrentes: crear salida, unirse desde el grupo con confirmación,
 
   await expect(page.getByRole("heading", { name: "Los del lab" })).toBeVisible();
   const groupUrl = page.url();
-  const groupId = groupUrl.split("#/grupos/")[1];
+  const groupId = groupUrl.split("/grupos/")[1];
   const groupCode = (await page.locator(".code").textContent())?.trim() ?? "";
   expect(groupCode).toHaveLength(6);
 
-  // Cata se suma al grupo una sola vez mediante enlace #/g/:code.
+  // Cata se suma al grupo una sola vez mediante enlace /g/:code.
   const cataContext = await browser.newContext();
   const outsiderContext = await browser.newContext();
   try {
     const cata = await cataContext.newPage();
-    await cata.goto(`${baseURL}/#/g/${groupCode}`);
+    await cata.goto(`${baseURL}/g/${groupCode}`);
     await cata.getByLabel("Tu nombre").fill("Cata");
     await cata.getByRole("button", { name: "Entrar al grupo" }).click();
     await expect(cata.getByRole("heading", { name: "Los del lab" })).toBeVisible();
@@ -47,7 +47,7 @@ test("grupos recurrentes: crear salida, unirse desde el grupo con confirmación,
 
     // Un tercero fuera del grupo no puede leer el saldo ni crear salidas del grupo (RLS).
     const outsider = await outsiderContext.newPage();
-    await outsider.goto(`${baseURL}/#/salidas`);
+    await outsider.goto(`${baseURL}/salidas`);
     const guestRes = await outsider.request.post(`${baseURL}/api/session/guest`, { headers: { origin: baseURL! } });
     expect(guestRes.ok()).toBe(true);
     const deniedLedger = await outsider.request.post(`${baseURL}/api/data/rpc/get_group_ledger`, {
@@ -63,7 +63,7 @@ test("grupos recurrentes: crear salida, unirse desde el grupo con confirmación,
     await createEqualGroupOuting(page, "Almuerzo del lab", "10000");
 
     // Cata no entra sola a la salida: se une al presionarla dentro del grupo y confirmar.
-    await cata.goto(`${baseURL}/#/salidas`);
+    await cata.goto(`${baseURL}/salidas`);
     await expect(cata.getByText("Almuerzo del lab")).toHaveCount(0);
     await cata.goto(groupUrl);
     await cata.getByRole("button", { name: /Almuerzo del lab/ }).click();
@@ -71,7 +71,7 @@ test("grupos recurrentes: crear salida, unirse desde el grupo con confirmación,
     await expect(joinDialog).toContainText("Almuerzo del lab");
     await joinDialog.getByRole("button", { name: "Unirme" }).click();
     await expect(cata.getByRole("heading", { name: "Partes iguales" })).toBeVisible();
-    await cata.goto(`${baseURL}/#/salidas`);
+    await cata.goto(`${baseURL}/salidas`);
     await expect(cata.getByText("Almuerzo del lab")).toBeVisible();
 
     // Augusto ve a Cata sumada y cierra la primera salida.
@@ -138,7 +138,7 @@ test("compartir resumen al cerrar la salida: montos exactos, datos bancarios opc
   const guestContext = await browser.newContext();
   try {
     const guest = await guestContext.newPage();
-    await guest.goto(`${baseURL}/#/m/${code}`);
+    await guest.goto(`${baseURL}/m/${code}`);
     await guest.getByLabel("Tu nombre").fill("Diego");
     await guest.getByRole("button", { name: "Entrar", exact: true }).click();
     await expect(guest.getByRole("heading", { name: "Partes iguales" })).toBeVisible();
@@ -193,13 +193,13 @@ test("compartir resumen al cerrar la salida: montos exactos, datos bancarios opc
 });
 
 test("privacidad informa la retención de 90 días para grupos sin actividad", async ({ page }) => {
-  await page.goto("/#/privacidad");
+  await page.goto("/privacidad");
   await expect(page.getByText("Los grupos sin actividad se borran a los 90 días.")).toBeVisible();
 });
 
 test("grupos: Nuevo grupo va a lo ancho sin grupos, vuelve a la cabecera y las tarjetas usan todo el ancho", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 844 });
-  await page.goto("/#/salidas");
+  await page.goto("/salidas");
   await expect(page.getByRole("heading", { name: "Mis salidas" })).toBeVisible();
 
   const section = page.getByRole("region", { name: "Grupos" });
@@ -217,7 +217,7 @@ test("grupos: Nuevo grupo va a lo ancho sin grupos, vuelve a la cabecera y las t
   await dialog.getByRole("button", { name: "Crear grupo" }).click();
   await expect(page.getByRole("heading", { name: "Crew" })).toBeVisible();
 
-  await page.goto("/#/salidas");
+  await page.goto("/salidas");
   await expect(section.locator(".grupo-card")).toHaveCount(1);
   const headerButton = section.locator(".topbar").getByRole("button", { name: "Nuevo grupo" });
   await expect(headerButton).toBeVisible();
@@ -230,7 +230,7 @@ test("grupos: Nuevo grupo va a lo ancho sin grupos, vuelve a la cabecera y las t
 });
 
 test("quien entra al grupo después puede unirse a una salida activa con confirmación", async ({ page, browser, baseURL }) => {
-  await page.goto("/#/salidas");
+  await page.goto("/salidas");
   await page.getByRole("button", { name: "Nuevo grupo" }).click();
   const dialog = page.getByRole("dialog", { name: "Nuevo grupo" });
   await dialog.getByLabel("Nombre del grupo").fill("Tardíos");
@@ -244,7 +244,7 @@ test("quien entra al grupo después puede unirse a una salida activa con confirm
   const lateContext = await browser.newContext({ baseURL });
   try {
     const late = await lateContext.newPage();
-    await late.goto(`/#/g/${groupCode}`);
+    await late.goto(`/g/${groupCode}`);
     await late.getByLabel("Tu nombre").fill("Diego");
     await late.getByRole("button", { name: "Entrar al grupo" }).click();
     await expect(late.getByRole("heading", { name: "Tardíos" })).toBeVisible();
@@ -261,7 +261,7 @@ test("quien entra al grupo después puede unirse a una salida activa con confirm
     await expect(late.getByRole("heading", { name: "Partes iguales" })).toBeVisible();
     await expect(late.getByRole("region", { name: "Tu parte" })).toContainText("$6.000");
 
-    await late.goto("/#/salidas");
+    await late.goto("/salidas");
     await expect(late.getByText("Cena tardía")).toBeVisible();
   } finally {
     await lateContext.close();

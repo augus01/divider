@@ -20,7 +20,7 @@ test("demo con amigos simulados en vivo, pasos 1–2 de 2, soltar unidades limpi
   await expect(page.locator(".logo-loader")).toHaveCount(0);
 
   await page.getByRole("button", { name: "Demo", exact: true }).click();
-  await expect(page).toHaveURL(/\/demo#\/salidas$/);
+  await expect(page).toHaveURL(/\/demo\/salidas$/);
   await page.getByLabel("Tu nombre").fill("Augusto");
   await page.getByRole("button", { name: "Continuar" }).click();
   await expect(page.getByRole("heading", { name: "Mis salidas" })).toBeVisible();
@@ -139,7 +139,7 @@ test("juegos en la demo: Cata, Benja y Sofi dan Listo solos y juegan Reflejos, R
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await page.getByRole("button", { name: "Demo", exact: true }).click();
-  await expect(page).toHaveURL(/\/demo#\/salidas$/);
+  await expect(page).toHaveURL(/\/demo\/salidas$/);
   await page.getByLabel("Tu nombre").fill("Augusto");
   await page.getByRole("button", { name: "Continuar" }).click();
   await page.getByRole("link", { name: /Café La Esquina/ }).click();
@@ -273,7 +273,7 @@ test("ítems con cantidad permiten soltar limpio sin + deshabilitado y los simul
   const guestContext = await browser.newContext();
   try {
     const guest = await guestContext.newPage();
-    await guest.goto(`${baseURL}/#/m/${code}`);
+    await guest.goto(`${baseURL}/m/${code}`);
     await guest.getByLabel("Tu nombre").fill("Pablo");
     await guest.getByRole("button", { name: "Entrar", exact: true }).click();
     await guest.getByRole("link", { name: /Ver boleta Cafecito real/ }).click();

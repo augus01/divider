@@ -1,5 +1,6 @@
 import { useId } from "react";
 import { SHARED_COPY } from "@/shared/i18n";
+import { appHref } from "@/shared/navigation";
 import { useLocale } from "@/shared/useLocale";
 
 export const LEFT = "M281 105.5A110.5 110.5 0 0 0 281 326.5Z";
@@ -45,7 +46,7 @@ export function ColorMark({ className, width = 190 }: { className?: string; widt
 export function Brand({ large = false }: { large?: boolean }) {
   const locale = useLocale();
   return (
-    <a href="#/" className={`brand${large ? " lg" : ""}`} aria-label={SHARED_COPY[locale].brandHomeAria}>
+    <a href={appHref("/")} className={`brand${large ? " lg" : ""}`} aria-label={SHARED_COPY[locale].brandHomeAria}>
       <Mark size={large ? 26 : 22} />
       <span>Divider</span>
     </a>

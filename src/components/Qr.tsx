@@ -1,11 +1,12 @@
 import { useMemo, useState } from "react";
 import qrcode from "qrcode-generator";
 import { SHARED_COPY } from "@/shared/i18n";
+import { appHref } from "@/shared/navigation";
 import { shareLink } from "@/shared/shareLink";
 import { useLocale } from "@/shared/useLocale";
 
 export function joinUrl(code: string) {
-  return `${location.origin}${location.pathname}#/m/${code}`;
+  return `${location.origin}${appHref(`/m/${code}`)}`;
 }
 
 /** QR real del link para unirse a la salida. */

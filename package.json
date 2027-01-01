@@ -8,7 +8,7 @@
     "dev": "vite",
     "dev:api": "node server/index.ts",
     "build": "tsc -b && vite build && npm run build:server",
-    "build:amplify": "adapter-nodejs build --entrypoint server-dist/index.js --route /api --static-dir dist",
+    "build:amplify": "adapter-nodejs build --entrypoint server-dist/index.js --route /api --static-dir dist && node server/amplify-manifest.ts",
     "build:server": "esbuild server/index.ts --bundle --platform=node --format=esm --packages=external --outfile=server-dist/index.js",
     "lint": "oxlint",
     "preview": "vite preview",

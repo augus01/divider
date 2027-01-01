@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { PayoutCard, type PagosModel } from "@/features/pagos";
 import { money } from "@/shared/format";
+import { appHref } from "@/shared/navigation";
 import { useLocale } from "@/shared/useLocale";
 import { SALIDA_COPY } from "../domain/copy";
 import { SALIDA_DETAIL_COPY } from "../domain/copyDetail";
@@ -66,7 +67,7 @@ function CloseCard({ salida }: { salida: SalidaModel }) {
           {closing ? t.closingBtn : t.closeOutingTitle}
         </button>
       ) : (
-        <a href={`#/b/${billId}`} className="btn btn-ghost btn-block">{t.goToReceiptsBtn}</a>
+        <a href={appHref(`/b/${billId}`)} className="btn btn-ghost btn-block">{t.goToReceiptsBtn}</a>
       ))}
     </section>
   );

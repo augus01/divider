@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { appHref } from "@/shared/navigation";
 import { useLocale } from "@/shared/useLocale";
 import { GRUPOS_COPY } from "../domain/copy";
 import { useGrupos } from "../hooks/useGrupos";
@@ -49,7 +50,7 @@ export function GroupsSection({ uid, onSession }: { uid: string | null; onSessio
       ) : (
         <div className="grupos-grid">
           {groups.map((g) => (
-            <a key={g.id} href={`#/grupos/${g.id}`} className="grupo-card">
+            <a key={g.id} href={appHref(`/grupos/${g.id}`)} className="grupo-card">
               <div className="topbar" style={{ minHeight: 0 }}>
                 <span className="grupo-card-name">{g.name}</span>
                 <span className="pill pill-outline">{g.code}</span>

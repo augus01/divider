@@ -174,7 +174,7 @@ test("manual bill, live claims between two people, closure and persistent histor
   const guestContext = await browser.newContext();
   try {
     const guest = await guestContext.newPage();
-    await guest.goto(`${baseURL}/#/m/${code}`);
+    await guest.goto(`${baseURL}/m/${code}`);
     await guest.getByLabel("Tu nombre").fill("Pablo");
     await guest.getByRole("button", { name: "Entrar", exact: true }).click();
     await openReceipt(guest);
@@ -244,7 +244,7 @@ test("receipt edits preserve claims and require confirmation to remove a claimed
   const guestContext = await browser.newContext();
   try {
     const guest = await guestContext.newPage();
-    await guest.goto(`${baseURL}/#/m/${code}`);
+    await guest.goto(`${baseURL}/m/${code}`);
     await guest.getByLabel("Tu nombre").fill("Pablo");
     await guest.getByRole("button", { name: "Entrar", exact: true }).click();
     await openReceipt(guest);
@@ -308,7 +308,7 @@ for (const ordering of ["close first", "unclaim sole owner first", "unclaim shar
     const release = Promise.withResolvers<void>();
     try {
       const guest = await guestContext.newPage();
-      await guest.goto(`${baseURL}/#/m/${code}`);
+      await guest.goto(`${baseURL}/m/${code}`);
       await guest.getByLabel("Tu nombre").fill("Pablo");
       await guest.getByRole("button", { name: "Entrar", exact: true }).click();
     await openReceipt(guest);
@@ -446,17 +446,18 @@ test("the app opens on the landing without a spinner, and outings are one tap aw
   await expect(page.getByRole("button", { name: "Nueva salida" }).first()).toBeInViewport();
   await expect(page.getByRole("link", { name: "Mis salidas", exact: true })).toBeInViewport();
   await page.getByRole("link", { name: "Mis salidas", exact: true }).click();
-  await expect(page).toHaveURL(/#\/salidas$/);
+  await expect(page).toHaveURL(/\/salidas$/);
   await expect(page.getByRole("heading", { name: "Mis salidas" })).toBeVisible();
   await expect(page.getByText("Todavía no tienes salidas.")).toBeVisible();
   await page.getByRole("link", { name: "Cómo funciona" }).click();
-  await expect(page).toHaveURL(/#\/como-funciona$/);
+  await expect(page).toHaveURL(/\/como-funciona$/);
   await expect(page.getByRole("heading", { name: /La boleta es de todos/ })).toBeVisible();
   await page.getByRole("link", { name: "Mis salidas", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Mis salidas" })).toBeVisible();
 
   // Los links guardados a la dirección anterior siguen funcionando.
   await page.goto("/#/salidas");
+  await expect(page).toHaveURL(/\/salidas$/);
   await expect(page.getByRole("heading", { name: "Mis salidas" })).toBeVisible();
 });
 
@@ -566,7 +567,7 @@ test("closes with the latest completed surcharge and ignores scores submitted af
   const guestContext = await browser.newContext();
   try {
     const guest = await guestContext.newPage();
-    await guest.goto(`${baseURL}/#/m/${code}`);
+    await guest.goto(`${baseURL}/m/${code}`);
     await guest.getByLabel("Tu nombre").fill("Pablo");
     await guest.getByRole("button", { name: "Entrar", exact: true }).click();
     await openReceipt(page);
@@ -654,7 +655,7 @@ test("outing history shows a load error and can be retried", async ({ page }) =>
     }] });
   });
 
-  await page.goto("/#/salidas");
+  await page.goto("/salidas");
   await expect(page.getByRole("heading", { name: "Mis salidas" })).toBeVisible();
   await expect(page.getByText("Todavía no tienes salidas.")).toBeHidden();
   await expect(page.getByRole("alert")).toHaveText("No pudimos cargar tus salidas.");
@@ -672,7 +673,7 @@ test("a failed session can be retried and the presentation stays reachable", asy
     : route.continue());
   await page.goto("/");
   await expect(page.getByRole("heading", { name: /La boleta es de todos/ })).toBeVisible();
-  await page.goto("/#/salidas");
+  await page.goto("/salidas");
   await expect(page.getByRole("alert")).toHaveText("No pudimos revisar tu sesión. Intenta de nuevo.");
   await page.getByRole("link", { name: "Cómo funciona" }).click();
   await expect(page.getByRole("heading", { name: /La boleta es de todos/ })).toBeVisible();
@@ -723,11 +724,14 @@ test("submits the latest invite code after changing links in the same tab", asyn
     route.fulfill({ status: 400, json: { message: "not found" } }),
   );
 
-  await page.goto("/#/m/A1B2C3");
+  await page.goto("/m/A1B2C3");
   await expect(page.getByText("Código A1B2C3", { exact: true })).toBeVisible();
   await page.getByLabel("Tu nombre").fill("Pablo");
 
-  await page.evaluate(() => { location.hash = "/m/D4E5F6"; });
+  await page.evaluate(() => {
+    history.pushState(null, "", "/m/D4E5F6");
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  });
   await expect(page.getByText("Código D4E5F6", { exact: true })).toBeVisible();
 
   const submission = page.waitForRequest("**/api/data/rpc/join_bill");
@@ -752,7 +756,7 @@ test("aligns split and claim actions beside long item titles on mobile", async (
   const guestContext = await browser.newContext();
   try {
     const guest = await guestContext.newPage();
-    await guest.goto(`${baseURL}/#/m/${code}`);
+    await guest.goto(`${baseURL}/m/${code}`);
     await guest.getByLabel("Tu nombre").fill("Pablo");
     await guest.getByRole("button", { name: "Entrar", exact: true }).click();
     await openReceipt(guest);
@@ -800,7 +804,7 @@ test("only the host previews and edits a three-person split and other members up
   try {
     const [{ guest: pablo, items: pabloItems }] = await Promise.all(guestContexts.map(async (context, i) => {
       const guest = await context.newPage();
-      await guest.goto(`${baseURL}/#/m/${code}`);
+      await guest.goto(`${baseURL}/m/${code}`);
       await guest.getByLabel("Tu nombre").fill(i === 0 ? "Pablo" : "Sofi");
       const items = guest.waitForResponse((res) => res.url().includes("/api/data/items?") && res.ok());
       await guest.getByRole("button", { name: "Entrar", exact: true }).click();
@@ -994,7 +998,7 @@ test("creates games, plays multiplayer rounds and persists leaderboards", async 
   const guestContext = await browser.newContext();
   try {
     const guest = await guestContext.newPage();
-    await guest.goto(`${baseURL}/#/m/${code}`);
+    await guest.goto(`${baseURL}/m/${code}`);
     await guest.getByLabel("Tu nombre").fill("Pablo");
     await guest.getByRole("button", { name: "Entrar", exact: true }).click();
     await expect(page.getByText("Pablo", { exact: true })).toBeVisible();
@@ -1170,7 +1174,7 @@ async function pickRecargo(page: Page, pct: number) {
 }
 
 async function joinAs(page: Page, baseURL: string | undefined, code: string | null, name: string) {
-  await page.goto(`${baseURL}/#/m/${code}`);
+  await page.goto(`${baseURL}/m/${code}`);
   await page.getByLabel("Tu nombre").fill(name);
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
 }
@@ -1368,7 +1372,7 @@ test("one table adds up several receipts into a single amount per person", async
     await page.getByRole("button", { name: "Agregar a la salida" }).click();
     await closeTable(page);
     await expect(guest.getByRole("heading", { name: "Salida cerrada" })).toBeVisible();
-    await guest.goto(`${baseURL}/#/salidas`);
+    await guest.goto(`${baseURL}/salidas`);
     await expect(guest.getByText("Pagaste $12.000")).toBeVisible();
     await expect(guest.getByText("Pizzería")).toBeVisible();
   } finally {
@@ -1556,7 +1560,10 @@ test("an unfinished extra receipt stays out of the total and blocks closing unti
   await page.getByRole("button", { name: "Agregar otra boleta" }).click();
   await page.getByRole("button", { name: /Boleta de prueba/ }).click();
   await expect(page.getByRole("heading", { name: "¿Cómo la dividen?" })).toBeVisible();
-  await page.evaluate(() => { location.hash = location.hash.replace(/\/division.*/, ""); });
+  await page.evaluate(() => {
+    history.pushState(null, "", location.pathname.replace(/\/division.*/, ""));
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  });
 
   const pending = page.getByRole("region", { name: /sin terminar/ });
   await expect(pending).toBeVisible();
@@ -1621,7 +1628,7 @@ test("an equal split that would drop a claimed item explains it in Spanish", asy
     body.p_items = body.p_items.slice(1);
     await route.continue({ postData: JSON.stringify(body) });
   });
-  await page.goto(page.url().replace(/(#\/b\/[^/]+).*/, "$1/division"));
+  await page.goto(page.url().replace(/(\/b\/[^/]+).*/, "$1/division"));
   await page.getByRole("button", { name: /^Partes iguales/ }).click();
   await expect(page.locator(".error")).toHaveText("Alguien ya eligió ítems de esta boleta. Revísala y vuelve a intentar.");
   await expect(page.getByText("receipt claims require confirmation")).toHaveCount(0);
@@ -1684,7 +1691,7 @@ test("only the host can write receipts", async ({ page, browser, baseURL, reques
 
 test("the outings loader shows a screen skeleton instead of the spinning logo", async ({ page }) => {
   await createBill(page);
-  await page.goto("/#/como-funciona");
+  await page.goto("/como-funciona");
   await expect(page.getByRole("link", { name: "Ver mis salidas" })).toBeVisible();
   const release = Promise.withResolvers<void>();
   await page.route("**/api/data/bill_members?*", async (route) => {
@@ -1707,7 +1714,7 @@ test("moving between the screens of a table never shows a loading state", async 
     (window as unknown as { loaders: string[] }).loaders = seen;
     new MutationObserver(() => {
       const loader = document.querySelector(".logo-loader");
-      if (loader) seen.push(`${location.hash} ${loader.textContent}`);
+      if (loader) seen.push(`${location.pathname} ${loader.textContent}`);
     }).observe(document.body, { childList: true, subtree: true });
   });
   // Con la red lenta, una pantalla que espera sus datos se notaría.
@@ -1729,7 +1736,10 @@ test("moving between the screens of a table never shows a loading state", async 
   await expect(yourPart(page)).toContainText("$12.000");
   await openTab(page, "Juegos");
   await expect(page.getByRole("button", { name: "Iniciar Reflejos" })).toBeVisible();
-  await page.evaluate(() => { location.hash = location.hash.replace("ronda", "ranking"); });
+  await page.evaluate(() => {
+    history.pushState(null, "", location.pathname.replace("ronda", "ranking"));
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  });
   await expect(page.getByRole("heading", { name: "Ranking" })).toBeVisible();
   await page.goBack();
   await page.goBack();

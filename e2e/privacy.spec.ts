@@ -59,9 +59,9 @@ async function stubTable(page: Page, uid: string, receiptPath: string | null) {
 
 test("la política es pública y se abre desde el inicio o la URL directa", async ({ page }) => {
   await page.route("**/api/session", (route) => route.fulfill({ status: 503, json: { error: "Sin sesión." } }));
-  await page.goto("/#/como-funciona");
+  await page.goto("/como-funciona");
   await expect(page.getByRole("heading", { name: "Tus datos duran lo que dura la salida." })).toBeVisible();
-  await expect(page.getByRole("contentinfo").getByRole("link", { name: "Privacidad" })).toHaveAttribute("href", "#/privacidad");
+  await expect(page.getByRole("contentinfo").getByRole("link", { name: "Privacidad" })).toHaveAttribute("href", "/privacidad");
   await page.getByRole("link", { name: "Cómo cuidamos tus datos" }).click();
   await expect(page.getByRole("heading", { name: "Privacidad", exact: true })).toBeVisible();
   await page.goto("/privacidad");
@@ -71,7 +71,7 @@ test("la política es pública y se abre desde el inicio o la URL directa", asyn
 
 test("un invitado anonimiza sus datos y vuelve a ver los mismos montos", async ({ page }) => {
   const { deletes } = await stubTable(page, "guest", null);
-  await page.goto(`/#/b/${billId}`);
+  await page.goto(`/b/${billId}`);
   await expect(page.getByRole("button", { name: "Borrar esta salida" })).toHaveCount(0);
   await page.getByRole("link", { name: "Resumen" }).click();
   const total = page.getByRole("region", { name: "Total de la salida" });
@@ -91,15 +91,15 @@ test("un invitado anonimiza sus datos y vuelve a ver los mismos montos", async (
 test("el anfitrión ve una foto retirada y confirma antes de eliminar la salida", async ({ page }) => {
   const { deletes } = await stubTable(page, "host", path);
   await page.route(`**/api/receipts/${billId}/${receiptId}/photo`, (route) => route.fulfill({ status: 404, json: { error: "No existe." } }));
-  await page.goto(`/#/b/${billId}/detalle/${receiptId}`);
+  await page.goto(`/b/${billId}/detalle/${receiptId}`);
   await page.getByRole("button", { name: /^Ver foto de / }).click();
   const photo = page.getByRole("dialog", { name: /^Foto de / });
   await expect(photo.getByText("La foto ya se borró")).toBeVisible();
   await expect(photo.getByRole("img")).toHaveCount(0);
   await photo.getByRole("button", { name: "Cerrar" }).click();
-  await page.goto(`/#/b/${billId}`);
+  await page.goto(`/b/${billId}`);
   await expect(page.getByRole("banner").getByRole("button", { name: /Borrar/i })).toHaveCount(0);
-  await page.goto("/#/salidas");
+  await page.goto("/salidas");
 
   const remove = page.getByRole("button", { name: "Borrar Salida de prueba" });
   await expect(remove).toHaveCSS("color", "rgb(255, 255, 255)");
@@ -117,7 +117,7 @@ test("el anfitrión abre la foto de la boleta desde la revisión", async ({ page
   await stubTable(page, "host", path);
   const pixel = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
   await page.route(`**/api/receipts/${billId}/${receiptId}/photo`, (route) => route.fulfill({ status: 200, contentType: "image/png", body: pixel }));
-  await page.goto(`/#/b/${billId}/revision/${receiptId}`);
+  await page.goto(`/b/${billId}/revision/${receiptId}`);
   await page.getByRole("button", { name: /^Ver foto de / }).click();
   await expect(page.getByRole("dialog", { name: /^Foto de / }).getByRole("img", { name: /^Foto de la boleta/ })).toBeVisible();
 });
@@ -126,7 +126,7 @@ test("el enlace de privacidad queda al fondo en las pantallas cortas", async ({ 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.route("**/api/session", (route) => route.fulfill({ json: { uid: "guest" } }));
   await page.route("**/api/data/**", (route) => route.fulfill({ json: [] }));
-  for (const target of ["/#/unirse", "/#/salidas"]) {
+  for (const target of ["/unirse", "/salidas"]) {
     await page.goto(target);
     const link = page.getByRole("contentinfo").getByRole("link", { name: "Privacidad" });
     await expect(link).toBeVisible();
@@ -139,7 +139,7 @@ test("el enlace de privacidad queda al fondo en las pantallas cortas", async ({ 
 test("el enlace de privacidad queda al fondo de la salida, sobre las burbujas", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await stubTable(page, "host", null);
-  await page.goto(`/#/b/${billId}`);
+  await page.goto(`/b/${billId}`);
   const link = page.getByRole("contentinfo").getByRole("link", { name: "Privacidad" });
   await expect(link).toBeVisible();
   const box = (await link.boundingBox())!;

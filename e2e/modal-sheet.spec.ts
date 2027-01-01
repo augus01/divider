@@ -10,7 +10,7 @@ test("Home focuses the name field and restores the exact opener without dismissi
     await response.promise;
     await route.fulfill({ status: 400, json: { message: "No se pudo crear la salida." } });
   });
-  await page.goto("/#/como-funciona");
+  await page.goto("/como-funciona");
   const trigger = page.getByRole("button", { name: "Nueva salida" }).last();
   await trigger.click();
 
@@ -47,7 +47,7 @@ test("Nueva salida lets you join an outing with a code from the same sheet", asy
     route.fulfill({ status: 400, json: { message: "not found" } }),
   );
   await page.route("**/api/data/rpc/view_closed_bill", (route) => route.fulfill({ json: null }));
-  await page.goto("/#/como-funciona");
+  await page.goto("/como-funciona");
   await page.getByRole("button", { name: "Nueva salida" }).last().click();
   const sheet = page.getByRole("dialog");
   await sheet.getByRole("tab", { name: "Unirme con código" }).click();

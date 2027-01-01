@@ -1,3 +1,4 @@
+import { appHref } from "@/shared/navigation";
 import type { HomeCopy } from "../domain/copy";
 
 const BENEFIT_ICONS = [
@@ -23,7 +24,7 @@ export function GroupShowcase({ t }: { t: HomeCopy }) {
             </li>
           ))}
         </ul>
-        <a href="#/salidas" className="btn btn-primary groups-cta">{t.groupsCta}</a>
+        <a href={appHref("/salidas")} className="btn btn-primary groups-cta">{t.groupsCta}</a>
       </div>
       <div className="group-mock" aria-label={t.groupsEyebrow}>
         <div className="group-mock-head">
