@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { backend } from "./auth/backend.ts";
-import { getSession, startGuest } from "./auth/session.ts";
+import { getSession, hasDemoProfile, isDemoRequest, startGuest } from "./auth/session.ts";
 import { isDataRoute, sendData } from "./data.ts";
 import { logRequestError } from "./error-log.ts";
 import { enforceOrigin, HttpError, json, showsErrorDetail } from "./http.ts";
@@ -20,8 +20,10 @@ export async function handle(req: IncomingMessage, res: ServerResponse) {
     enforceOrigin(req);
     if (url.pathname === "/api/session" && req.method === "GET") {
       path = url.pathname;
-      const uid = await getSession(backend(), req);
-      json(res, 200, { uid });
+      const config = backend();
+      const uid = await getSession(config, req);
+      if (isDemoRequest(req) && uid) json(res, 200, { uid, hasDemoProfile: await hasDemoProfile(config, req, uid) });
+      else json(res, 200, { uid });
     } else if (url.pathname === "/api/session/guest" && req.method === "POST") {
       path = url.pathname;
       const { uid, cookie } = await startGuest(backend(), req);

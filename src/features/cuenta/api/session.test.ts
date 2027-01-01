@@ -7,8 +7,13 @@ beforeEach(() => api.mockReset());
 
 it("reports no guest on passive visits without creating one", async () => {
   api.mockResolvedValue({ data: { uid: null }, error: null });
-  expect(await checkSession()).toBeNull();
+  expect(await checkSession()).toEqual({ uid: null, hasDemoProfile: false });
   expect(api.mock.calls).toEqual([["session"]]);
+});
+
+it("conserva el indicador de perfil demo que devuelve la sesión", async () => {
+  api.mockResolvedValue({ data: { uid: "demo", hasDemoProfile: true }, error: null });
+  expect(await checkSession()).toEqual({ uid: "demo", hasDemoProfile: true });
 });
 
 it("deduplicates simultaneous guest requests and lets the server reuse the session", async () => {

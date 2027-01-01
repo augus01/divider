@@ -14,7 +14,7 @@ import { DEMO_PATH, isDemoLocation, isDemoPath } from "@/shared/demo";
 import { SHARED_COPY } from "@/shared/i18n";
 import { setLocale } from "@/shared/locale";
 import { useLocale } from "@/shared/useLocale";
-import { isTableRoute, parseHash, requiresSessionToRender, skeletonForRoute, type Route, type TableRoute } from "./routes";
+import { isTableRoute, needsDemoEntry, parseHash, requiresSessionToRender, skeletonForRoute, type Route, type TableRoute } from "./routes";
 import "./privacy.css";
 
 const tabScreens = {
@@ -89,7 +89,7 @@ function prefetchRouteData(route: Route) {
   }
 }
 
-let bootSession: Promise<string | null> | null = null;
+let bootSession: ReturnType<typeof checkSession> | null = null;
 if (typeof window !== "undefined") {
   if (isDemoPath(location.pathname) && (!location.hash || location.hash === "#/")) {
     history.replaceState(null, "", `${DEMO_PATH}#/salidas`);
@@ -113,6 +113,7 @@ function AppContent() {
   const t = SHARED_COPY[locale];
   const [route, setRoute] = useState<Route>(() => parseHash());
   const [uid, setUid] = useState<string | null | undefined>(undefined);
+  const [hasDemoProfile, setHasDemoProfile] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const sessionVersion = useRef(0);
 
@@ -121,8 +122,11 @@ function AppContent() {
     setAuthError(null);
     const pending = bootSession ?? checkSession();
     bootSession = null;
-    void pending.then((id) => {
-      if (version === sessionVersion.current) setUid(id);
+    void pending.then((session) => {
+      if (version === sessionVersion.current) {
+        setUid(session.uid);
+        setHasDemoProfile(session.hasDemoProfile);
+      }
     }).catch((error) => {
       if (version === sessionVersion.current) setAuthError(errorMessage(error));
     });
@@ -184,8 +188,12 @@ function AppContent() {
     );
   }
   if (uid === undefined) return fallback;
-  if (isDemoLocation() && uid === null && requiresSessionToRender(route)) {
-    return <Suspense fallback={fallback}><DemoEntry onSession={onSession} /></Suspense>;
+  if (needsDemoEntry(route, uid, hasDemoProfile, isDemoLocation())) {
+    return (
+      <Suspense fallback={fallback}>
+        <DemoEntry onSession={(id) => { onSession(id); setHasDemoProfile(true); }} />
+      </Suspense>
+    );
   }
 
   return (

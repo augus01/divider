@@ -3,7 +3,7 @@ import { isIP } from "node:net";
 import type { IncomingMessage } from "node:http";
 import { DEMO_HEADER } from "../../src/shared/demo.ts";
 import { HttpError } from "../http.ts";
-import { authAdmin, backendAuth, consumeRateLimit, type Backend } from "./backend.ts";
+import { authAdmin, backendAuth, consumeRateLimit, userData, type Backend } from "./backend.ts";
 
 const cookiePattern = /^(?:__Host-|__Secure-)?amplifygen3\.session_token=[^;,\s]+$/;
 const DEMO_COOKIE = "divider_demo_session";
@@ -13,8 +13,19 @@ const tokenExpiryMarginMs = 5_000;
 type TokenEntry = { pending?: Promise<string>; cached?: { token: string; until: number } };
 const tokens = new Map<string, TokenEntry>();
 
-function isDemoRequest(req: Pick<IncomingMessage, "headers">) {
+export function isDemoRequest(req: Pick<IncomingMessage, "headers">) {
   return req.headers[DEMO_HEADER] === "1";
+}
+
+/** El perfil demo existe si la sesión demo ya tiene su grupo de prueba (creado solo por create_demo_profile). */
+export async function hasDemoProfile(config: Backend, req: IncomingMessage, uid: string) {
+  const token = await getUserToken(config, req, true);
+  const route = `groups?select=id&created_by=eq.${encodeURIComponent(uid)}&is_demo=eq.true&limit=1`;
+  const result = await userData(config, token, route, { method: "GET" });
+  if (result.status === 401) throw new HttpError(401, "Tu sesión venció.");
+  if (!result.ok) throw new HttpError(502, "No pudimos leer tu sesión.");
+  const rows = await result.json() as unknown;
+  return Array.isArray(rows) && rows.length > 0;
 }
 
 function sessionCookie(req: Pick<IncomingMessage, "headers">) {

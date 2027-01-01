@@ -67,7 +67,7 @@ La demo que se abre desde el landing o desde «Mis salidas» hoy comparte la mis
 - Si no hay sesión demo válida, se crea un invitado nuevo con el mismo mecanismo actual; ese invitado es el dueño del perfil demo.
 - Las llamadas normales no envían la cabecera y siguen usando solo la sesión normal. Las llamadas demo no pueden leer ni escribir datos de la sesión normal.
 - La cookie demo es de sesión: recargar `/demo` conserva el mismo perfil; cerrar el navegador la elimina y la próxima visita crea un perfil nuevo. Los datos demo del invitado desechable se siguen purgando a las 24 horas.
-- Las salidas nuevas creadas dentro de `/demo` se crean con `is_demo = true` (el parámetro ya existe en `create_bill`), así quedan marcadas como demo y se purgan con el mismo plazo de 24 horas.
+- Las salidas nuevas creadas dentro de `/demo` —desde Mis salidas o desde un grupo— se crean con `is_demo = true`, así quedan marcadas como demo y se purgan con el mismo plazo de 24 horas.
 
 ### Dentro de /demo
 

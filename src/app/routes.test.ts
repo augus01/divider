@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isTableRoute, parseHash, requiresSessionToRender, skeletonForRoute } from "./routes";
+import { isTableRoute, needsDemoEntry, parseHash, requiresSessionToRender, skeletonForRoute } from "./routes";
 
 describe("routes", () => {
   it("parsea rutas de invitación, salidas, grupos y vistas de salida", () => {
@@ -36,5 +36,15 @@ describe("routes", () => {
     expect(skeletonForRoute({ name: "ronda", billId: "b-1" }).variant).toBe("lobby");
     expect(skeletonForRoute({ name: "join", code: "123456" }).variant).toBe("join");
     expect(skeletonForRoute({ name: "salidas" })).toEqual({ variant: "salidas", label: "Cargando tus salidas…" });
+  });
+
+  it("pide la entrada demo si falta sesión o si el perfil demo aún no existe en Mis salidas", () => {
+    expect(needsDemoEntry({ name: "salidas" }, null, false, true)).toBe(true);
+    expect(needsDemoEntry({ name: "salidas" }, "u1", false, true)).toBe(true);
+    expect(needsDemoEntry({ name: "salidas" }, "u1", true, true)).toBe(false);
+    expect(needsDemoEntry({ name: "salidas" }, "u1", false, false)).toBe(false);
+    expect(needsDemoEntry({ name: "group", groupId: "g1" }, "u1", false, true)).toBe(false);
+    expect(needsDemoEntry({ name: "group", groupId: "g1" }, null, false, true)).toBe(true);
+    expect(needsDemoEntry({ name: "join", code: "ABC123" }, null, false, true)).toBe(false);
   });
 });

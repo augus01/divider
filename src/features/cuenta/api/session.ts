@@ -3,12 +3,14 @@ import { failureMessage } from "@/shared/errors";
 import { SHARED_COPY } from "@/shared/i18n";
 import { getLocale } from "@/shared/locale";
 
-let checking: Promise<string | null> | undefined;
+export type SessionInfo = { uid: string | null; hasDemoProfile: boolean };
 
-export function checkSession(): Promise<string | null> {
-  checking ??= api<{ uid: string | null }>("session").then(({ data, error }) => {
+let checking: Promise<SessionInfo> | undefined;
+
+export function checkSession(): Promise<SessionInfo> {
+  checking ??= api<{ uid: string | null; hasDemoProfile?: boolean }>("session").then(({ data, error }) => {
     if (error) throw new Error(failureMessage(error, SHARED_COPY[getLocale()].sessionCheckError));
-    return data.uid;
+    return { uid: data.uid, hasDemoProfile: Boolean(data.hasDemoProfile) };
   }).finally(() => { checking = undefined; });
   return checking;
 }

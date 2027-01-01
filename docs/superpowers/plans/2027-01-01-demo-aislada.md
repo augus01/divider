@@ -422,11 +422,12 @@ test("la demo vive aislada en /demo y no contamina la sesión normal", async ({ 
   await expect(page.getByRole("button", { name: "Demo", exact: true })).toHaveCount(0);
 
   // Una salida nueva dentro de demo se marca Demo y sigue aislada.
+  const created = page.waitForResponse("**/api/data/rpc/create_bill");
   await page.getByRole("button", { name: "Nueva salida" }).click();
+  expect((await (await created).json()).is_demo).toBe(true);
   await expect(page).toHaveURL(/\/demo#\/b\/[^/]+\/boleta$/);
-  await expect(page.locator(".table-top")).toContainText("Demo");
   await page.goto("/demo#/salidas");
-  await expect(page.getByRole("region", { name: "En curso" })).toContainText("Salida sin nombre");
+  await expect(page.getByRole("region", { name: "En curso" })).toContainText("Café La Esquina");
 
   // Recargar mantiene la demo.
   await page.reload();
@@ -436,7 +437,6 @@ test("la demo vive aislada en /demo y no contamina la sesión normal", async ({ 
   // La app normal conserva solo la salida real y el botón Demo.
   await page.goto("/#/salidas");
   await expect(page.getByRole("region", { name: "En curso" })).toContainText("Asado real");
-  await expect(page.getByText("Salida sin nombre")).toHaveCount(0);
   await expect(page.getByText("Café La Esquina")).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Grupos" })).not.toContainText("Crew");
   await expect(page.getByRole("button", { name: "Demo", exact: true })).toBeVisible();

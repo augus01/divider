@@ -160,6 +160,27 @@ describe("sesión invitada", () => {
     expect(reused.headers.has("set-cookie")).toBe(false);
     expect(mocks.create).toHaveBeenCalledTimes(1);
   });
+
+  it("informa si la sesión demo ya tiene perfil", async () => {
+    const demoPair = "amplifygen3.session_token=demo-token";
+    const demoCookie = `divider_demo_session=${Buffer.from(demoPair, "utf8").toString("base64url")}`;
+
+    mocks.data.mockResolvedValueOnce(payload([{ id: "g1" }]));
+    const withProfile = await fetch(`${origin}/api/session`, {
+      headers: { cookie: demoCookie, "x-divider-demo": "1" },
+    });
+    expect(await withProfile.json()).toEqual({ uid: "guest", hasDemoProfile: true });
+    const [calledUrl] = mocks.data.mock.calls[0] as [URL];
+    expect(calledUrl.pathname).toBe("/rest/groups");
+    expect(calledUrl.searchParams.get("created_by")).toBe("eq.guest");
+    expect(calledUrl.searchParams.get("is_demo")).toBe("eq.true");
+
+    mocks.data.mockResolvedValueOnce(payload([]));
+    const withoutProfile = await fetch(`${origin}/api/session`, {
+      headers: { cookie: demoCookie, "x-divider-demo": "1" },
+    });
+    expect(await withoutProfile.json()).toEqual({ uid: "guest", hasDemoProfile: false });
+  });
 });
 
 describe("API de datos y boletas", () => {

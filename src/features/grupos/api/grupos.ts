@@ -1,5 +1,6 @@
 import type { Bill } from "@/features/cuenta";
 import { readRows, rpc } from "@/infrastructure/http";
+import { isDemoLocation } from "@/shared/demo";
 import { failureMessage } from "@/shared/errors";
 import { getLocale } from "@/shared/locale";
 import type { Group, GroupLedger, GroupSummaryItem } from "../domain/balance";
@@ -34,7 +35,9 @@ export function joinGroup(code: string, memberName: string) {
 }
 
 export function createGroupBill(groupId: string) {
-  return rpc<Bill>("create_group_bill", { p_group_id: groupId });
+  return isDemoLocation()
+    ? rpc<Bill>("create_group_bill", { p_group_id: groupId, p_is_demo: true })
+    : rpc<Bill>("create_group_bill", { p_group_id: groupId });
 }
 
 export function joinGroupBill(billId: string) {

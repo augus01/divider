@@ -71,6 +71,12 @@ export function requiresSessionToRender(route: Route): boolean {
     && route.name !== "joinGroup";
 }
 
+/** En demo se pide la entrada si falta sesión o si Mis salidas aún no tiene perfil demo. */
+export function needsDemoEntry(route: Route, uid: string | null, hasDemoProfile: boolean, demo: boolean): boolean {
+  if (!demo || !requiresSessionToRender(route)) return false;
+  return uid === null || (route.name === "salidas" && !hasDemoProfile);
+}
+
 export function skeletonForRoute(route: Route, locale: Locale = "es"): { variant: SkeletonVariant; label: string } {
   const t = SHARED_COPY[locale];
   switch (route.name) {
