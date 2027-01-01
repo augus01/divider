@@ -1,3 +1,5 @@
+import { isDemoLocation } from "@/shared/demo";
+
 export type ApiError = { message: string; code?: string; details?: string; status?: number; retryAfterMs?: number };
 type Result<T> = { data: T; error: null } | { data: null; error: ApiError };
 
@@ -9,7 +11,13 @@ function retryAfterMs(header: string | null) {
 
 async function request<T>(path: string, init?: RequestInit, binary = false): Promise<Result<T>> {
   try {
-    const response = await fetch(`/api/${path}`, { ...init, credentials: "same-origin" });
+    const baseHeaders = init?.headers as Record<string, string> | undefined;
+    const headers = isDemoLocation() ? { "X-Divider-Demo": "1", ...baseHeaders } : baseHeaders;
+    const response = await fetch(`/api/${path}`, {
+      ...init,
+      ...(headers ? { headers } : {}),
+      credentials: "same-origin",
+    });
     if (!response.ok) {
       const body = await response.json().catch(() => null) as (Partial<ApiError> & { error?: string }) | null;
       return { data: null, error: {

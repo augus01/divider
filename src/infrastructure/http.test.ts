@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { photo, readRows, writeData } from "./http";
+import { api, photo, readRows, writeData } from "./http";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -53,4 +53,20 @@ it.each([
   await expect(readRows("items", {})).resolves.toMatchObject({
     data: null, error: { status: 429, code: "THROTTLED", retryAfterMs },
   });
+});
+
+it("agrega la cabecera demo solo cuando el pathname es /demo", async () => {
+  vi.stubGlobal("location", { pathname: "/demo" });
+  const fetcher = vi.fn().mockResolvedValue(Response.json({ uid: "demo" }));
+  vi.stubGlobal("fetch", fetcher);
+
+  await api("session");
+  expect(fetcher).toHaveBeenCalledWith("/api/session", expect.objectContaining({
+    credentials: "same-origin", headers: { "X-Divider-Demo": "1" },
+  }));
+
+  await photo("receipts/bill/first/photo");
+  expect(fetcher).toHaveBeenLastCalledWith("/api/receipts/bill/first/photo", expect.objectContaining({
+    credentials: "same-origin", headers: { "X-Divider-Demo": "1" },
+  }));
 });
