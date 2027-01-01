@@ -8,7 +8,7 @@ Divider compite en **Daily life enhancement** (`#daily-life-enhancement`), una d
 
 **Fortalezas:** es un producto terminado y poco común para el tamaño del equipo. No es solo un divisor de cuentas: incluye OCR de boletas chilenas con validación aritmética, varias boletas por salida, ítems por unidad, propinas, quién pagó cada boleta, liquidación de transferencias, datos bancarios parseados, resumen para WhatsApp, grupos recurrentes con saldo acumulado, minijuegos con recargos, modo demo con amigos simulados, interfaz en español e inglés, pruebas automatizadas y observabilidad con métricas propias en CloudWatch. La ejecución técnica está por sobre el promedio de un hackathon.
 
-**Debilidades y riesgos:** el requisito «app en vivo en una URL pública» todavía no está verificado desde el repositorio; la prueba de la skill en el AWS Agent Toolkit necesita una evidencia más directa; el video, el artículo y la etiqueta de categoría aún no existen; y la categoría Daily life enhancement suele estar muy disputada por apps de consumo. También hay que revisar con cuidado la regla de **trabajo original** antes de enviar (ver riesgos).
+**Debilidades y riesgos:** el despliegue está listo según el equipo, aunque falta registrar la URL pública y probar el flujo completo contra AWS real; la prueba de la skill en el AWS Agent Toolkit necesita una evidencia más directa; el video, el artículo y la etiqueta de categoría aún no existen; y la categoría Daily life enhancement suele estar muy disputada por apps de consumo. El trabajo original quedó aclarado: el primer commit del repositorio es del 10 de diciembre, dentro del periodo iniciado el 7 de diciembre.
 
 **Veredicto cualitativo:** con todos los requisitos formales cumplidos y una app en vivo impecable, la probabilidad de pasar el Gate 1 (top 100) es alta y la de llegar a finalistas (top 50) es razonable. Llegar a los 10 ganadores (2 por categoría) exige además una narrativa memorable y una demo sin fallas. La buena noticia es que el producto ya tiene la materia prima; lo que falta es **desplegar, medir, contar la historia y entregar a tiempo**.
 
@@ -54,7 +54,7 @@ Si Divider queda entre los 50, esa semana vale oro. Conviene llegar con una list
 | Video demo de menos de 3 minutos | Pendiente | Grabar con el guion de la sección 5; subir a una plataforma pública o como archivo en el repo; verificar que se reproduzca sin iniciar sesión | Requisito obligatorio |
 | Artículo de 500+ palabras | Pendiente | Escribir 700 a 900 palabras con el esquema de la sección 6, incluyendo costo real medido | Requisito obligatorio |
 | Etiqueta de categoría | Definida en `docs/HACKATHON.md`: `#daily-life-enhancement` | Marcar una sola etiqueta en el proyecto en Builder Center | Asignación incorrecta de categoría |
-| Trabajo original | El repo menciona una migración desde Supabase y cambios hechos durante el hackathon | Revisar el texto exacto de las reglas sobre trabajo original y publicaciones previas; dejar claro qué se construyó durante el evento y evitar presentar como nuevo algo ya publicado | Riesgo de descalificación; hay que resolverlo antes de invertir tiempo en el resto |
+| Trabajo original | El equipo confirmó que el trabajo partió con el primer commit (`d60d46a`, 2026-12-10), dentro del periodo de la competencia iniciado el 7 de diciembre; el despliegue está listo | Dejar la conclusión en la entrega y no presentar como nuevo nada anterior al evento | Resuelto según el equipo |
 
 ## 4. Plan de los próximos 14 días
 
@@ -62,7 +62,7 @@ Prioridad P0: sin esto no hay entrega válida. Prioridad P1: sube el puntaje de 
 
 ### Días 1 y 2 (1 y 2 de enero)
 
-- [P0] Leer las reglas oficiales sobre trabajo original y elegibilidad, y dejar una nota en `docs/HACKATHON.md` con la conclusión.
+- [P0] Trabajo original: confirmado por el equipo (primer commit del 10 de diciembre, dentro del periodo); dejar la nota en la entrega.
 - [P0] Verificar en la cuenta AWS el estado de la app `divider`, sus entornos `preview` y `production`, las integraciones `divider-receipts` y el acceso a modelo de Nova Pro.
 - [P0] Grabar la evidencia del AWS Agent Toolkit: skill de Amplify instalada, uso en el proyecto y vínculo con el commit fijado.
 - [P1] Configurar un presupuesto o alerta de costo en AWS para no llevarse sorpresas.
@@ -142,7 +142,7 @@ No inventar cifras de costo: el jurado puede contrastarlas y la sección de cost
 |---|---|---|
 | La URL en vivo no existe, no carga o se cae durante el juicio | Muy alto: requisito eliminatorio | Desplegar en `production`, mantener la app viva hasta la semana del 22 de febrero, revisar en incógnito a diario y tener la alarma de 5xx activa |
 | Bedrock falla en la cuenta (permisos, región, acceso al modelo, cuota) | Muy alto: se cae el flujo principal | Verificar la integración y la activación del modelo en la cuenta antes de grabar; probar una boleta real; conservar el error con «Reintentar» |
-| Regla de trabajo original no se cumple | Muy alto: descalificación | Leer las reglas oficiales y documentar el alcance construido durante el hackathon; consultar a la organización si queda duda |
+| Regla de trabajo original no se cumple | Muy alto: descalificación | El equipo confirmó que el primer commit (`d60d46a`, 2026-12-10) cae dentro del periodo; conservar esa evidencia en la entrega |
 | Prueba de la skill en el Agent Toolkit poco convincente | Alto: requisito obligatorio | Grabar la instalación y el uso, enlazar `docs/AMPLIFY_SKILL_PROOF.md` y el commit fijado desde el README y la entrega |
 | Categoría saturada de apps de cuentas | Medio: en Gate 2 y 3 compite con muchas ideas parecidas | Diferenciar con demo en vivo, impacto concreto, giro de los juegos y costo medido; evitar el cliché de «Splitwise pero…» |
 | Costos fuera de la capa gratuita | Medio | Presupuesto con alerta, tope de 10 métricas propias ya respetado, retención de datos ya implementada, revisar retención de logs |
@@ -152,7 +152,7 @@ No inventar cifras de costo: el jurado puede contrastarlas y la sección de cost
 
 ## 9. Lista de verificación antes de enviar
 
-- [ ] Reglas oficiales leídas, en especial elegibilidad y trabajo original.
+- [x] Trabajo original confirmado con el equipo: primer commit del 10 de diciembre, dentro del periodo iniciado el 7 de diciembre.
 - [ ] Prueba de la skill de Amplify en el AWS Agent Toolkit enlazada desde el README y la entrega.
 - [ ] App desplegada en AWS Amplify, en plan o uso dentro de la capa gratuita, con URL pública en el README.
 - [ ] Prueba real de boleta con OCR, dos invitados, cierre, resumen, datos de transferencia y marca de pago.
