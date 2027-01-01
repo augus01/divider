@@ -2,7 +2,9 @@ import { useRef, useState, type MouseEvent } from "react";
 import { LanguageToggle } from "@/components/LanguageToggle";
 import { Brand } from "@/components/Logo";
 import { NewBillSheet } from "@/features/salidas";
+import { isDemoLocation } from "@/shared/demo";
 import { setLocale } from "@/shared/locale";
+import { goDemo } from "@/shared/navigation";
 import { BILL_DAYS, PAYOUT_DAYS, RECEIPT_PHOTO_DAYS } from "@/shared/retention";
 import { useLocale } from "@/shared/useLocale";
 import { GamesShowcase } from "../components/GamesShowcase";
@@ -19,8 +21,8 @@ const scrollTo = (id: string) => (e: MouseEvent) => { e.preventDefault(); docume
 export function Home({ onSession }: { onSession: (uid: string) => void }) {
   const locale = useLocale();
   const t = HOME_COPY[locale];
-  const [ask, setAsk] = useState<{ trigger: HTMLButtonElement; demo: boolean } | null>(null);
-  const start = (trigger: HTMLButtonElement, demo = false) => setAsk({ trigger, demo });
+  const [ask, setAsk] = useState<{ trigger: HTMLButtonElement } | null>(null);
+  const start = (trigger: HTMLButtonElement) => setAsk({ trigger });
   const screensRef = useRef<HTMLDivElement>(null);
   const moveScreens = (direction: number) => {
     const el = screensRef.current;
@@ -54,7 +56,7 @@ export function Home({ onSession }: { onSession: (uid: string) => void }) {
             <p className="lede" style={{ marginTop: 12 }}>{t.heroLede}</p>
             <div className="hero-ctas" style={{ marginTop: 16, display: "flex", flexDirection: "column", gap: 12 }}>
               <button className="btn btn-primary" aria-haspopup="dialog" onClick={(e) => start(e.currentTarget)}>{t.newOuting}</button>
-              <button className="btn btn-brasa" aria-haspopup="dialog" onClick={(e) => start(e.currentTarget, true)}>{t.tryDemo}</button>
+              {!isDemoLocation() && <button className="btn btn-brasa" onClick={goDemo}>{t.tryDemo}</button>}
               <a href="#/salidas" className="btn btn-ghost hero-see-outings">{t.seeMyOutings}</a>
             </div>
             <p className="eyebrow show-d hero-hint">{t.noSignupDesktop}</p>
@@ -140,7 +142,7 @@ export function Home({ onSession }: { onSession: (uid: string) => void }) {
         onNewOuting={(trigger) => start(trigger)}
       />
 
-      {ask && <NewBillSheet trigger={ask.trigger} demo={ask.demo} onSession={onSession} onDismiss={() => setAsk(null)} />}
+      {ask && <NewBillSheet trigger={ask.trigger} onSession={onSession} onDismiss={() => setAsk(null)} />}
     </div>
   );
 }

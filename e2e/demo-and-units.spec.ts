@@ -20,11 +20,13 @@ test("demo con amigos simulados en vivo, pasos 1–2 de 2, soltar unidades limpi
   await expect(page.locator(".logo-loader")).toHaveCount(0);
 
   await page.getByRole("button", { name: "Demo", exact: true }).click();
+  await expect(page).toHaveURL(/\/demo#\/salidas$/);
   await page.getByLabel("Tu nombre").fill("Augusto");
   await page.getByRole("button", { name: "Continuar" }).click();
+  await expect(page.getByRole("heading", { name: "Mis salidas" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Demo", exact: true })).toHaveCount(0);
 
   // El perfil de prueba trae un grupo y salidas demo activas y cerradas.
-  await expect(page.getByRole("heading", { name: "Mis salidas" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Grupos" })).toContainText("Crew");
   await expect(page.getByRole("region", { name: "En curso" })).toContainText("Café La Esquina");
   await expect(page.getByRole("region", { name: "En curso" })).toContainText("Pizzería El Horno");
@@ -121,13 +123,15 @@ test("demo con amigos simulados en vivo, pasos 1–2 de 2, soltar unidades limpi
   await expect(transfers.getByText("Pagado", { exact: true })).toBeVisible({ timeout: 8000 });
   await expect(transfers.getByText("Pendiente", { exact: true })).toHaveCount(2);
 
-  // En Mis salidas, la salida queda marcada como «Demo» y desde / se llega en 1 toque.
+  // En Mis salidas la salida queda marcada como «Demo»; la app normal no muestra nada de la demo.
   await page.getByRole("link", { name: "Mis salidas" }).click();
   await expect(page.getByRole("heading", { name: "Mis salidas" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Anteriores" })).toContainText("Demo");
   await page.goto("/");
   await page.getByRole("link", { name: "Mis salidas", exact: true }).click();
-  await expect(page.getByRole("region", { name: "Anteriores" })).toContainText("Café La Esquina");
+  await expect(page.getByRole("heading", { name: "Mis salidas" })).toBeVisible();
+  await expect(page.getByText("Café La Esquina")).toHaveCount(0);
+  await expect(page.getByText("Todavía no tienes salidas.")).toBeVisible();
 });
 
 test("juegos en la demo: Cata, Benja y Sofi dan Listo solos y juegan Reflejos, Ruleta y Cara o sello aplicando recargo", async ({ page }) => {
@@ -135,6 +139,7 @@ test("juegos en la demo: Cata, Benja y Sofi dan Listo solos y juegan Reflejos, R
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await page.getByRole("button", { name: "Demo", exact: true }).click();
+  await expect(page).toHaveURL(/\/demo#\/salidas$/);
   await page.getByLabel("Tu nombre").fill("Augusto");
   await page.getByRole("button", { name: "Continuar" }).click();
   await page.getByRole("link", { name: /Café La Esquina/ }).click();

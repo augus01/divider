@@ -9,8 +9,8 @@ import { useNewBill } from "../hooks/useNewBill";
 type Mode = "new" | "join";
 
 /** Pide el nombre antes de abrir una salida nueva o de unirse con un código. */
-export function NewBillSheet({ trigger, demo, onDismiss, onSession }: {
-  trigger: HTMLButtonElement; demo: boolean; onDismiss: () => void; onSession: (uid: string) => void;
+export function NewBillSheet({ trigger, onDismiss, onSession }: {
+  trigger: HTMLButtonElement; onDismiss: () => void; onSession: (uid: string) => void;
 }) {
   const locale = useLocale();
   const t = SALIDAS_COPY[locale];
@@ -46,36 +46,34 @@ export function NewBillSheet({ trigger, demo, onDismiss, onSession }: {
     }
     if (!n) return setCreateError(t.nameRequired);
     storedName.set(n);
-    void create(n, demo);
+    void create(n);
   }
 
   return (
     <ModalSheet labelledBy="ask-title" trigger={trigger} onDismiss={onDismiss} dismissible={!busy}>
       <form className="sheet" onSubmit={(e) => { e.preventDefault(); submit(); }}>
-        {!demo && (
-          <div className="tabs" role="tablist" aria-label={t.sheetModeAria}>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === "new"}
-              className={`tab${mode === "new" ? " on" : ""}`}
-              onClick={() => switchMode("new")}
-              disabled={busy}
-            >
-              {t.newOuting}
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === "join"}
-              className={`tab${mode === "join" ? " on" : ""}`}
-              onClick={() => switchMode("join")}
-              disabled={busy}
-            >
-              {t.joinMode}
-            </button>
-          </div>
-        )}
+        <div className="tabs" role="tablist" aria-label={t.sheetModeAria}>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === "new"}
+            className={`tab${mode === "new" ? " on" : ""}`}
+            onClick={() => switchMode("new")}
+            disabled={busy}
+          >
+            {t.newOuting}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === "join"}
+            className={`tab${mode === "join" ? " on" : ""}`}
+            onClick={() => switchMode("join")}
+            disabled={busy}
+          >
+            {t.joinMode}
+          </button>
+        </div>
         <h2 id="ask-title" style={{ fontSize: 28, letterSpacing: "-.03em" }}>
           {mode === "join" ? t.joinTitle : t.askTitle}
         </h2>

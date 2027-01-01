@@ -3,8 +3,10 @@ import { LanguageToggle } from "@/components/LanguageToggle";
 import { Brand } from "@/components/Logo";
 import { ScreenSkeleton } from "@/components/ScreenSkeleton";
 import { GroupsSection } from "@/features/grupos";
+import { isDemoLocation } from "@/shared/demo";
 import { money } from "@/shared/format";
 import { setLocale } from "@/shared/locale";
+import { goDemo } from "@/shared/navigation";
 import { storedName } from "@/shared/storedName";
 import { useLocale } from "@/shared/useLocale";
 import { DeleteSalida } from "../components/DeleteSalida";
@@ -22,7 +24,7 @@ export function Salidas({ uid, onSession }: { uid: string | null; onSession: (ui
   const t = SALIDAS_COPY[locale];
   const { salidas, loading, error: loadError, retry, removeSalida } = useSalidas(uid);
   const { busy, error, create } = useNewBill(onSession);
-  const [ask, setAsk] = useState<{ trigger: HTMLButtonElement; demo: boolean } | null>(null);
+  const [ask, setAsk] = useState<{ trigger: HTMLButtonElement } | null>(null);
   const open = salidas.filter((s) => s.status !== "closed");
   const past = salidas.filter((s) => s.status === "closed");
 
@@ -33,10 +35,10 @@ export function Salidas({ uid, onSession }: { uid: string | null; onSession: (ui
   };
   const title = (s: Salida) => s.merchant?.trim() || t.unnamedOuting;
 
-  function nueva(trigger: HTMLButtonElement, demo = false) {
+  function nueva(trigger: HTMLButtonElement) {
     const name = storedName.get().trim();
-    if (name) void create(name, demo);
-    else setAsk({ trigger, demo });
+    if (name) void create(name);
+    else setAsk({ trigger });
   }
 
   if (loading) return <ScreenSkeleton variant="salidas" label={t.loadingOutings} />;
@@ -48,7 +50,7 @@ export function Salidas({ uid, onSession }: { uid: string | null; onSession: (ui
         <header className="topbar salidas-top">
           <Brand />
           <div className="topbar-right">
-            <button className="btn btn-brasa btn-sm salidas-code" onClick={(e) => nueva(e.currentTarget, true)} disabled={busy}>{t.tryDemo}</button>
+            {!isDemoLocation() && <button className="btn btn-brasa btn-sm salidas-code" type="button" onClick={goDemo}>{t.tryDemo}</button>}
             <LanguageToggle locale={locale} onChange={setLocale} />
           </div>
         </header>
@@ -145,7 +147,7 @@ export function Salidas({ uid, onSession }: { uid: string | null; onSession: (ui
         <p className="salidas-help muted">{t.firstTime} <a href="#/como-funciona">{t.howItWorks}</a></p>
       </div>
     </div>
-    {ask && <NewBillSheet trigger={ask.trigger} demo={ask.demo} onSession={onSession} onDismiss={() => setAsk(null)} />}
+    {ask && <NewBillSheet trigger={ask.trigger} onSession={onSession} onDismiss={() => setAsk(null)} />}
     </>
   );
 }

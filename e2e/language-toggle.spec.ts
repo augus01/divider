@@ -95,10 +95,12 @@ test("full English journey for AWS judges: demo, table navbars at 320-1280px, mi
 
   // 1. Demo profile and outing flow in English (My outings -> Dividir -> Review -> QR -> Minigames lobby & practice).
   await page.getByRole("button", { name: "Demo", exact: true }).click();
+  await expect(page).toHaveURL(/\/demo#\/salidas$/);
   await page.getByLabel("Your name", { exact: true }).fill("Alex");
   await page.getByRole("button", { name: "Continue" }).click();
 
   await expect(page.getByRole("heading", { name: "My outings" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Demo", exact: true })).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Groups" })).toContainText("Crew");
   await expect(page.getByRole("region", { name: "In progress" })).toContainText("Café La Esquina");
   await expect(page.getByRole("region", { name: "Past outings" })).toContainText("Fuente La Chilena");
