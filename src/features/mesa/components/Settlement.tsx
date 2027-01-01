@@ -50,7 +50,7 @@ export function Settlement({ mesa, pagos, actions = false }: Props) {
         const details = breakdown.byTransfer[index] ?? [];
         return (
           <div key={`${tr.from}-${tr.to}`} role="group" aria-label={`${before} ${amount} ${after}`.trim()} className="transfer">
-            <details className="transfer-item" open={actions || undefined}>
+            <details className="transfer-item">
               <summary className="transfer-line">
                 <p>{before} <strong className="num">{amount}</strong> {after}</p>
                 <span className="transfer-meta">

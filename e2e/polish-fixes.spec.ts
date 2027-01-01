@@ -93,6 +93,9 @@ test("Resumen muestra una sola lista de integrantes y una única explicación de
     // En Transferencias, la línea "Pagaste $16.000..." aparece una sola vez y no repetida en las 3 transferencias.
     const transfers = page.getByRole("group", { name: "Transferencias" });
     await expect(transfers.locator(".transfer")).toHaveCount(3);
+    await expect(transfers.locator(".transfer-item[open]")).toHaveCount(0);
+    for (const line of await transfers.locator(".transfer-line").all()) await line.click();
+    await expect(transfers.locator(".transfer-item[open]")).toHaveCount(3);
     const fullText = await transfers.innerText();
     expect(fullText.match(/Pagaste \$16\.000/g)).toHaveLength(1);
     expect(fullText).toContain("La parte de Diego es $4.000");
@@ -104,6 +107,8 @@ test("Resumen muestra una sola lista de integrantes y una única explicación de
     await expect(diego.getByRole("region", { name: "Cada uno debe" }).locator(".debe-row")).toHaveCount(4, { timeout: 10_000 });
     await expect(diego.locator(".members-strip")).toHaveCount(0);
     const diegoTransfers = diego.getByRole("group", { name: "Transferencias" });
+    await expect(diegoTransfers.locator(".transfer-item[open]")).toHaveCount(0);
+    for (const line of await diegoTransfers.locator(".transfer-line").all()) await line.click();
     const diegoText = await diegoTransfers.innerText();
     expect(diegoText.match(/Tu parte es \$4\.000/g)).toHaveLength(1);
     expect(diegoText.match(/Ana pagó \$16\.000/g)).toHaveLength(1);

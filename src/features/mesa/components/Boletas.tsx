@@ -1,4 +1,3 @@
-import { PayoutCard, type PagosModel } from "@/features/pagos";
 import { money } from "@/shared/format";
 import { go } from "@/shared/navigation";
 import { useLocale } from "@/shared/useLocale";
@@ -7,9 +6,9 @@ import type { MesaModel } from "../hooks/useMesa";
 import { ReceiptDetail, ReceiptRow, UnfinishedReceipt } from "./ReceiptCards";
 
 /** Las boletas de la mesa y, dentro de cada una, sus ítems. */
-export function Boletas({ mesa, pagos }: { mesa: MesaModel; pagos: PagosModel }) {
+export function Boletas({ mesa }: { mesa: MesaModel }) {
   const t = MESA_COPY[useLocale()];
-  const { billId, uid, cur, ready, unfinished, hasItems, detail, closed, isHost, finalOf, breakdownOf, receivesMoney, missingItems, done, tipTotal } = mesa;
+  const { billId, uid, cur, ready, unfinished, hasItems, detail, closed, isHost, finalOf, breakdownOf, missingItems, done, tipTotal } = mesa;
   if (detail) return <ReceiptDetail mesa={mesa} receipt={detail} />;
   const breakdown = breakdownOf(uid);
   const statusPill = closed
@@ -43,7 +42,6 @@ export function Boletas({ mesa, pagos }: { mesa: MesaModel; pagos: PagosModel })
           ? <p className="num my-part-sub">{breakdown}</p>
           : tipTotal > 0 && <p className="my-part-sub">{t.includesTip}</p>}
       </section>
-      {receivesMoney && <PayoutCard pagos={pagos} uid={uid} closed={closed} onlyMissing />}
       {!closed && ready.length > 0 && <p className="muted" style={{ fontSize: 13, marginBottom: 12 }}>{t.openReceiptHint(ready.length > 1, hasItems)}</p>}
       {ready.length
         ? ready.map((r) => <ReceiptRow key={r.id} mesa={mesa} receipt={r} />)

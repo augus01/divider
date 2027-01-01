@@ -36,10 +36,15 @@ test("the payer leaves bank details once, friends copy them and the payer sees w
 
     // Solo se los pide a quien pagó: al cambiar el pagador, cambia a quién se los pide.
     const card = (p: Page) => p.getByRole("region", { name: "Tus datos de transferencia" });
+    await nav(page, "Resumen");
     await expect(card(page)).toBeVisible();
+    await nav(page, "Boletas");
     await page.getByRole("combobox", { name: "Quién pagó Pizzería" }).selectOption({ label: "Pedro" });
-    await expect(card(pedro)).toBeVisible();
+    await nav(page, "Resumen");
     await expect(card(page)).toHaveCount(0);
+    await nav(pedro, "Resumen");
+    await expect(card(pedro)).toBeVisible();
+    await nav(ana, "Resumen");
     await expect(card(ana)).toHaveCount(0);
     await pedro.screenshot({ path: testInfo.outputPath("payer-prompt.png") });
 
@@ -72,10 +77,11 @@ test("the payer leaves bank details once, friends copy them and the payer sees w
     await expect(form).toHaveCount(0);
     await nav(pedro, "Boletas");
     await expect(card(pedro)).toHaveCount(0);
+    await expect(pedro.getByRole("group", { name: "Transferencias" })).toHaveCount(0);
 
     // Antes del cierre los montos pueden cambiar: no se copia ni se marca nada.
     await nav(ana, "Resumen");
-    await expect(line(ana, "Le debes $12.400 a Pedro")).toBeVisible();
+    await expect(line(ana, "Debes transferir $12.400 a Pedro")).toBeVisible();
     await expect(ana.getByRole("button", { name: "Ya pagué" })).toHaveCount(0);
 
     await nav(page, "Resumen");
@@ -85,7 +91,7 @@ test("the payer leaves bank details once, friends copy them and the payer sees w
     await expect(transfers(pedro).getByText(/^Faltan por pagarte: /)).toBeVisible();
     await expect(card(pedro)).toContainText("Banco de Chile · termina en 4567");
 
-    const mine = line(ana, /a Pedro$/).filter({ hasText: /Le (debes|pagaste)/ });
+    const mine = line(ana, /a Pedro$/).filter({ hasText: /(Debes transferir|Le pagaste)/ });
     await mine.getByRole("button", { name: "Copiar" }).click();
     await expect(mine.getByRole("status")).toHaveText("Datos copiados");
     expect((await ana.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, "\n")).toBe(

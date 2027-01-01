@@ -22,11 +22,11 @@ describe("explainTransfer", () => {
 
     expect(explainTransfer({ from: "host", to: "g2", amount: 7_333 }, ctx)).toEqual([
       "Tu parte $28.667 − pagaste $20.000 (Fuente La Chilena) = te faltan $8.667.",
-      "Invitado 2 pagó $16.000 (Picada Don Lucho) − su parte $8.667 = le deben $7.333.",
+      "Invitado 2 pagó $16.000 (Picada Don Lucho) − su parte $8.667 = le deben transferir $7.333.",
     ]);
     expect(explainTransfer({ from: "host", to: "g1", amount: 1_334 }, ctx)).toEqual([
       "Tu parte $28.667 − pagaste $20.000 (Fuente La Chilena) = te faltan $8.667.",
-      "Invitado pagó $10.000 (Café La Esquina) − su parte $8.666 = le deben $1.334.",
+      "Invitado pagó $10.000 (Café La Esquina) − su parte $8.666 = le deben transferir $1.334.",
     ]);
   });
 
@@ -37,7 +37,7 @@ describe("explainTransfer", () => {
     const lines = explainTransfer({ from: "g2", to: "g1", amount: 12_400 }, ctx);
     expect(lines).toEqual([
       "Tu parte es $12.400 y no pagaste boletas.",
-      "Invitado pagó $37.200 (Pizzería) − su parte $12.400 = le deben $24.800.",
+      "Invitado pagó $37.200 (Pizzería) − su parte $12.400 = le deben transferir $24.800.",
     ]);
     expect(lines.join(" ")).not.toContain("Anfitrión");
   });
@@ -51,8 +51,8 @@ describe("explainTransfer", () => {
     const amounts = { host: 13_000, g1: 33_000 };
     const ctx = { amounts, receipts, hostId: "host", uid: "host", cur: "CLP", nameOf: nameOf("host"), receiptName };
     expect(explainTransfer({ from: "g1", to: "host", amount: 23_000 }, ctx)).toEqual([
-      "Invitado: su parte $33.000 − pagó $10.000 (Café La Esquina) = debe $23.000.",
-      "Pagaste $36.000 (Fuente La Chilena y Picada Don Lucho) − tu parte $13.000 = te deben $23.000.",
+      "Invitado: su parte $33.000 − pagó $10.000 (Café La Esquina) = debe transferir $23.000.",
+      "Pagaste $36.000 (Fuente La Chilena y Picada Don Lucho) − tu parte $13.000 = te deben transferir $23.000.",
     ]);
   });
 
@@ -62,7 +62,7 @@ describe("explainTransfer", () => {
     const ctx = { amounts, receipts, hostId: "host", uid: "g3", cur: "CLP", nameOf: nameOf("g3"), receiptName };
     expect(explainTransfer({ from: "g3", to: "g1", amount: 2_000 }, ctx)).toEqual([
       "Tu parte es $10.000 y no pagaste boletas.",
-      "Invitado pagó $12.000 (Bar) y no tuvo consumo = le deben $12.000.",
+      "Invitado pagó $12.000 (Bar) y no tuvo consumo = le deben transferir $12.000.",
       "Esta transferencia cubre $2.000 de tus $10.000 pendientes.",
     ]);
   });
@@ -79,7 +79,7 @@ describe("explainTransfers", () => {
       { from: "g3", to: "host", amount: 4_000 },
     ], ctx);
 
-    expect(breakdown.ownLine).toBe("Pagaste $16.000 (Café La Esquina) − tu parte $4.000 = te deben $12.000.");
+    expect(breakdown.ownLine).toBe("Pagaste $16.000 (Café La Esquina) − tu parte $4.000 = te deben transferir $12.000.");
     expect(breakdown.byTransfer).toEqual([
       ["La parte de Invitado es $4.000 y no pagó boletas."],
       ["La parte de Invitado 2 es $4.000 y no pagó boletas."],
@@ -105,8 +105,8 @@ describe("explainTransfers", () => {
 
     expect(breakdown.ownLine).toBe("Tu parte $28.667 − pagaste $20.000 (Fuente La Chilena) = te faltan $8.667.");
     expect(breakdown.byTransfer).toEqual([
-      ["Invitado 2 pagó $16.000 (Picada Don Lucho) − su parte $8.667 = le deben $7.333."],
-      ["Invitado pagó $10.000 (Café La Esquina) − su parte $8.666 = le deben $1.334."],
+      ["Invitado 2 pagó $16.000 (Picada Don Lucho) − su parte $8.667 = le deben transferir $7.333."],
+      ["Invitado pagó $10.000 (Café La Esquina) − su parte $8.666 = le deben transferir $1.334."],
     ]);
   });
 });

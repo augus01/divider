@@ -1344,7 +1344,9 @@ test("one table adds up several receipts into a single amount per person", async
     await expect(yourPart(guest)).toContainText("$13.000");
     await expect(yourPart(page)).toContainText("$3.000");
     await expect(guest.getByRole("button", { name: "Agregar otra boleta" })).toHaveCount(0);
-    await expect(guest.getByText("Le debes $13.000 a Cata").filter({ visible: true })).toBeVisible();
+    await openTab(guest, "Resumen");
+    await expect(guest.getByRole("group", { name: "Transferencias" })).toContainText("Debes transferir $13.000 a Cata");
+    await openTab(guest, "Boletas");
 
     // Editar una boleta no toca la otra ni sus reclamos.
     await page.getByRole("link", { name: "Ver boleta Bebidas" }).click();
@@ -1406,7 +1408,9 @@ test("each receipt shows who paid it and the table settles between several payer
     await expect(guest.getByRole("region", { name: "Bebidas" })).toContainText("Pagó Tú");
     await expect(guest.getByRole("region", { name: "Pizzería" })).toContainText("Pagó Cata");
     await expect(guest.getByRole("combobox")).toHaveCount(0);
-    await expect(page.getByText("Verás las transferencias cuando todo esté asignado.").filter({ visible: true })).toBeVisible();
+    await openTab(page, "Resumen");
+    await expect(page.getByText("Verás las transferencias cuando todo esté asignado.")).toBeVisible();
+    await openTab(page, "Boletas");
 
     // Solo el anfitrión elige quién pagó, y solo entre los miembros.
     const setPayer = await saved;
@@ -1430,14 +1434,16 @@ test("each receipt shows who paid it and the table settles between several payer
       await expect(ten).toHaveAttribute("aria-pressed", "true");
       await expect(ten).toBeEnabled();
     }
-    // Pablo consumió 13.000 y pagó 6.000; con propina de 10% le debe 7.700 a Cata.
-    await expect(page.getByRole("group", { name: "Transferencias" })).toContainText("Pablo te debe $7.700");
-    await expect(guest.getByRole("group", { name: "Transferencias" })).toContainText("Le debes $7.700 a Cata");
+    // Pablo consumió 13.000 y pagó 6.000; con propina de 10% debe transferir 7.700 a Cata.
+    await openTab(page, "Resumen");
+    await openTab(guest, "Resumen");
+    await expect(page.getByRole("group", { name: "Transferencias" })).toContainText("Pablo te debe transferir $7.700");
+    await expect(guest.getByRole("group", { name: "Transferencias" })).toContainText("Debes transferir $7.700 a Cata");
 
     await closeTable(page);
     await openTab(page, "Boletas");
     await expect(guest.getByRole("heading", { name: "Salida cerrada" })).toBeVisible();
-    await expect(guest.getByRole("group", { name: "Transferencias" })).toContainText("Le debes $7.700 a Cata");
+    await expect(guest.getByRole("group", { name: "Transferencias" })).toContainText("Debes transferir $7.700 a Cata");
     await expect(page.getByRole("region", { name: "Bebidas" })).toContainText("Pagó Pablo");
     await expect(page.getByRole("combobox")).toHaveCount(0);
   } finally {
@@ -1514,7 +1520,7 @@ test("each receipt keeps its own tip, inferred or edited, and closing shows the 
     await expect(owes.locator(".debe-row").first()).toContainText("Cata");
     await expect(owes.locator(".debe-row").first()).toContainText("Tú");
     await expect(owes.locator(".debe-row").nth(1)).toContainText("Pablo");
-    await expect(page.getByRole("group", { name: "Transferencias" }).getByText("Pablo te debe $8.500", { exact: true })).toBeVisible();
+    await expect(page.getByRole("group", { name: "Transferencias" }).getByText("Pablo te debe transferir $8.500", { exact: true })).toBeVisible();
     // Cerrar va al final, después de los integrantes y las transferencias.
     await expect(page.locator("main > section").last()).toContainText("Cerrar salida");
     await page.screenshot({ path: testInfo.outputPath("summary-open.png"), fullPage: true });

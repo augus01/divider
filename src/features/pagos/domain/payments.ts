@@ -29,7 +29,7 @@ export function transferSentence(
     if (to === uid) return [`${nameOf(from)} ${paid ? "paid" : "owes"} you`, ""];
     return [`${nameOf(from)} ${paid ? "paid" : "owes"}`, `to ${nameOf(to)}`];
   }
-  if (from === uid) return [paid ? "Le pagaste" : "Le debes", `a ${nameOf(to)}`];
-  if (to === uid) return [`${nameOf(from)} te ${paid ? "pagó" : "debe"}`, ""];
-  return [`${nameOf(from)} le ${paid ? "pagó" : "debe"}`, `a ${nameOf(to)}`];
+  if (from === uid) return [paid ? "Le pagaste" : "Debes transferir", `a ${nameOf(to)}`];
+  if (to === uid) return [`${nameOf(from)} te ${paid ? "pagó" : "debe transferir"}`, ""];
+  return [`${nameOf(from)} le ${paid ? "pagó" : "debe transferir"}`, `a ${nameOf(to)}`];
 }

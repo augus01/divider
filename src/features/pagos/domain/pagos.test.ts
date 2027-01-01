@@ -78,9 +78,9 @@ describe("pagos marcados", () => {
 
   it("habla según quién mira", () => {
     const [t] = transfers;
-    expect(transferSentence(t, "luis", nameOf, false)).toEqual(["Ana le debe", "a Pedro"]);
-    expect(transferSentence(t, "ana", nameOf, false)).toEqual(["Le debes", "a Pedro"]);
-    expect(transferSentence(t, "pedro", nameOf, false)).toEqual(["Ana te debe", ""]);
+    expect(transferSentence(t, "luis", nameOf, false)).toEqual(["Ana le debe transferir", "a Pedro"]);
+    expect(transferSentence(t, "ana", nameOf, false)).toEqual(["Debes transferir", "a Pedro"]);
+    expect(transferSentence(t, "pedro", nameOf, false)).toEqual(["Ana te debe transferir", ""]);
     expect(transferSentence(t, "ana", nameOf, true)).toEqual(["Le pagaste", "a Pedro"]);
   });
 });

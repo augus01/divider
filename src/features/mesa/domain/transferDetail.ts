@@ -63,7 +63,7 @@ function debtorLine(userId: string, ctx: TransferContext, byUser: Map<string, Pa
       ? `Tu parte ${money(due, cur)} − pagaste ${money(paid, cur)} (${receipts}) = te faltan ${money(debt, cur)}.`
       : `Tu parte es ${money(due, cur)} y no pagaste boletas.`
     : paid > 0
-      ? `${nameOf(userId)}: su parte ${money(due, cur)} − pagó ${money(paid, cur)} (${receipts}) = debe ${money(debt, cur)}.`
+      ? `${nameOf(userId)}: su parte ${money(due, cur)} − pagó ${money(paid, cur)} (${receipts}) = debe transferir ${money(debt, cur)}.`
       : `La parte de ${nameOf(userId)} es ${money(due, cur)} y no pagó boletas.`;
   return { line, debt };
 }
@@ -87,11 +87,11 @@ function creditorLine(userId: string, ctx: TransferContext, byUser: Map<string, 
   }
   const line = userId === uid
     ? due > 0
-      ? `Pagaste ${money(paid, cur)} (${receipts}) − tu parte ${money(due, cur)} = te deben ${money(credit, cur)}.`
-      : `Pagaste ${money(paid, cur)} (${receipts}) y no tuviste consumo = te deben ${money(credit, cur)}.`
+      ? `Pagaste ${money(paid, cur)} (${receipts}) − tu parte ${money(due, cur)} = te deben transferir ${money(credit, cur)}.`
+      : `Pagaste ${money(paid, cur)} (${receipts}) y no tuviste consumo = te deben transferir ${money(credit, cur)}.`
     : due > 0
-      ? `${nameOf(userId)} pagó ${money(paid, cur)} (${receipts}) − su parte ${money(due, cur)} = le deben ${money(credit, cur)}.`
-      : `${nameOf(userId)} pagó ${money(paid, cur)} (${receipts}) y no tuvo consumo = le deben ${money(credit, cur)}.`;
+      ? `${nameOf(userId)} pagó ${money(paid, cur)} (${receipts}) − su parte ${money(due, cur)} = le deben transferir ${money(credit, cur)}.`
+      : `${nameOf(userId)} pagó ${money(paid, cur)} (${receipts}) y no tuvo consumo = le deben transferir ${money(credit, cur)}.`;
   return { line, credit };
 }
 
@@ -108,7 +108,7 @@ function partialLine(transfer: Transfer, fromDebt: number, toCredit: number, ctx
   return transfer.from === uid
     ? `Esta transferencia cubre ${money(transfer.amount, cur)} de tus ${money(fromDebt, cur)} pendientes.`
     : transfer.to === uid
-      ? `Esta transferencia cubre ${money(transfer.amount, cur)} de los ${money(toCredit, cur)} que te deben.`
+      ? `Esta transferencia cubre ${money(transfer.amount, cur)} de los ${money(toCredit, cur)} que te deben transferir.`
       : `Esta transferencia cubre ${money(transfer.amount, cur)} del saldo pendiente.`;
 }
 

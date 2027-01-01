@@ -1,11 +1,9 @@
 import type { Member } from "@/features/cuenta";
-import type { PagosModel } from "@/features/pagos";
 import { money } from "@/shared/format";
 import { useLocale } from "@/shared/useLocale";
 import { MESA_COPY } from "../domain/copy";
 import { describeLines } from "../domain/tableView";
 import type { MesaModel } from "../hooks/useMesa";
-import { Settlement } from "./Settlement";
 
 /** Total de una persona. Al tocarla se ve qué lo compone. Con `featured`, la propia va destacada y abierta. */
 export function PersonRow({ mesa, member: m, featured = false }: { mesa: MesaModel; member: Member; featured?: boolean }) {
@@ -50,7 +48,7 @@ export function PersonRow({ mesa, member: m, featured = false }: { mesa: MesaMod
 }
 
 /** Lo que debe o paga cada persona, con su detalle. */
-export function EveryoneOwes({ mesa, pagos }: { mesa: MesaModel; pagos: PagosModel }) {
+export function EveryoneOwes({ mesa }: { mesa: MesaModel }) {
   const t = MESA_COPY[useLocale()];
   const { members, split, cur, closed, pct } = mesa;
   const heading = closed ? t.everyonePays : t.everyoneOwes;
@@ -62,7 +60,6 @@ export function EveryoneOwes({ mesa, pagos }: { mesa: MesaModel; pagos: PagosMod
       </div>
       <div className="bar" style={{ marginTop: 16 }}><div style={{ width: `${pct}%` }} /></div>
       <p className="num muted" style={{ marginTop: 10, fontSize: 13 }}>{t.assignedRatio(money(split.assigned, cur), money(split.tableTotal, cur))}</p>
-      <Settlement mesa={mesa} pagos={pagos} />
     </section>
   );
 }

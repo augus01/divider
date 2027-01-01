@@ -73,12 +73,12 @@ function MesaView({ summary, syncError, ...input }: Omit<Parameters<typeof useMe
             <div className="mesa-grid">
               {!mesa.closed && <InviteCard mesa={mesa} />}
               <div className="mesa-main stack" style={{ gap: 16 }}>
-                <Boletas mesa={mesa} pagos={pagos} />
+                <Boletas mesa={mesa} />
                 {alert}
               </div>
               <aside className="mesa-side">
                 <PendingAmount mesa={mesa} />
-                <EveryoneOwes mesa={mesa} pagos={pagos} />
+                <EveryoneOwes mesa={mesa} />
               </aside>
             </div>
           </>

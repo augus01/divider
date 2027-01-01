@@ -40,7 +40,7 @@ export function GroupsSection({ uid, onSession }: { uid: string | null; onSessio
           <p className="muted" style={{ fontSize: 14 }}>{t.emptyList}</p>
           <button
             type="button"
-            className="btn btn-primary btn-block"
+            className="btn btn-ghost btn-md btn-block"
             onClick={(e) => setTrigger(e.currentTarget)}
           >
             {t.newGroup}
