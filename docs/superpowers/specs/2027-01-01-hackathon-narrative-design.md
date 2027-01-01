@@ -7,13 +7,13 @@ Este documento define la historia y los mensajes con los que presentamos Divider
 
 ## 1. Idea central
 
-**La cuenta no debería tomar el protagonismo de la noche.**
+**La cuenta no debería ser el centro de la salida.**
 
-La noche pertenece a quienes salen: la conversación, la sobremesa, el grupo. La cuenta es un trámite que a veces se come ese espacio. Divider convierte la memoria dispersa de una salida en una cuenta clara y compartida para que la cuenta vuelva a ser un detalle y la noche recupere su protagonista: las personas.
+La salida pertenece a quienes la viven: la conversación, la sobremesa, el grupo. La cuenta es un trámite que a veces se come ese espacio. Divider convierte la memoria dispersa de una salida en una cuenta clara y compartida para que la cuenta vuelva a ser un detalle y la salida vuelva a ser de las personas.
 
 Sirve para dividir los gastos de una salida de amigos, familia o compañeros de trabajo: cada persona marca lo que consumió, ve cuánto debe y a quién transferir, y el grupo cierra el tema sin que la cuenta interrumpa la conversación.
 
-La noche se pierde de dos formas. Una, en la mesa: alguien saca la cuenta a mitad de la conversación y la vibra se corta. Otra, al día siguiente: en WhatsApp hay que reconstruir qué consumió cada persona en cada pago. En ambos casos hay algo más profundo: **siempre es la misma persona la que termina llevando las cuentas del grupo**. Divider le quita ese rol a medias y lo reparte entre todos.
+La salida se pierde de dos formas. Una, en la mesa: alguien saca la cuenta a mitad de la conversación y la vibra se corta. Otra, al día siguiente: en WhatsApp hay que reconstruir qué consumió cada persona en cada pago. En ambos casos hay algo más profundo: **siempre es la misma persona la que termina llevando las cuentas del grupo**. Divider le quita ese rol a medias y lo reparte entre todos.
 
 La frase de marca, ya presente en el producto, es la que ordena todo: **«La boleta es de todos»**.
 
@@ -21,15 +21,15 @@ La frase de marca, ya presente en el producto, es la que ordena todo: **«La bol
 
 El equipo vivió una salida con amigos en la que hubo varios pagos durante la noche. Al día siguiente, en WhatsApp, el grupo dedicó casi una hora a levantar qué había consumido cada persona en cada pago. El problema no era la aritmética: se había perdido el registro compartido de la noche y había que reconstruirlo entre todos.
 
-Esa es la escena real que originó el producto y el punto de partida de la narrativa. Se complementa con los otros dos roces que cualquier grupo reconoce: la conversación que se corta en la mesa para sacar cuentas y la carga que cae siempre sobre la misma persona, la que organiza, calcula y cobra. Divider no nace para hacer sumas más rápido, sino para que nadie tenga que hacer de contador del grupo.
+Esa es la escena real que originó el producto y el punto de partida de la narrativa. La escena es de una noche, pero el problema no es solo nocturno: se repite en un almuerzo, un asado, un viaje, un regalo grupal o la casa compartida. Se complementa con los otros dos roces que cualquier grupo reconoce: la conversación que se corta en la mesa para sacar cuentas y la carga que cae siempre sobre la misma persona, la que organiza, calcula y cobra. Divider no nace para hacer sumas más rápido, sino para que nadie tenga que hacer de contador del grupo.
 
 ## 3. Arco narrativo general
 
 La presentación de la app sigue tres actos, en este orden:
 
-1. **La noche interrumpida.** Dos escenas que conviven: en la mesa, alguien tiene que parar la conversación para dividir lo que va de la noche; después, en WhatsApp, reconstruir cada pago se lleva casi una hora. Y en las dos escenas aparece la misma persona: la que siempre lleva la cuenta del grupo. Se muestra el costo real: tiempo, fricción y una conversación que no debería ser el final de la salida.
+1. **La salida interrumpida.** Dos escenas que conviven: en la mesa, alguien tiene que parar la conversación para dividir lo que va de la salida; después, en WhatsApp, reconstruir cada pago se lleva casi una hora. Y en las dos escenas aparece la misma persona: la que siempre lleva la cuenta del grupo. Se muestra el costo real: tiempo, fricción y una conversación que no debería ser el final de la salida.
 2. **Divider entra en escena.** La app toma el relevo: una salida con varias boletas y varios pagadores, cada persona marca lo suyo, el total queda claro, la propina y las transferencias se ordenan, el resumen se comparte y la salida se cierra. El anfitrión solo fotografía y comparte; nadie tiene que ser el contador ni perseguir a los demás. Después de que la cuenta está clara, el grupo puede jugar una ronda para repartir un recargo real sin cambiar el total: la sobremesa también forma parte del diseño.
-3. **La noche recuperada.** La salida termina como debía terminar: conversando y jugando, con las cuentas cerradas y sin deudas confusas. La persona que siempre hacía las cuentas también puede disfrutar. Divider hizo su trabajo y se aparta: el protagonista vuelve a ser el grupo. Cierre con «La boleta es de todos».
+3. **La salida recuperada.** La salida termina como debía terminar: conversando y jugando, con las cuentas cerradas y sin deudas confusas. La persona que siempre hacía las cuentas también puede disfrutar. Divider hizo su trabajo y se aparta: el protagonista vuelve a ser el grupo. Cierre con «La boleta es de todos».
 
 Todo lo que mostramos de Divider debe poder ubicarse dentro de este arco. Si un dato o una función no aporta a alguno de los tres actos, no va en la presentación principal.
 
@@ -37,20 +37,20 @@ Todo lo que mostramos de Divider debe poder ubicarse dentro de este arco. Si un 
 
 ### El mensaje en una frase
 
-Divider divide los gastos de una salida de amigos, familia o pega: todos marcan lo suyo, ven cuánto deben y a quién transferir, y la noche no se pierde ni en la mesa ni en una hora de WhatsApp al día siguiente.
+Divider divide los gastos de una salida de amigos, familia o pega: todos marcan lo suyo, ven cuánto deben y a quién transferir, y la salida no se pierde ni en la mesa ni en una hora de WhatsApp al día siguiente.
 
 ### Para quién y cuándo
 
 - Grupos que salen seguido: amigos, familia, compañeros de trabajo.
-- Salidas con varios pagos o boletas en una misma noche: comidas, asados, viajes, regalos grupales, panoramas.
+- Salidas con varios pagos o boletas: comidas, asados, viajes, regalos grupales, panoramas, la casa compartida o la pega.
 - Especialmente, la persona que siempre termina organizando la cuenta y cobrando: esa persona también debería poder disfrutar la salida.
 - El contexto chileno importa en lo cotidiano: propina sugerida, descuentos sobre el subtotal y transferencias con datos bancarios que llegan por mensaje.
 
 ### Qué prometemos
 
-- Recuperar la noche: que la conversación no se corte en la mesa y que no haya que reconstruir las cuentas al día siguiente.
+- Recuperar la salida: que la conversación no se corte en la mesa y que no haya que reconstruir las cuentas al día siguiente.
 - Sacarle de encima la carga de llevar las cuentas a quien siempre termina haciéndolo.
-- Sacar la cuenta del centro de la noche: Divider hace su trabajo y se aparta.
+- Sacar la cuenta del centro de la salida: Divider hace su trabajo y se aparta.
 - Claridad y justicia sin registro ni contraseñas.
 - Confianza en los montos y privacidad en los datos.
 
@@ -59,7 +59,7 @@ Divider divide los gastos de una salida de amigos, familia o pega: todos marcan 
 - No es un banco ni procesa pagos.
 - No es una app de gastos para empresas.
 - No es solo una calculadora: el problema de fondo es el registro compartido de lo que consumió cada persona en cada pago.
-- No es el centro de la salida: es una ayuda que se usa y se olvida para que la noche siga siendo de las personas.
+- No es el centro de la salida: es una ayuda que se usa y se olvida para que la salida siga siendo de las personas.
 
 ## 5. Papel narrativo de cada parte de la app
 
@@ -68,7 +68,7 @@ Cada función existe para resolver un momento de la historia. Así la presentamo
 | Parte de la app | Qué significa en la historia | Cómo se presenta |
 |---|---|---|
 | Foto de la boleta y lectura con Bedrock | Pasar del papel a un registro compartido sin transcribir a mano | Se muestra una boleta real; el modelo **solo transcribe** y el código valida que ítems − descuentos = total; si algo no calza, se revisa y se ajusta a mano |
-| Varias boletas y varios pagadores en una salida | La noche tuvo varios pagos; todos deben mirar la misma cuenta consolidada | Se muestran dos o más pagos en la misma salida, cada uno con quién pagó, sumando a un solo monto por persona |
+| Varias boletas y varios pagadores en una salida | La salida tuvo varios pagos; todos deben mirar la misma cuenta consolidada | Se muestran dos o más pagos en la misma salida, cada uno con quién pagó, sumando a un solo monto por persona |
 | Ítems por persona, unidades y división en partes iguales | Justicia y memoria: cada uno se hace cargo de lo suyo y lo compartido se reparte parejo | Los invitados entran con QR o código, sin registrarse, y los montos se actualizan en vivo |
 | El anfitrión y el reparto de la carga | Quien siempre organiza no tiene que calcular ni perseguir a nadie | El anfitrión solo fotografía la boleta y comparte el link; cada uno marca lo suyo y la app suma, reparte y arma el resumen |
 | Propina y descuentos | La boleta chilena real no siempre es aritmética limpia | Se explica con naturalidad como parte de la revisión de la boleta |
@@ -85,7 +85,7 @@ Cada función existe para resolver un momento de la historia. Así la presentamo
 - **El «aha» técnico:** «El modelo solo transcribe y el código valida; la persona revisa». Bedrock lee la boleta, pero las cuentas se deciden en código testeable y la última palabra la tiene quien paga.
 - **La honestidad sobre la boleta real:** el OCR no siempre acierta. Eso no se esconde: se cuenta como la razón por la que existe un paso de revisión y edición.
 - **El giro de los juegos:** cuando la cuenta ya está clara, el grupo puede jugar una ronda y repartir un recargo real; el total no cambia, solo se mueve quién paga qué. Es la sobremesa convertida en parte del producto, no una app aparte.
-- **El cierre:** la salida original, ahora con la noche libre y las cuentas cerradas; el protagonismo vuelve al grupo y la app se aparta. «La boleta es de todos».
+- **El cierre:** la salida original, ahora con el tiempo libre y las cuentas cerradas; el protagonismo vuelve al grupo y la app se aparta. «La boleta es de todos».
 - **El alivio de quien siempre lleva la cuenta:** esa persona deja de ser la calculadora y la cobradora del grupo; la app y cada integrante comparten el trabajo.
 
 ## 7. Cómo se adapta a cada pieza de entrega
@@ -102,7 +102,7 @@ Cada función existe para resolver un momento de la historia. Así la presentamo
 - Cercano, honesto y concreto. Español de Chile en las notas internas; para las piezas del hackathon se propone inglés por el jurado global, manteniendo la interfaz en español donde aporte autenticidad.
 - Frases cortas y escenas reconocibles; nada de superlativos vacíos ni humor forzado.
 - La carga de quien siempre lleva la cuenta se cuenta con humor y empatía, sin culpar al grupo ni convertir a esa persona en héroe o víctima: Divider le devuelve el rato de sobremesa.
-- El protagonista es el grupo y su noche: la app aparece como una ayuda que se aparta, nunca como la heroína de la historia.
+- El protagonista es el grupo y su salida: la app aparece como una ayuda que se aparta, nunca como la heroína de la historia.
 - No inventar cifras, usuarios ni resultados. La única cifra de la historia es la «casi una hora» que pasó el equipo; cualquier tiempo o costo adicional se mide antes de publicarse.
 - No usar nombres, boletas, chats ni datos bancarios reales.
 - Los juegos no se mezclan: los clásicos con recargo usan la mecánica de último lugar y reparto entre los demás; Ruleta y Cara o sello usan la mecánica de una persona libre o castigada. El total siempre se conserva.
@@ -112,7 +112,7 @@ Cada función existe para resolver un momento de la historia. Así la presentamo
 
 - Que la historia se lea como «otra app que divide cuentas».
 - Reducir el problema a una hora de WhatsApp: también está la interrupción en la mesa y la carga de quien siempre lleva la cuenta.
-- Darle el protagonismo de la noche a la cuenta o a Divider: el centro son las personas y lo que hacen con su tiempo.
+- Darle el protagonismo de la salida a la cuenta o a Divider: el centro son las personas y lo que hacen con su tiempo.
 - Abrir con una lista de funciones o con los minijuegos.
 - Tratar los juegos como un anexo desconectado de la cuenta, o esconderlos por miedo a que parezcan un adorno.
 - Esconder los fallos del OCR en lugar de usarlos como razón de diseño.
@@ -120,5 +120,5 @@ Cada función existe para resolver un momento de la historia. Así la presentamo
 
 ## 10. Decisiones tomadas y pendientes
 
-- **Tomadas:** la cuenta no toma el protagonismo de la noche y la app se aparta para que el centro sea el grupo; abrir con la historia real y los dos momentos de fricción (en la mesa y después en WhatsApp) junto con la carga de quien siempre lleva la cuenta; mostrar el funcionamiento con los juegos integrados como sobremesa y cerrar de forma emotiva; usar el modo demo o nombres genéricos; no inventar cifras; no exponer datos reales; trabajo original confirmado con el primer commit dentro del periodo de la competencia (`d60d46a`, 2026-12-10).
+- **Tomadas:** la cuenta no es el centro de la salida y la app se aparta para que el centro sea el grupo; abrir con la historia real y los dos momentos de fricción (en la mesa y después en WhatsApp) junto con la carga de quien siempre lleva la cuenta; mostrar el funcionamiento con los juegos integrados como sobremesa y cerrar de forma emotiva; usar el modo demo o nombres genéricos; no inventar cifras; no exponer datos reales; trabajo original confirmado con el primer commit dentro del periodo de la competencia (`d60d46a`, 2026-12-10).
 - **Pendientes para el plan de trabajo:** confirmar el idioma de las piezas; reunir las capturas del flujo en vivo, el costo medido en CloudWatch y la evidencia directa de la skill en el AWS Agent Toolkit; definir el guion, los tiempos y el formato de escenas para `brag`.
