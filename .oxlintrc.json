@@ -103,7 +103,8 @@
     },
     {
       "files": [
-        "server/receipts/**"
+        "server/receipts/**",
+        "server/auth/session.ts"
       ],
       "rules": {
         "no-restricted-imports": "off"

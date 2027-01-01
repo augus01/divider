@@ -10,6 +10,7 @@ import { prefetchRounds } from "@/features/minijuegos";
 import { prefetchPagos } from "@/features/pagos";
 import { Salidas } from "@/features/salidas/screens/Salidas";
 import { errorMessage } from "@/shared/errors";
+import { DEMO_PATH, isDemoLocation, isDemoPath } from "@/shared/demo";
 import { SHARED_COPY } from "@/shared/i18n";
 import { setLocale } from "@/shared/locale";
 import { useLocale } from "@/shared/useLocale";
@@ -31,6 +32,7 @@ const otherScreens = {
   Privacidad: () => import("@/features/privacidad/screens/Privacidad").then((m) => ({ default: m.Privacidad })),
   Grupo: () => import("@/features/grupos/screens/Grupo").then((m) => ({ default: m.Grupo })),
   JoinGroup: () => import("@/features/grupos/screens/JoinGroup").then((m) => ({ default: m.JoinGroup })),
+  DemoEntry: () => import("@/features/salidas/screens/DemoEntry").then((m) => ({ default: m.DemoEntry })),
 };
 const Join = lazy(otherScreens.Join);
 const Upload = lazy(otherScreens.Upload);
@@ -44,6 +46,7 @@ const Invitar = lazy(tabScreens.Invitar);
 const Privacidad = lazy(otherScreens.Privacidad);
 const Grupo = lazy(otherScreens.Grupo);
 const JoinGroup = lazy(otherScreens.JoinGroup);
+const DemoEntry = lazy(otherScreens.DemoEntry);
 
 function swallow(promise: Promise<unknown>) {
   promise.catch(() => { /* se reintenta al abrir la pantalla */ });
@@ -88,6 +91,9 @@ function prefetchRouteData(route: Route) {
 
 let bootSession: Promise<string | null> | null = null;
 if (typeof window !== "undefined") {
+  if (isDemoPath(location.pathname) && (!location.hash || location.hash === "#/")) {
+    history.replaceState(null, "", `${DEMO_PATH}#/salidas`);
+  }
   const initialRoute = parseHash();
   preloadRouteScreen(initialRoute);
   prefetchRouteData(initialRoute);
@@ -178,6 +184,9 @@ function AppContent() {
     );
   }
   if (uid === undefined) return fallback;
+  if (isDemoLocation() && uid === null && requiresSessionToRender(route)) {
+    return <Suspense fallback={fallback}><DemoEntry onSession={onSession} /></Suspense>;
+  }
 
   return (
     <Suspense fallback={fallback}>
