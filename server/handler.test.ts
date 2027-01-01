@@ -119,6 +119,47 @@ describe("sesión invitada", () => {
     expect(res.status).toBe(403);
     expect(mocks.create).not.toHaveBeenCalled();
   });
+
+  it("la sesión demo lee solo la cookie demo y no la normal", async () => {
+    const demoPair = "amplifygen3.session_token=demo-token";
+    const demoCookie = `divider_demo_session=${Buffer.from(demoPair, "utf8").toString("base64url")}`;
+
+    const noDemo = await fetch(`${origin}/api/session`, { headers: { cookie: session, "x-divider-demo": "1" } });
+    expect(await noDemo.json()).toEqual({ uid: null });
+
+    const noNormal = await fetch(`${origin}/api/session`, { headers: { cookie: demoCookie } });
+    expect(await noNormal.json()).toEqual({ uid: null });
+
+    mocks.auth.mockClear();
+    mocks.data.mockImplementation(async () => payload([]));
+    const unread = await fetch(`${origin}/api/data/items`, { headers: { cookie: demoCookie, "x-divider-demo": "1" } });
+    expect(unread.status).toBe(200);
+    expect(mocks.auth).toHaveBeenCalledWith("token", expect.objectContaining({
+      headers: expect.objectContaining({ cookie: demoPair }),
+    }));
+  });
+
+  it("crea y reutiliza una cookie demo de sesión sin tocar la normal", async () => {
+    mocks.create.mockResolvedValue({ data: { user: { id: "demo-guest" } } });
+    mocks.auth
+      .mockResolvedValueOnce(new Response("{}", { headers: { "set-cookie": `${session}; Max-Age=604800; Path=/` } }));
+    const url = `${origin}/api/session/guest`;
+    const created = await fetch(url, { method: "POST", headers: { origin, "X-Divider-Demo": "1" } });
+    const encoded = Buffer.from(session, "utf8").toString("base64url");
+    expect(created.status).toBe(201);
+    expect(created.headers.get("set-cookie")).toBe(
+      `divider_demo_session=${encoded}; Path=/; HttpOnly; SameSite=Lax`,
+    );
+    expect(await created.json()).toEqual({ uid: "demo-guest" });
+
+    mocks.auth.mockResolvedValueOnce(payload({ user: { id: "demo-guest" } }));
+    const reused = await fetch(url, {
+      method: "POST", headers: { origin, "X-Divider-Demo": "1", cookie: `divider_demo_session=${encoded}` },
+    });
+    expect(reused.status).toBe(200);
+    expect(reused.headers.has("set-cookie")).toBe(false);
+    expect(mocks.create).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("API de datos y boletas", () => {

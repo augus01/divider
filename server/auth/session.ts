@@ -1,18 +1,35 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { isIP } from "node:net";
 import type { IncomingMessage } from "node:http";
+import { DEMO_HEADER } from "../../src/shared/demo.ts";
 import { HttpError } from "../http.ts";
 import { authAdmin, backendAuth, consumeRateLimit, type Backend } from "./backend.ts";
 
 const cookiePattern = /^(?:__Host-|__Secure-)?amplifygen3\.session_token=[^;,\s]+$/;
+const DEMO_COOKIE = "divider_demo_session";
 const tokenCacheLimit = 512;
 const tokenMaxAgeMs = 30_000;
 const tokenExpiryMarginMs = 5_000;
 type TokenEntry = { pending?: Promise<string>; cached?: { token: string; until: number } };
 const tokens = new Map<string, TokenEntry>();
 
-function sessionCookie(header?: string) {
-  return header?.split(";").map((part) => part.trim()).find((part) => cookiePattern.test(part));
+function isDemoRequest(req: Pick<IncomingMessage, "headers">) {
+  return req.headers[DEMO_HEADER] === "1";
+}
+
+function sessionCookie(req: Pick<IncomingMessage, "headers">) {
+  const header = req.headers.cookie;
+  if (!header) return undefined;
+  const parts = header.split(";").map((part) => part.trim());
+  if (!isDemoRequest(req)) return parts.find((part) => cookiePattern.test(part));
+  const raw = parts.find((part) => part.startsWith(`${DEMO_COOKIE}=`));
+  if (!raw) return undefined;
+  try {
+    const pair = Buffer.from(raw.slice(DEMO_COOKIE.length + 1), "base64url").toString("utf8");
+    return cookiePattern.test(pair) ? pair : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 function tokenKey(config: Backend, cookie: string) {
@@ -20,7 +37,7 @@ function tokenKey(config: Backend, cookie: string) {
 }
 
 export function invalidateUserToken(config: Backend, req: IncomingMessage, token?: string) {
-  const cookie = sessionCookie(req.headers.cookie);
+  const cookie = sessionCookie(req);
   if (!cookie) return;
   const key = tokenKey(config, cookie);
   if (token === undefined || tokens.get(key)?.cached?.token === token) tokens.delete(key);
@@ -38,17 +55,30 @@ function cacheUntil(token: string) {
   }
 }
 
-export function browserCookie(lines: string[], secure: boolean) {
+function parseBrowserCookie(lines: string[], secure: boolean) {
   for (const line of lines) {
     const [pair, ...attributes] = line.split(";").map((part) => part.trim());
     if (!pair || (!secure && pair.startsWith("__"))) continue;
-    if (!sessionCookie(pair)) continue;
+    if (!cookiePattern.test(pair)) continue;
     const maxAge = attributes
       .map((attribute) => /^max-age=(\d+)$/i.exec(attribute)?.[1])
       .find((value) => value !== undefined && Number(value) > 0);
-    return `${pair}; Path=/${maxAge ? `; Max-Age=${maxAge}` : ""}; HttpOnly; SameSite=Lax${secure ? "; Secure" : ""}`;
+    return { pair, maxAge };
   }
   return null;
+}
+
+export function browserCookie(lines: string[], secure: boolean) {
+  const found = parseBrowserCookie(lines, secure);
+  if (!found) return null;
+  return `${found.pair}; Path=/${found.maxAge ? `; Max-Age=${found.maxAge}` : ""}; HttpOnly; SameSite=Lax${secure ? "; Secure" : ""}`;
+}
+
+export function demoBrowserCookie(lines: string[], secure: boolean) {
+  const found = parseBrowserCookie(lines, secure);
+  if (!found) return null;
+  const value = Buffer.from(found.pair, "utf8").toString("base64url");
+  return `${DEMO_COOKIE}=${value}; Path=/; HttpOnly; SameSite=Lax${secure ? "; Secure" : ""}`;
 }
 
 export function rateSubject(req: Pick<IncomingMessage, "headers"> & { socket: { remoteAddress?: string } }) {
@@ -61,7 +91,7 @@ export function rateSubject(req: Pick<IncomingMessage, "headers"> & { socket: { 
 }
 
 export async function getSession(config: Backend, req: IncomingMessage) {
-  const cookie = sessionCookie(req.headers.cookie);
+  const cookie = sessionCookie(req);
   if (!cookie) return null;
   const result = await backendAuth(config, "get-session", { headers: { cookie } });
   if (result.status === 401) {
@@ -85,7 +115,7 @@ async function fetchUserToken(config: Backend, cookie: string) {
 }
 
 export async function getUserToken(config: Backend, req: IncomingMessage, reuse = false) {
-  const cookie = sessionCookie(req.headers.cookie);
+  const cookie = sessionCookie(req);
   if (!cookie) throw new HttpError(401, "Tu sesión venció.");
   if (!reuse) {
     try {
@@ -131,7 +161,10 @@ export async function startGuest(config: Backend, req: IncomingMessage) {
   const result = await backendAuth(config, "sign-in/email", {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, password }),
   });
-  const cookie = result.ok ? browserCookie(result.headers.getSetCookie(), config.url.startsWith("https:")) : null;
+  const secure = config.url.startsWith("https:");
+  const cookie = result.ok
+    ? (isDemoRequest(req) ? demoBrowserCookie : browserCookie)(result.headers.getSetCookie(), secure)
+    : null;
   if (!cookie) {
     await admin.deleteUser({ userId: data.user.id });
     throw new HttpError(result.status === 429 ? 429 : 502, "No pudimos iniciar tu sesión.");

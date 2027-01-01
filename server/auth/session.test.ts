@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { browserCookie } from "./session.ts";
+import { browserCookie, demoBrowserCookie } from "./session.ts";
 
 const token = "amplifygen3.session_token=abc123";
 
@@ -18,4 +18,15 @@ it("ignora un Max-Age inválido y descarta la cookie con prefijo seguro en HTTP"
     `${token}; Path=/; HttpOnly; SameSite=Lax; Secure`,
   );
   expect(browserCookie(["__Host-amplifygen3.session_token=abc123; Max-Age=60"], false)).toBeNull();
+});
+
+it("crea una cookie demo de sesión, sin Max-Age y con el par codificado", () => {
+  const encoded = Buffer.from(token, "utf8").toString("base64url");
+  expect(demoBrowserCookie([`${token}; Max-Age=34560000; Path=/`], false)).toBe(
+    `divider_demo_session=${encoded}; Path=/; HttpOnly; SameSite=Lax`,
+  );
+  expect(demoBrowserCookie([`${token}; Max-Age=60; Path=/`], true)).toBe(
+    `divider_demo_session=${encoded}; Path=/; HttpOnly; SameSite=Lax; Secure`,
+  );
+  expect(demoBrowserCookie(["__Host-amplifygen3.session_token=abc123; Max-Age=60"], false)).toBeNull();
 });
