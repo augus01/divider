@@ -163,7 +163,6 @@ export const MINIGAMES_UI_ES = {
   roundTab: (num: number) => `Ronda ${num}`,
   overallTab: (n: number) => `Tabla general (${n})`,
   enterFlipBtn: "Entrar al lanzamiento",
-  playGameBtn: (title: string) => `Jugar ${title}`,
   lastPill: "Último",
   playingPill: "Jugando",
   partialSuffix: " · parcial",

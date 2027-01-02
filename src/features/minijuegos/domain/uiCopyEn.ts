@@ -162,7 +162,6 @@ export const MINIGAMES_UI_EN: MinigamesUiCopy = {
   roundTab: (num) => `Round ${num}`,
   overallTab: (n) => `Overall (${n})`,
   enterFlipBtn: "Join coin flip",
-  playGameBtn: (title) => `Play ${title}`,
   lastPill: "Last",
   playingPill: "Playing",
   partialSuffix: " · partial",

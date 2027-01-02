@@ -8,7 +8,7 @@ import { useLocale } from "@/shared/useLocale";
 import { ChanceParticipants, PayoutPanel } from "../components/RoundOutcome";
 import { Standings } from "../components/Standings";
 import { DIFFICULTY_TEXT, gameTitle, gameUnit } from "../domain/gameCopy";
-import { computeLeaderboard, GAMES, isChanceGame, latestCompletedRound, playsRound, roundDifficulty, wasMemberAtRound, type GameRound } from "../domain/games";
+import { computeLeaderboard, GAMES, isChanceGame, latestCompletedRound, playsRound, roundDifficulty, type GameRound } from "../domain/games";
 import { computeRoundSurcharge } from "../domain/payout";
 import { MINIGAMES_UI } from "../domain/uiCopy";
 import { useDemoGames } from "../hooks/useDemoGames";
@@ -105,8 +105,6 @@ function View({ billId, uid, resultsOnly, name, isMember, joinedAt, members, par
     ? computeRoundSurcharge(computeLeaderboard(round, billScores, members), round, parts, totals)
     : null;
   const surchargeInfo = payoutFor(activeRound);
-  const myRoundScore = r.myScore(activeRound.id);
-
   let guestPayout = resultsOnly && tab === "round" && surchargeInfo
     ? { round: activeRound, number: roundNumber, info: surchargeInfo }
     : null;
@@ -120,7 +118,6 @@ function View({ billId, uid, resultsOnly, name, isMember, joinedAt, members, par
   }
 
   const canEnterCoin = !closedAt && isLatest && game === "moneda" && !activeRound.coin_result && playsRound(uid, joinedAt, activeRound);
-  const canPlayTimed = !closedAt && !chance && !myRoundScore && isLatest && wasMemberAtRound(joinedAt, activeRound);
 
   return (
     <main className="app">
@@ -156,12 +153,12 @@ function View({ billId, uid, resultsOnly, name, isMember, joinedAt, members, par
 
       {tab === "round" ? (
         <>
-          {(canPlayTimed || canEnterCoin) && (
+          {canEnterCoin && (
             <button
               className="btn btn-primary btn-block"
               onClick={() => { markRoundSeen(billId, activeRound.id); go(`/b/${billId}/reflejos`); }}
             >
-              {canEnterCoin ? t.enterFlipBtn : t.playGameBtn(gameTitle(game, locale))}
+              {t.enterFlipBtn}
             </button>
           )}
 

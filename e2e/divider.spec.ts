@@ -1239,9 +1239,10 @@ test("a round only takes scores from who was at the table when it started, and i
     await expect(pablo.locator(".game")).toBeVisible({ timeout: 10_000 });
     await expect(iris.locator(".game")).toBeVisible({ timeout: 10_000 });
 
-    // Quien vuelve a Juegos sin haber jugado sigue teniendo cómo entrar.
+    // En el ranking no hay botón para jugar una ronda; la ronda sigue accesible desde su dirección.
     await pablo.goto(`${salida}/minijuegos`);
-    await pablo.getByRole("button", { name: "Jugar Reflejos" }).click();
+    await expect(pablo.getByRole("button", { name: /^Jugar/ })).toHaveCount(0);
+    await pablo.goto(`${salida}/reflejos`);
     await expect(pablo.locator(".game")).toBeVisible();
 
     const [host, pabloApi, irisApi] = await Promise.all([apiAs(page), apiAs(pablo), apiAs(iris)]);
