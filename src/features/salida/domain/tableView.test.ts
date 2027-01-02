@@ -154,6 +154,36 @@ describe("tableView", () => {
     };
     expect(tableView(data("open"), "ana", coinLost).amounts).toEqual({ ana: 0, beto: 11_000 });
   });
+
+  it("abierta: reconoce al ganador de azar aunque todavía no tenga consumos", () => {
+    const open = data("open");
+    const itemsTable: TableData = {
+      ...open,
+      receipts: [{ id: "r", bill_id: "b", status: "open", split_mode: "items", merchant: "Pizzería", total: 10_000, parse_ok: true, tip_pct: 0 }],
+      items: [{ id: "i", bill_id: "b", receipt_id: "r", kind: "item", name: "Pizza", qty: 1, unit_price: 10_000, line_total: 10_000, position: 0 }],
+      claims: [{ item_id: "i", user_id: "beto", bill_id: "b", shares: 1 }],
+    };
+    const roulette: RoundResults = {
+      rounds: [round("r-ruleta", 2, { game: "ruleta", castigo_kind: "none", target_user_id: "ana", player_ids: ["ana", "beto"] })],
+      scores: [],
+    };
+    const view = tableView(itemsTable, "ana", roulette);
+    expect(view.amounts).toEqual({ ana: 0, beto: 10_000 });
+    expect(view.chanceWinOf("ana")).toBe("ruleta");
+    expect(view.chanceWinOf("beto")).toBeNull();
+    expect(view.breakdownOf("ana")).toBeNull();
+
+    const coin: RoundResults = {
+      rounds: [round("r-moneda", 3, { game: "moneda", castigo_kind: "none", target_user_id: "beto", coin_choice: "cara", coin_result: "cara", player_ids: ["ana", "beto"] })],
+      scores: [],
+    };
+    expect(tableView(itemsTable, "beto", coin).chanceWinOf("beto")).toBe("moneda");
+    const coinLost: RoundResults = {
+      rounds: [round("r-moneda", 3, { game: "moneda", castigo_kind: "none", target_user_id: "beto", coin_choice: "cara", coin_result: "sello", player_ids: ["ana", "beto"] })],
+      scores: [],
+    };
+    expect(tableView(itemsTable, "beto", coinLost).chanceWinOf("beto")).toBeNull();
+  });
 });
 
 it("describe lo que lleva cada persona", () => {

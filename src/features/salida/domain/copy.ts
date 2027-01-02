@@ -64,6 +64,8 @@ export type SalidaCopy = {
   yesClose: string;
   includesTipAmount: (amt: string) => string;
   choosing: string;
+  wonRoulette: string;
+  wonCoin: string;
   everyonePays: string;
   everyoneOwes: string;
   assignedRatio: (assigned: string, total: string) => string;
@@ -151,6 +153,8 @@ export const SALIDA_COPY: Record<Locale, SalidaCopy> = {
     yesClose: "Sí, cerrar",
     includesTipAmount: (amt) => `Incluye ${amt} de propina`,
     choosing: "Eligiendo",
+    wonRoulette: "Ganó la ruleta",
+    wonCoin: "Ganó cara o sello",
     everyonePays: "Cada uno paga",
     everyoneOwes: "Cada uno debe",
     assignedRatio: (assigned, total) => `${assigned} / ${total} asignados`,
@@ -236,6 +240,8 @@ export const SALIDA_COPY: Record<Locale, SalidaCopy> = {
     yesClose: "Yes, close",
     includesTipAmount: (amt) => `Includes ${amt} tip`,
     choosing: "Choosing",
+    wonRoulette: "Won the roulette",
+    wonCoin: "Won the coin flip",
     everyonePays: "Everyone pays",
     everyoneOwes: "Everyone owes",
     assignedRatio: (assigned, total) => `${assigned} / ${total} assigned`,

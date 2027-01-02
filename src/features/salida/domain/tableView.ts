@@ -1,5 +1,5 @@
 import { closingAmounts, computeSplit, receiptTip, settleUp, type Member, type Receipt, type Split, type TableData, type Transfer } from "@/features/cuenta";
-import { applyRoundSurcharge, computeRoundSurcharge, latestCompletedRound, type GameRound, type GameScore } from "@/features/minijuegos";
+import { applyRoundSurcharge, coinWon, computeRoundSurcharge, latestCompletedRound, type GameRound, type GameScore } from "@/features/minijuegos";
 import { payoutExpired } from "@/features/pagos";
 import { money } from "@/shared/format";
 import type { Locale } from "@/shared/locale";
@@ -75,6 +75,15 @@ export function tableView(data: TableData, uid: string, results: RoundResults, r
     const game = finalOf(u) - (split.owed[u] ?? 0) - (split.tips[u] ?? 0);
     return closed && Math.abs(game) <= (split.lines[u]?.length ?? 0) + 2 * ready.length ? 0 : game;
   };
+  /** Ganador de la última ronda de azar terminada, que no paga aunque todavía no tenga consumos. */
+  const latest = latestCompletedRound(results.rounds, results.scores, members);
+  const chanceWinOf = (u: string) => {
+    if (!latest) return null;
+    const round = latest.round;
+    if (round.game === "ruleta" && round.target_user_id === u) return round.game;
+    if (round.game === "moneda" && round.target_user_id === u && coinWon(round) === true) return round.game;
+    return null;
+  };
   const gameLabel = (u: string) => {
     const game = gameOf(u);
     if (game === 0) return null;
@@ -99,7 +108,7 @@ export function tableView(data: TableData, uid: string, results: RoundResults, r
 
   return {
     billId: bill.id, uid, bill, members, receipts, items, claims, split, me, cur, nameOf, pct, missingItems, done, ready, unfinished,
-    hasItems, receiptName, payerOf, payers, detail, closed, isHost, canEditSplit, tipTotal, amounts, finalOf, gameLabel, breakdownOf,
+    hasItems, receiptName, payerOf, payers, detail, closed, isHost, canEditSplit, tipTotal, amounts, finalOf, chanceWinOf, gameLabel, breakdownOf,
     transfers, transferDetails, transferBreakdown, payoutsExpired, receivesMoney,
   };
 }

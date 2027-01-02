@@ -14,6 +14,7 @@ export function PersonRow({ salida, member: m, featured = false }: { salida: Sal
   const tip = split.tips[m.user_id] ?? 0;
   const lines = split.lines[m.user_id] ?? [];
   const breakdown = breakdownOf(m.user_id);
+  const chanceWin = salida.chanceWinOf(m.user_id);
   const me = m.user_id === uid;
   const mine = featured && me;
   const row = (
@@ -23,10 +24,11 @@ export function PersonRow({ salida, member: m, featured = false }: { salida: Sal
         <span style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 16, fontWeight: mine ? 600 : 500 }}>
           <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>{me && !featured ? t.you : m.name}</span>
           {mine && <span className="pill pill-menta pill-you">{t.you}</span>}
+          {chanceWin && <span className="pill pill-menta">{chanceWin === "ruleta" ? t.wonRoulette : t.wonCoin}</span>}
         </span>
         {tip > 0 && <span className="num muted" style={{ display: "block", marginTop: 2, fontSize: 13 }}>{t.includesTipAmount(money(tip, cur))}</span>}
       </span>
-      {closed || split.owed[m.user_id] > 0 || owed > 0
+      {closed || split.owed[m.user_id] > 0 || owed > 0 || chanceWin
         ? <span className="num" style={{ fontSize: 18, fontWeight: mine ? 600 : 500 }}>{money(owed, cur)}</span>
         : <span className="muted" style={{ fontSize: 14 }}>{t.choosing}</span>}
     </>

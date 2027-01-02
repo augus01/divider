@@ -64,6 +64,7 @@ export function ChanceParticipants({ round, board, payout, uid, currency }: {
         const paysDouble = isTarget && !won;
         const extra = extraByUid.get(p.uid) ?? 0;
         const discount = discountByUid.get(p.uid) ?? 0;
+        const hasAmount = discount > 0 || extra > 0;
         return (
           <li
             key={p.uid}
@@ -75,9 +76,11 @@ export function ChanceParticipants({ round, board, payout, uid, currency }: {
               {freePass && <span className="pill pill-menta">{t.noPayPill}</span>}
               {paysDouble && <span className="pill pill-brasa">{t.doublePayPill}</span>}
             </span>
-            <span className="num" style={{ fontSize: 18, fontWeight: 500, color: discount > 0 ? "var(--menta-ink)" : extra > 0 ? "var(--brasa-ink)" : "var(--muted)" }}>
-              {discount > 0 ? `−${money(discount, currency)}` : extra > 0 ? `+${money(extra, currency)}` : "$0"}
-            </span>
+            {hasAmount && (
+              <span className="num" style={{ fontSize: 18, fontWeight: 500, color: discount > 0 ? "var(--menta-ink)" : "var(--brasa-ink)" }}>
+                {discount > 0 ? `−${money(discount, currency)}` : `+${money(extra, currency)}`}
+              </span>
+            )}
           </li>
         );
       })}
