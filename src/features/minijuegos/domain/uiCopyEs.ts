@@ -49,6 +49,7 @@ export const MINIGAMES_UI_ES = {
   countdownSteps: ["3", "2", "1", "Ya"] as readonly [string, string, string, string],
   countdownSub: "Preparando la partida en todos los teléfonos…",
   startError: "No se pudo iniciar el juego.",
+  lobbyCheckError: "No pudimos revisar la sala. Intenta de nuevo.",
   loadGamesError: "No pudimos cargar los juegos. Intenta de nuevo.",
   flipError: "No pudimos lanzar la moneda. Intenta de nuevo.",
   saveScoreError: "No se pudo guardar tu puntaje.",

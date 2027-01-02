@@ -389,6 +389,47 @@ async function createEqualTableWithGuest(page: Page, browser: Parameters<Paramet
   return { guestContext, guest };
 }
 
+test("el anfitrión no puede iniciar antes de conocer la presencia de los invitados", async ({ page, browser, baseURL }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Nueva salida" }).first().click();
+  await page.getByLabel("Tu nombre").fill("Cata");
+  await page.getByRole("button", { name: "Continuar" }).click();
+  await page.getByRole("link", { name: "Partes iguales, solo con el total" }).click();
+  await page.getByLabel("Total de la boleta").fill("10000");
+  await page.getByRole("button", { name: "Todo bien, crear la salida" }).click();
+  const code = (await page.locator(".qr-code").textContent()) ?? "";
+  await page.getByRole("button", { name: "Ir a la salida" }).click();
+  const guestContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  try {
+    const guest = await guestContext.newPage();
+    await guest.goto(`${baseURL}/m/${code}`);
+    await guest.getByLabel("Tu nombre").fill("Gabo");
+    await guest.getByRole("button", { name: "Entrar", exact: true }).click();
+    await expect(guest.getByRole("navigation", { name: "Navegación de la salida" })).toBeVisible();
+
+    // Red lenta: la sala no puede darse por lista antes de recibir la presencia real.
+    await page.route("**/api/data/lobby_presence*", async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 1200));
+      await route.continue();
+    });
+    await page.getByRole("navigation", { name: "Navegación de la salida" }).getByRole("link", { name: "Juegos" }).click();
+    await expect(page.getByRole("heading", { name: "Lobby de la salida" })).toBeVisible();
+    const cta = page.locator(".lobby-cta");
+    await expect(cta).toBeDisabled();
+    await expect(cta).toHaveText("Cargando sala…");
+    await expect(cta).toContainText("Esperando", { timeout: 10_000 });
+    await expect(cta).toBeDisabled();
+
+    await guest.getByRole("navigation", { name: "Navegación de la salida" }).getByRole("link", { name: "Juegos" }).click();
+    await expect(guest.getByRole("heading", { name: "Lobby de la salida" })).toBeVisible();
+    await guest.getByRole("button", { name: "Estoy listo" }).click();
+    await expect(cta).toBeEnabled({ timeout: 10_000 });
+    await page.unroute("**/api/data/lobby_presence*");
+  } finally {
+    await guestContext.close();
+  }
+});
+
 test("syncs Difícil level, allows one-time practice without saving, and deals identical seeded Orden 16→1 boards to both players", async ({ page, browser, baseURL }) => {
   const { guestContext, guest } = await createEqualTableWithGuest(page, browser, baseURL);
   try {

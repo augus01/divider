@@ -11,6 +11,7 @@ export function lobbyStatus(
   presences: LobbyPresence[],
   hostId: string,
   key: string,
+  presenceLoaded = true,
 ) {
   const byUid = new Map(presences.map((p) => [p.uid, p]));
   const rows: LobbyRow[] = members.map((m) => {
@@ -29,7 +30,7 @@ export function lobbyStatus(
     rows,
     readyCount,
     total: inRoom.length,
-    allReady: inRoom.length > 0 && readyCount === inRoom.length,
+    allReady: presenceLoaded && inRoom.length > 0 && readyCount === inRoom.length,
     waiting: inRoom.filter((r) => r.state !== "ready").map((r) => r.name),
   };
 }

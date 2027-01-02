@@ -48,6 +48,7 @@ export const MINIGAMES_UI_EN: MinigamesUiCopy = {
   countdownSteps: ["3", "2", "1", "Go"],
   countdownSub: "Starting the round on every phone…",
   startError: "Could not start the game.",
+  lobbyCheckError: "We could not check the room. Please try again.",
   loadGamesError: "We could not load games. Please try again.",
   flipError: "We could not flip the coin. Please try again.",
   saveScoreError: "Could not save your score.",

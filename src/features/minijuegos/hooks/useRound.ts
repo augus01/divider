@@ -96,6 +96,8 @@ export function useRound(billId: string, uid: string, name: string, inLobby = tr
   const [readyFor, setReadyFor] = useState<string | null>(null);
   const [myDraft, setMyDraft] = useState<DraftConfig>(DEFAULT_DRAFT);
   const [lobbyPlayers, setLobbyPlayers] = useState<LobbyPlayer[]>([]);
+  const [lobbyLoadedFor, setLobbyLoadedFor] = useState<string | null>(null);
+  const lobbyLoaded = lobbyLoadedFor === billId;
 
   const lobbyRef = useRef<ReturnType<typeof joinLobby<DraftConfig>> | null>(null);
   const version = useRef(0);
@@ -143,9 +145,11 @@ export function useRound(billId: string, uid: string, name: string, inLobby = tr
 
   useEffect(() => {
     if (!inLobby) return;
+    setLobbyPlayers([]);
     const lobby = joinLobby<DraftConfig>(billId, {
       me: () => ({ uid, name, readyFor: stateRef.current.readyFor, draft: stateRef.current.myDraft }),
       onSync: (players) => setLobbyPlayers(players.map((p) => ({ ...p, draft: normalizeDraft(p.draft) }))),
+      onFresh: (fresh) => { if (fresh) setLobbyLoadedFor((prev) => (prev === billId ? prev : billId)); },
     });
     lobbyRef.current = lobby;
     return () => { lobbyRef.current = null; lobby.stop(); };
@@ -261,6 +265,15 @@ export function useRound(billId: string, uid: string, name: string, inLobby = tr
     lobbyRef.current?.refresh();
   }, []);
 
+  const syncLobby = useCallback(async (): Promise<LobbyPlayer[] | null> => {
+    const synced = await lobbyRef.current?.sync();
+    if (!synced) return null;
+    const mapped: LobbyPlayer[] = synced.map((p) => ({ ...p, draft: normalizeDraft(p.draft) }));
+    return mapped.some((p) => p.uid === uid)
+      ? mapped
+      : [...mapped, { uid, name, readyFor: stateRef.current.readyFor, draft: stateRef.current.myDraft }];
+  }, [uid, name]);
+
   return {
     rounds,
     scores,
@@ -269,6 +282,8 @@ export function useRound(billId: string, uid: string, name: string, inLobby = tr
     error,
     reload: load,
     refreshLobby,
+    syncLobby,
+    lobbyLoaded,
     players: allLobby,
     castigo,
     game: castigo.game,

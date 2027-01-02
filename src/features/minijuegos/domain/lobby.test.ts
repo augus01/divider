@@ -38,6 +38,14 @@ describe("lobbyStatus", () => {
     expect(back).toMatchObject({ readyCount: 2, total: 3, allReady: false, waiting: ["Diego"] });
   });
 
+  it("no da la sala por lista antes de conocer la presencia de los integrantes", () => {
+    const key = lobbyKey("r1");
+    expect(lobbyStatus(members, [{ uid: "a", readyFor: key }], "a", key, false))
+      .toMatchObject({ readyCount: 1, total: 1, allReady: false });
+    expect(lobbyStatus(members, members.map((m) => ({ uid: m.user_id, readyFor: key })), "a", key, false).allReady).toBe(false);
+    expect(lobbyStatus(members, members.map((m) => ({ uid: m.user_id, readyFor: key })), "a", key, true).allReady).toBe(true);
+  });
+
   it("al partir una ronda los listos anteriores caducan", () => {
     const before = lobbyKey(null);
     const s = lobbyStatus(members, members.map((m) => ({ uid: m.user_id, readyFor: before })), "a", lobbyKey("r1"));

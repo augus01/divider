@@ -21,40 +21,64 @@ type Presence<Draft> = { uid: string; name: string; readyFor: string | null; dra
 type PresenceRow<Draft> = { user_id: string; ready_for: string | null; draft: Draft; member: { name: string } | null };
 
 export function joinLobby<Draft>(
-  billId: string, { me, onSync }: { me: () => Presence<Draft>; onSync: (players: Presence<Draft>[]) => void },
+  billId: string,
+  { me, onSync, onFresh }: {
+    me: () => Presence<Draft>;
+    onSync: (players: Presence<Draft>[]) => void;
+    onFresh?: (fresh: boolean) => void;
+  },
 ) {
   let previous = "";
-  function clearPresence() {
-    if (!previous) return;
-    previous = "";
-    onSync([]);
-  }
+  type Snapshot = { players: Presence<Draft>[] | null; retry: boolean | number };
 
-  return poll(async (signal) => {
+  async function snapshot(signal?: AbortSignal): Promise<Snapshot | null> {
     const { readyFor, draft } = me();
     const beat = await rpc("heartbeat_lobby", { p_bill_id: billId, p_ready_for: readyFor, p_draft: draft }, signal);
-    if (signal.aborted) return false;
+    if (signal?.aborted) return null;
     if (beat.error) {
-      clearPresence();
-      return pollFailure(beat.error);
+      onFresh?.(false);
+      return { players: null, retry: pollFailure(beat.error) };
     }
     const presence = await readRows<PresenceRow<Draft>>("lobby_presence", {
       select: "user_id,ready_for,draft,member:bill_members(name)", bill_id: `eq.${billId}`, order: "user_id",
     }, signal);
-    if (signal.aborted) return false;
+    if (signal?.aborted) return null;
     if (presence.error) {
-      clearPresence();
-      return pollFailure(presence.error);
+      onFresh?.(false);
+      return { players: null, retry: pollFailure(presence.error) };
     }
-    const snapshot = JSON.stringify(presence.data);
-    if (snapshot !== previous) {
-      previous = snapshot;
-      onSync(presence.data.flatMap(({ member, user_id, ready_for, draft }) =>
-        member ? [{ uid: user_id, name: member.name, readyFor: ready_for, draft }] : [],
-      ));
+    const players = presence.data.flatMap(({ member, user_id, ready_for, draft }) =>
+      member ? [{ uid: user_id, name: member.name, readyFor: ready_for, draft }] : [],
+    );
+    const next = JSON.stringify(presence.data);
+    if (next !== previous) {
+      previous = next;
+      onSync(players);
     }
-    return true;
+    onFresh?.(true);
+    return { players, retry: true };
+  }
+
+  const polling = poll(async (signal) => {
+    const current = await snapshot(signal);
+    if (!current) return false;
+    return current.players === null ? current.retry : true;
   }, 3000);
+
+  return {
+    refresh: () => polling.refresh(),
+    async sync() {
+      const current = await snapshot();
+      return current?.players ?? null;
+    },
+    stop: () => {
+      polling.stop();
+      const current = me();
+      if (current.readyFor !== null) {
+        void rpc("heartbeat_lobby", { p_bill_id: billId, p_ready_for: null, p_draft: current.draft });
+      }
+    },
+  };
 }
 
 export type CreateRoundInput = {

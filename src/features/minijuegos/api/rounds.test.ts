@@ -33,21 +33,45 @@ it("sends member-scoped heartbeats and publishes only changed or expired presenc
   expect(onSync).toHaveBeenLastCalledWith([]);
   lobby.stop();
   await vi.advanceTimersByTimeAsync(12_000);
-  expect(rpc).toHaveBeenCalledTimes(3);
-  expect(rpc.mock.lastCall?.[2].aborted).toBe(true);
+  expect(rpc).toHaveBeenCalledTimes(4);
+  expect(rpc.mock.calls[2]?.[2]?.aborted).toBe(true);
+  expect(rpc.mock.lastCall?.[1]).toMatchObject({ p_ready_for: null });
+  expect(rpc.mock.lastCall?.[2]).toBeUndefined();
 });
 
-it("clears stale presence on failure and backs off", async () => {
+it("keeps the last presence on failure, reports the stale snapshot and backs off", async () => {
   readRows.mockResolvedValueOnce({ data: [{ user_id: "guest", ready_for: null, draft: {}, member: { name: "Cata" } }], error: null });
   rpc.mockResolvedValueOnce({ error: null }).mockResolvedValueOnce({ error: { message: "not a member" } });
   const onSync = vi.fn();
-  const lobby = joinLobby("bill", { me: () => ({ uid: "guest", name: "Cata", readyFor: null, draft: {} }), onSync });
+  const onFresh = vi.fn();
+  const lobby = joinLobby("bill", { me: () => ({ uid: "guest", name: "Cata", readyFor: null, draft: {} }), onSync, onFresh });
+  await vi.advanceTimersByTimeAsync(0);
+  expect(onSync).toHaveBeenCalledTimes(1);
+  expect(onFresh).toHaveBeenLastCalledWith(true);
   await vi.advanceTimersByTimeAsync(3000);
-  expect(onSync).toHaveBeenLastCalledWith([]);
+  expect(onSync).toHaveBeenCalledTimes(1);
+  expect(onFresh).toHaveBeenLastCalledWith(false);
+  expect(rpc).toHaveBeenCalledTimes(2);
   await vi.advanceTimersByTimeAsync(5999);
   expect(rpc).toHaveBeenCalledTimes(2);
   await vi.advanceTimersByTimeAsync(1);
   expect(rpc).toHaveBeenCalledTimes(3);
+  lobby.stop();
+});
+
+it("lets the host read a fresh presence snapshot before starting", async () => {
+  const member = { user_id: "guest", ready_for: null, draft: { ts: 1 }, member: { name: "Cata" } };
+  const me = { uid: "guest", name: "Cata", readyFor: null as string | null, draft: { ts: 1 } };
+  readRows
+    .mockResolvedValueOnce({ data: [member], error: null })
+    .mockResolvedValueOnce({ data: [], error: null })
+    .mockResolvedValueOnce({ data: null, error: { message: "offline" } });
+  const onSync = vi.fn();
+  const lobby = joinLobby("bill", { me: () => me, onSync });
+  await vi.advanceTimersByTimeAsync(0);
+  expect(await lobby.sync()).toEqual([]);
+  expect(onSync).toHaveBeenLastCalledWith([]);
+  expect(await lobby.sync()).toBeNull();
   lobby.stop();
 });
 

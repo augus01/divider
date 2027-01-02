@@ -90,7 +90,7 @@ function Lobby({ billId, uid, me, members, hostId, currency, isDemo, reloadTable
   const chance = isChanceGame(r.game);
   const difficulty = r.difficulty;
   const diffLabel = DIFFICULTY_TEXT[locale][difficulty];
-  const lobby = lobbyStatus(members, r.players, hostId, r.readyKey);
+  const lobby = lobbyStatus(members, r.players, hostId, r.readyKey, r.lobbyLoaded);
   const inRoom = lobby.rows.filter((row) => row.state !== "away").map(({ uid: id, name }) => ({ uid: id, name }));
   const monedaTarget = inRoom.some((p) => p.uid === r.castigo.target) ? (r.castigo.target ?? hostId) : hostId;
   const hostName = members.find((m) => m.user_id === hostId)?.name ?? t.hostFallback;
@@ -132,11 +132,7 @@ function Lobby({ billId, uid, me, members, hostId, currency, isDemo, reloadTable
     if (isChanceGame(r.game) || practiced || launching) return;
     markPracticed(billId, r.readyKey, r.game, difficulty);
     setPracticeTick((n) => n + 1);
-    setPractice({
-      seed: `practica:${billId}:${r.readyKey}:${r.game}:${difficulty}:${Date.now()}`,
-      game: r.game,
-      difficulty,
-    });
+    setPractice({ seed: `practica:${billId}:${r.readyKey}:${r.game}:${difficulty}:${Date.now()}`, game: r.game, difficulty });
   }
 
   async function handleStart() {
@@ -145,6 +141,10 @@ function Lobby({ billId, uid, me, members, hostId, currency, isDemo, reloadTable
     setStarting(true);
     setStartError(null);
     try {
+      // La sala pudo cambiar desde el último sondeo: confirma una foto fresca antes de partir.
+      const freshPlayers = await r.syncLobby();
+      if (!freshPlayers) return setStartError(t.lobbyCheckError);
+      if (!lobbyStatus(members, freshPlayers, hostId, r.readyKey).allReady || (chance && freshPlayers.length < 2)) return;
       const { round, error } = await r.start(r.game === "moneda" ? { target: monedaTarget } : {});
       if (error || !round) setStartError(error ?? t.startError);
     } finally {
@@ -188,11 +188,11 @@ function Lobby({ billId, uid, me, members, hostId, currency, isDemo, reloadTable
             {!isHost && <span className="pill lobby-stakes">{stakes}</span>}
           </div>
           <span className={lobby.allReady ? "all-ready" : undefined} aria-live="polite">
-            {lobby.allReady ? t.allReady : t.readyProgress(lobby.readyCount, lobby.total)}
+            {!r.lobbyLoaded ? t.loadingRoom : lobby.allReady ? t.allReady : t.readyProgress(lobby.readyCount, lobby.total)}
           </span>
         </div>
-        <div className="lobby-progress" role="progressbar" aria-label={t.readyBarAria} aria-valuemin={0} aria-valuemax={lobby.total} aria-valuenow={lobby.readyCount}>
-          <div style={{ width: `${lobby.total ? Math.round((lobby.readyCount / lobby.total) * 100) : 0}%` }} />
+        <div className="lobby-progress" role="progressbar" aria-label={t.readyBarAria} aria-valuemin={0} aria-valuemax={lobby.total} aria-valuenow={r.lobbyLoaded ? lobby.readyCount : 0}>
+          <div style={{ width: `${r.lobbyLoaded && lobby.total ? Math.round((lobby.readyCount / lobby.total) * 100) : 0}%` }} />
         </div>
       </section>
 
@@ -218,7 +218,7 @@ function Lobby({ billId, uid, me, members, hostId, currency, isDemo, reloadTable
         </div>
       )}
 
-      <LobbyPlayers rows={lobby.rows} readyCount={lobby.readyCount} total={lobby.total} uid={uid} />
+      {r.lobbyLoaded && <LobbyPlayers rows={lobby.rows} readyCount={lobby.readyCount} total={lobby.total} uid={uid} />}
 
       {(startError || r.error) && <div className="error" role="alert">{startError ?? r.error}</div>}
 
@@ -229,6 +229,7 @@ function Lobby({ billId, uid, me, members, hostId, currency, isDemo, reloadTable
           onClick={() => { void handleStart(); }}
         >
           {starting ? <><span className="spinner" style={{ width: 16, height: 16, borderWidth: 2 }} /> {t.starting}</>
+            : !r.lobbyLoaded ? t.loadingRoom
             : needsTwo ? t.needTwoPlayers
             : invalidFixed ? t.enterFixedAmount
             : lobby.allReady ? t.startGame(currentTitle)
